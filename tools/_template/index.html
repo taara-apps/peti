@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>New Tool · Peti</title>
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<!--
+  How to make a new tool from this page:
+  1. Copy this folder and rename the copy, for example tools/reverse-text.
+  2. Change data-tool below to the same name.
+  3. Add one line to assets/js/registry.js with the same id.
+  The header, back button, style switcher and footer come from core.js.
+-->
+<body data-tool="_template">
+<main class="page"><div class="clamp">
+
+  <section class="group">
+    <div class="group-header"><h2 class="heading">Input</h2><p>Type some text. The result updates as you type.</p></div>
+    <textarea class="view" id="input"  aria-label="Input" rows="4" placeholder="Hello world"></textarea>
+  </section>
+
+  <section class="group">
+    <div class="group-header"><h2 class="heading">Options</h2></div>
+    <div class="boxed-list">
+      <label class="row">
+        <span class="row-text"><span class="row-title">Upper case</span><span class="row-subtitle">Change the result to capital letters</span></span>
+        <span class="switch"><input type="checkbox" id="upper"><span></span></span>
+      </label>
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-header"><h2 class="heading">Result</h2></div>
+    <div class="boxed-list">
+      <div class="row result">
+        <span class="row-text"><span class="row-title">Reversed</span></span>
+        <span class="row-suffix"><span class="value" id="out">–</span><button class="btn flat icon-only small" data-copy="out" title="Copy" aria-label="Copy"></button></span>
+      </div>
+    </div>
+  </section>
+
+</div></main>
+<script>
+(function () {
+  // T is the site helper in assets/js/core.js: T.$, T.onInput, T.toast, T.download, T.copy and more.
+  var $ = T.$;
+  function update() {
+    var text = $("#input").value.split("").reverse().join("");
+    if ($("#upper").checked) text = text.toUpperCase();
+    $("#out").textContent = text || "–";
+  }
+  T.onInput(document.querySelector("main"), update);
+  update();
+})();
+</script>
+</body>
+</html>

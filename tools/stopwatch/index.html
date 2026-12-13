@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Stopwatch · Peti</title>
+<meta name="description" content="Time anything to a hundredth of a second, with laps.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="stopwatch">
+<main class="page"><div class="clamp wide">
+<div style="text-align:center;margin:10px 0 6px">
+  <svg id="dial" viewBox="0 0 200 200" width="220" height="220" aria-hidden="true">
+    <circle cx="100" cy="100" r="90" fill="none" stroke="var(--card-border)" stroke-width="8"/>
+    <circle id="arc" cx="100" cy="100" r="90" fill="none" stroke="var(--accent-bg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="565.5" stroke-dashoffset="565.5" transform="rotate(-90 100 100)"/>
+  </svg>
+  <div id="time" class="mono" style="font-size:clamp(2.4rem,9vw,3.6rem);font-weight:700;margin-top:-150px;height:150px;line-height:150px;font-variant-numeric:tabular-nums">0:00.00</div>
+</div>
+<div class="button-row center" style="margin:18px 0">
+  <button class="btn pill suggested" id="go" style="min-width:110px">Start</button>
+  <button class="btn pill" id="lap" disabled>Lap</button>
+  <button class="btn pill flat" id="reset" disabled>Reset</button>
+</div>
+<p class="caption dim-label" style="text-align:center">Keys: Space starts and stops, L adds a lap, R resets. The time keeps running if you leave this page open in another tab.</p>
+<section class="group" id="laps-g" hidden><div class="group-header"><h2 class="heading">Laps</h2></div><div class="boxed-list"></div></section>
+<div class="button-row" id="lap-actions" hidden><button class="btn" id="copy-laps">Copy Laps</button><button class="btn flat" id="csv">Download CSV</button></div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, start = 0, acc = 0, running = false, laps = [], raf = 0;
+  var saved = T.store("state"); if (saved) try { saved = JSON.parse(saved); acc = saved.acc || 0; laps = saved.laps || []; if (saved.running) { running = true; start = saved.start; } } catch (e) {}
+  function now() { return running ? acc + Date.now() - start : acc; }
+  function fmt(ms, short) {
+    var h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60, cs = Math.floor(ms / 10) % 100;
+    return (h ? h + ":" + ("0" + m).slice(-2) : m) + ":" + ("0" + s).slice(-2) + "." + ("0" + cs).slice(-2);
+  }
+  function save() { T.store("state", JSON.stringify({ acc: acc, start: start, running: running, laps: laps })); }
+  function draw() {
+    var t = now(); $("#time").textContent = fmt(t);
+    $("#arc").setAttribute("stroke-dashoffset", (565.5 * (1 - (t % 60000) / 60000)).toFixed(1));
+    document.title = (running ? fmt(t).replace(/\.\d+$/, "") + " · " : "") + "Stopwatch · Peti";
+    if (running) raf = requestAnimationFrame(draw);
+  }
+  function lapsView() {
+    $("#laps-g").hidden = $("#lap-actions").hidden = !laps.length;
+    var splits = laps.map(function (l, i) { return l - (i ? laps[i - 1] : 0); }), best = Math.min.apply(null, splits), worst = Math.max.apply(null, splits);
+    $("#laps-g").querySelector(".boxed-list").innerHTML = laps.map(function (l, i) {
+      var sp = splits[i], tag = laps.length > 2 && sp === best ? ' <span class="caption" style="color:var(--success-text)">fastest</span>' : laps.length > 2 && sp === worst ? ' <span class="caption" style="color:var(--error)">slowest</span>' : "";
+      return '<div class="row"><span class="row-text"><span class="row-title">Lap ' + (i + 1) + tag + '</span><span class="row-subtitle mono">total ' + fmt(l) + '</span></span><span class="mono">' + fmt(sp) + "</span></div>";
+    }).reverse().join("");
+  }
+  function ui() { $("#go").textContent = running ? "Stop" : acc ? "Go On" : "Start"; $("#go").classList.toggle("destructive", running); $("#lap").disabled = !running; $("#reset").disabled = running || !acc; }
+  function toggle() { if (running) { acc += Date.now() - start; running = false; cancelAnimationFrame(raf); } else { start = Date.now(); running = true; } ui(); save(); draw(); }
+  function lap() { if (!running) return; laps.push(now()); lapsView(); save(); }
+  function reset() { if (running) return; acc = 0; laps = []; ui(); lapsView(); save(); draw(); }
+  $("#go").addEventListener("click", toggle); $("#lap").addEventListener("click", lap); $("#reset").addEventListener("click", reset);
+  document.addEventListener("keydown", function (e) {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return;
+    if (e.key === " ") { e.preventDefault(); toggle(); } else if (e.key === "l" || e.key === "L") lap(); else if (e.key === "r" || e.key === "R") reset();
+  });
+  $("#copy-laps").addEventListener("click", function () { T.copy(laps.map(function (l, i) { return "Lap " + (i + 1) + "\t" + fmt(l - (i ? laps[i - 1] : 0)) + "\t" + fmt(l); }).join("\n")); });
+  $("#csv").addEventListener("click", function () { T.download(T.textBlob("lap,split_seconds,total_seconds\n" + laps.map(function (l, i) { return (i + 1) + "," + ((l - (i ? laps[i - 1] : 0)) / 1000).toFixed(2) + "," + (l / 1000).toFixed(2); }).join("\n") + "\n", "text/csv"), "laps.csv"); });
+  ui(); lapsView(); draw();
+})();
+</script>
+</body>
+</html>

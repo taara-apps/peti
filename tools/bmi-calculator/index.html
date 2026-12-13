@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>BMI Calculator · Peti</title>
+<meta name="description" content="Work out body mass index in kg and cm or in lb, ft and in.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="bmi-calculator">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+  <div class="toggle-wrap"><div class="toggle-group" id="units" aria-label="Units">
+    <button data-value="metric">kg and cm</button><button data-value="us">lb, ft and in</button>
+  </div></div>
+  <section class="group"><div class="boxed-list">
+    <label class="row" id="h-metric"><span class="row-text"><span class="row-title">Height</span></span><span class="row-suffix"><input type="number" id="cm" value="170" min="50" max="250" style="width:90px"> <span class="dim-label">cm</span></span></label>
+    <label class="row" id="h-us" hidden><span class="row-text"><span class="row-title">Height</span></span><span class="row-suffix"><input type="number" id="ft" value="5" min="1" max="8" style="width:64px"> <span class="dim-label">ft</span> <input type="number" id="in" value="7" min="0" max="11.9" step="0.5" style="width:64px"> <span class="dim-label">in</span></span></label>
+    <label class="row" id="w-metric"><span class="row-text"><span class="row-title">Weight</span></span><span class="row-suffix"><input type="number" id="kg" value="68" min="10" max="400" step="0.1" style="width:90px"> <span class="dim-label">kg</span></span></label>
+    <label class="row" id="w-us" hidden><span class="row-text"><span class="row-title">Weight</span></span><span class="row-suffix"><input type="number" id="lb" value="150" min="20" max="900" step="0.5" style="width:90px"> <span class="dim-label">lb</span></span></label>
+  </div></section>
+  <p class="caption dim-label">BMI is a rough guide for adults aged 20 and over. It does not tell muscle from fat, and the right range can differ by age, body build and background. For children and teens, ask a doctor about BMI-for-age charts.</p>
+</div>
+<div class="pane-out">
+  <section class="group"><div class="boxed-list"><div class="row result"><span class="row-text"><span class="row-title">Your BMI</span></span><span class="value" id="bmi">–</span></div><div class="row"><span class="row-text"><span class="row-title">Group</span></span><span class="value" id="cat">–</span></div><div class="row"><span class="row-text"><span class="row-title">Healthy weight for your height</span></span><span class="value" id="range">–</span></div></div></section>
+  <svg id="gauge" viewBox="0 0 320 64" style="width:100%;height:auto;margin-top:8px" aria-hidden="true"></svg>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, units = T.REGION === "US" || T.REGION === "LR" || T.REGION === "MM" ? "us" : "metric";
+  var BANDS = [[0, 18.5, "Underweight", "#62a0ea"], [18.5, 25, "Healthy weight", "#57e389"], [25, 30, "Overweight", "#f8e45c"], [30, 35, "Obese, class 1", "#ffa348"], [35, 40, "Obese, class 2", "#f66151"], [40, 99, "Obese, class 3", "#c01c28"]];
+  function metres() { return units === "metric" ? T.num($("#cm").value, 0) / 100 : (T.num($("#ft").value, 0) * 12 + T.num($("#in").value, 0)) * 0.0254; }
+  function kg() { return units === "metric" ? T.num($("#kg").value, 0) : T.num($("#lb").value, 0) * 0.45359237; }
+  function wt(k) { return units === "metric" ? T.fmt(k, 1) + " kg" : T.fmt(k / 0.45359237, 0) + " lb"; }
+  function gauge(b) {
+    var lo = 12, hi = 45, x = function (v) { return 10 + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * 300; }, s = "";
+    BANDS.forEach(function (r) { s += '<rect x="' + x(Math.max(lo, r[0])) + '" y="22" width="' + (x(Math.min(hi, r[1])) - x(Math.max(lo, r[0]))) + '" height="14" fill="' + r[3] + '"/>'; });
+    [18.5, 25, 30, 35, 40].forEach(function (v) { s += '<text x="' + x(v) + '" y="54" font-size="10" text-anchor="middle" fill="currentColor" opacity=".7">' + v + "</text>"; });
+    if (b) s += '<path d="M' + x(b) + ' 20 l-7 -12 h14 z" fill="currentColor"/>';
+    $("#gauge").innerHTML = s;
+  }
+  function run() {
+    var m = metres(), k = kg();
+    if (!(m > 0.5 && m < 2.8 && k > 5 && k < 700)) { $("#bmi").textContent = "–"; $("#cat").textContent = "Check the height and weight"; $("#range").textContent = "–"; gauge(0); return; }
+    var b = k / (m * m), band = BANDS.filter(function (r) { return b >= r[0] && b < r[1]; })[0];
+    $("#bmi").textContent = T.fmt(b, 1); $("#cat").textContent = band[2];
+    $("#range").textContent = wt(18.5 * m * m) + " to " + wt(24.9 * m * m);
+    gauge(b);
+  }
+  function sync(to) {
+    if (to === "us") { var i = T.num($("#cm").value, 170) / 2.54; $("#ft").value = Math.floor(i / 12); $("#in").value = Math.round(i % 12 * 2) / 2; $("#lb").value = Math.round(T.num($("#kg").value, 68) / 0.45359237); }
+    else { $("#cm").value = Math.round((T.num($("#ft").value, 5) * 12 + T.num($("#in").value, 7)) * 2.54); $("#kg").value = Math.round(T.num($("#lb").value, 150) * 0.45359237 * 10) / 10; }
+  }
+  function setUnits(v) { if (v !== units) sync(v); units = v; ["h", "w"].forEach(function (p) { $("#" + p + "-metric").hidden = v !== "metric"; $("#" + p + "-us").hidden = v === "metric"; }); T.store("units", v); run(); }
+  units = T.store("units") || units; if (units === "us") sync("us");
+  T.toggleGroup($("#units"), setUnits, units); setUnits(units);
+  T.onInput(document.querySelector("main"), run, 80); run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Photo Filters · Peti</title>
+<meta name="description" content="Give a photo a new look with ready styles, or set brightness, colour, fade and vignette yourself.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="photo-filters">
+<main class="page"><div class="clamp wide">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a Photo</h2><p>Drop a photo here, paste it, or choose a file.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Photo…</button></div></div>
+</div>
+<div class="clamp xl split" id="work" hidden>
+<div class="pane-out">
+  <div class="preview-area checker photo-stage"><canvas role="img" aria-label="Preview" id="cv"></canvas></div>
+  <div class="button-row center" style="margin-top:12px"><button class="btn" id="hold">Hold to See Original</button><button class="btn flat" id="other">Open Another…</button></div>
+</div>
+<div class="pane-in">
+<section class="group"><div class="group-header"><h2 class="heading">Style</h2></div><div class="boxed-list">
+  <div class="row"><div class="chip-row" id="presets"></div></div>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Adjust</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Brightness</span></span><span class="row-suffix"><input type="range" id="bright" min="-50" max="50" value="0"> <span class="mono slider-v" id="bright-v">0</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Contrast</span></span><span class="row-suffix"><input type="range" id="contrast" min="-50" max="50" value="0"> <span class="mono slider-v" id="contrast-v">0</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Colour</span><span class="row-subtitle">Lower for black and white</span></span><span class="row-suffix"><input type="range" id="sat" min="-100" max="100" value="0"> <span class="mono slider-v" id="sat-v">0</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Warmth</span></span><span class="row-suffix"><input type="range" id="warm" min="-50" max="50" value="0"> <span class="mono slider-v" id="warm-v">0</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Sepia</span></span><span class="row-suffix"><input type="range" id="sepia" min="0" max="100" value="0"> <span class="mono slider-v" id="sepia-v">0</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Fade</span><span class="row-subtitle">Lifts the dark parts</span></span><span class="row-suffix"><input type="range" id="fade" min="0" max="100" value="0"> <span class="mono slider-v" id="fade-v">0</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Vignette</span><span class="row-subtitle">Darkens the edges</span></span><span class="row-suffix"><input type="range" id="vig" min="0" max="100" value="0"> <span class="mono slider-v" id="vig-v">0</span></span></label>
+</div></section>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Save as</span></span><span class="row-suffix"><select id="type"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></span></label>
+  <div class="row"><span class="row-text"><span class="row-title">Size</span></span><span class="value" id="dims">–</span></div>
+</div></section>
+<div class="button-row center"><button class="btn" id="reset">Reset</button><button class="btn pill suggested" id="save">Download Photo</button></div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, img = null, name = "photo", base = null, cv = $("#cv"), ctx = cv.getContext("2d");
+  var KEYS = ["bright", "contrast", "sat", "warm", "sepia", "fade", "vig"];
+  var PRESETS = [
+    { n: "Original", v: {} },
+    { n: "Vivid", v: { contrast: 12, sat: 40, bright: 3 } },
+    { n: "Warm", v: { warm: 28, sat: 10, bright: 4 } },
+    { n: "Cool", v: { warm: -28, contrast: 6 } },
+    { n: "Mono", v: { sat: -100, contrast: 14 } },
+    { n: "Noir", v: { sat: -100, contrast: 40, bright: -6, vig: 45 } },
+    { n: "Sepia", v: { sepia: 85, contrast: 6, vig: 20 } },
+    { n: "Faded", v: { fade: 55, sat: -25, contrast: -10 } },
+    { n: "Vintage", v: { sepia: 35, fade: 40, warm: 14, vig: 35, sat: -15 } },
+    { n: "Dream", v: { bright: 10, fade: 30, sat: 15, warm: 10, contrast: -12 } }
+  ];
+  $("#drop-icon").innerHTML = T.icon("portrait", "status-icon");
+  $("#presets").innerHTML = PRESETS.map(function (p, i) { return '<button class="chip" type="button" data-i="' + i + '" aria-pressed="' + (i ? "false" : "true") + '">' + p.n + "</button>"; }).join("");
+  function vals() { var o = {}; KEYS.forEach(function (k) { o[k] = +$("#" + k).value; }); return o; }
+  /* Changes the pixels of one canvas in place. Same maths for the preview and the full-size photo. */
+  function apply(c, v) {
+    var x = c.getContext("2d"), W = c.width, H = c.height, d = x.getImageData(0, 0, W, H), p = d.data;
+    var br = 1 + v.bright / 100, ct = 1 + v.contrast / 50 * 0.6, st = 1 + v.sat / 100, wm = v.warm * 0.6, sp = v.sepia / 100, fd = v.fade / 100 * 60, vg = v.vig / 100;
+    var cx = W / 2, cy = H / 2, rmax = Math.sqrt(cx * cx + cy * cy);
+    for (var y = 0, i = 0; y < H; y++) {
+      for (var xx = 0; xx < W; xx++, i += 4) {
+        var r = p[i] * br, g = p[i + 1] * br, b = p[i + 2] * br;
+        r = (r - 128) * ct + 128; g = (g - 128) * ct + 128; b = (b - 128) * ct + 128;
+        var l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        r = l + (r - l) * st; g = l + (g - l) * st; b = l + (b - l) * st;
+        r += wm; b -= wm;
+        if (sp) {
+          var sr = r * 0.393 + g * 0.769 + b * 0.189, sg = r * 0.349 + g * 0.686 + b * 0.168, sb = r * 0.272 + g * 0.534 + b * 0.131;
+          r += (sr - r) * sp; g += (sg - g) * sp; b += (sb - b) * sp;
+        }
+        if (fd) { var k = 1 - fd / 255; r = fd + r * k; g = fd + g * k; b = fd + b * k; }
+        if (vg) {
+          var dx = xx - cx, dy = y - cy, t = Math.sqrt(dx * dx + dy * dy) / rmax, m = 1 - vg * 0.8 * Math.max(0, (t - 0.35) / 0.65) * Math.max(0, (t - 0.35) / 0.65);
+          r *= m; g *= m; b *= m;
+        }
+        p[i] = r; p[i + 1] = g; p[i + 2] = b;
+      }
+    }
+    x.putImageData(d, 0, 0);
+  }
+  function scaled(max) {
+    var s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c;
+  }
+  var queued = false;
+  function draw() {
+    if (!img || queued) return; queued = true;
+    requestAnimationFrame(function () {
+      queued = false; cv.width = base.width; cv.height = base.height; ctx.drawImage(base, 0, 0); apply(cv, vals());
+    });
+  }
+  function sync() { KEYS.forEach(function (k) { $("#" + k + "-v").textContent = $("#" + k).value; }); }
+  function setPreset(i) {
+    var v = PRESETS[i].v; KEYS.forEach(function (k) { $("#" + k).value = v[k] || 0; }); sync(); draw();
+    T.$$("#presets .chip").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-i") === i)); });
+  }
+  function open(f) {
+    T.decodeImage(f[0]).then(function (i) {
+      img = i; name = T.baseName(f[0].name); base = scaled(1200);
+      $("#dims").textContent = img.width + " × " + img.height + " px";
+      $("#drop").hidden = true; $("#work").hidden = false; draw();
+    }, function () { T.toast("This photo could not be opened"); });
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", paste: true, onFiles: open });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+  $("#presets").addEventListener("click", function (e) { var b = e.target.closest(".chip"); if (b) setPreset(+b.getAttribute("data-i")); });
+  KEYS.forEach(function (k) { $("#" + k).addEventListener("input", function () {
+    sync(); draw(); T.$$("#presets .chip").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+  }); });
+  $("#reset").addEventListener("click", function () { setPreset(0); });
+  function showOriginal(on) { if (!img) return; if (on) { cv.width = base.width; cv.height = base.height; ctx.drawImage(base, 0, 0); } else draw(); }
+  var hold = $("#hold");
+  hold.addEventListener("pointerdown", function () { showOriginal(true); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { hold.addEventListener(ev, function () { showOriginal(false); }); });
+  hold.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); showOriginal(true); } });
+  hold.addEventListener("keyup", function () { showOriginal(false); });
+  $("#save").addEventListener("click", function () {
+    if (!img) return;
+    var type = $("#type").value, c = scaled(8000);
+    if (type === "image/jpeg") { var j = document.createElement("canvas"); j.width = c.width; j.height = c.height; var jx = j.getContext("2d"); jx.fillStyle = "#fff"; jx.fillRect(0, 0, j.width, j.height); jx.drawImage(c, 0, 0); c = j; }
+    apply(c, vals());
+    T.canvasBlob(c, type, 0.92).then(function (b) { T.download(b, name + "-filtered." + { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[type]); });
+  });
+  sync();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>CSV to JSON · Peti</title>
+<meta name="description" content="Turn CSV rows into JSON, or JSON back into CSV.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="csv-to-json">
+<main class="page"><div class="clamp wide">
+<div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="Direction">
+  <button data-value="c2j" aria-pressed="true">CSV to JSON</button><button data-value="j2c">JSON to CSV</button>
+</div></div>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">First row is a header</span><span class="row-subtitle">Use it for the names of the fields</span></span><span class="switch"><input type="checkbox" id="header" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Turn numbers and true or false into real values</span></span><span class="switch"><input type="checkbox" id="types" checked><span></span></span></label>
+</div></section>
+<textarea class="view mono" id="in" aria-label="CSV input" rows="10" spellcheck="false">name,city,age
+Asha,Ottawa,31
+Ben,"Toronto, ON",27</textarea>
+<div class="button-row" style="margin-top:8px"><button class="btn" id="open">Open File…</button></div>
+<div class="banner" id="status" style="margin-top:12px" hidden></div>
+<textarea class="view mono" id="out" aria-label="JSON output" rows="12" readonly spellcheck="false" style="margin-top:12px"></textarea>
+<div class="button-row" style="margin-top:8px"><button class="btn" data-copy="out">Copy Result</button><button class="btn" id="dl">Download</button></div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, mode = "c2j";
+  function val(s) { if (!$("#types").checked) return s; if (/^-?\d+(\.\d+)?$/.test(s) && !/^-?0\d/.test(s)) return +s; if (s === "true") return true; if (s === "false") return false; if (s === "") return null; return s; }
+  function run() {
+    $("#status").hidden = true; var t = $("#in").value;
+    if (mode === "c2j") {
+      var rows = T.parseCSV(t); if (!rows.length) { $("#out").value = ""; return; }
+      var out;
+      if ($("#header").checked) { var h = rows[0]; out = rows.slice(1).map(function (r) { var o = {}; h.forEach(function (k, i) { o[k || "column" + (i + 1)] = val(r[i] == null ? "" : r[i]); }); return o; }); }
+      else out = rows.map(function (r) { return r.map(val); });
+      $("#out").value = JSON.stringify(out, null, 2);
+    } else {
+      try {
+        var d = JSON.parse(t); if (!Array.isArray(d)) d = [d];
+        var keys = []; d.forEach(function (o) { if (o && typeof o === "object" && !Array.isArray(o)) Object.keys(o).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); }); });
+        var cell = function (v) { return v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v); };
+        var rows2 = keys.length ? [keys].concat(d.map(function (o) { return keys.map(function (k) { return cell(o && o[k]); }); })) : d.map(function (r) { return (Array.isArray(r) ? r : [r]).map(cell); });
+        $("#out").value = T.toCSV(rows2);
+      } catch (e) { $("#status").hidden = false; $("#status").className = "banner error"; $("#status").textContent = "Not valid JSON. " + e.message; }
+    }
+  }
+  T.toggleGroup($("#mode"), function (v) { mode = v; var o = $("#out").value; if (o) $("#in").value = o; run(); });
+  $("#dl").addEventListener("click", function () { if ($("#out").value) T.download(T.textBlob($("#out").value, mode === "c2j" ? "application/json" : "text/csv"), mode === "c2j" ? "data.json" : "data.csv"); });
+  var dz = T.dropzone($("#in"), { accept: ".csv,.tsv,.txt,.json", onFiles: function (f) { T.readText(f[0]).then(function (t) { $("#in").value = t; run(); }); } });
+  $("#open").addEventListener("click", dz.open);
+  T.onInput(document.querySelector("main"), run, 200); run();
+})();
+</script>
+</body>
+</html>

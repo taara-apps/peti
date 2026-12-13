@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Unit Price Comparer · Peti</title>
+<meta name="description" content="Compare packs of different sizes and see which one costs less for the same amount.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="unit-price">
+<style>
+.up-item { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) auto auto; gap: 8px; align-items: center; padding: 10px 12px; }
+.up-item + .up-item { border-top: 1px solid var(--card-border); }
+.up-item input, .up-item select { width: 100%; min-width: 0; }
+.up-item .up-n { font-weight: 700; width: 22px; text-align: center; color: var(--label-secondary); }
+.up-head { font-size: 12px; color: var(--label-secondary); padding: 8px 12px 0; display: grid; grid-template-columns: 22px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) 44px; gap: 8px; }
+.up-bars { display: grid; gap: 10px; }
+.up-bar { display: grid; gap: 4px; }
+.up-bar .t { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.up-bar .t b { font-variant-numeric: tabular-nums; }
+.up-bar .track { height: 12px; border-radius: 6px; background: var(--entry-bg); overflow: hidden; }
+.up-bar .fill { height: 100%; border-radius: 6px; background: #c0bfbc; transition: width .5s var(--ease-out, ease); }
+.up-bar.best .fill { background: #f6d32d; }
+.up-bar.best .t span::after { content: "Best value"; margin-left: 8px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #f6d32d; color: #241f31; }
+@media (max-width: 560px) { .up-item { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr); } .up-item .nm { grid-column: 2 / 4; } .up-head { display: none; } }
+</style>
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="group-header"><h2 class="heading">Items to compare</h2><p>Type the price and the amount from each label.</p></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Currency</span></span><span class="row-suffix"><select id="cur"></select></span></label>
+</div></section>
+<div class="card" style="padding:0">
+  <div class="up-head"><span></span><span>Name</span><span>Price</span><span>Amount</span><span></span></div>
+  <div id="items"></div>
+</div>
+<div class="button-row" style="margin-top:10px"><button class="btn pill" id="add">Add Item</button></div>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="caption dim-label">Best value</div><div class="value" id="best">–</div><div class="caption dim-label" id="best-sub"></div></div>
+<section class="group"><div class="group-header"><h2 class="heading">Price for the same amount</h2></div><div class="boxed-list"><div class="card" style="padding:14px"><div class="up-bars" id="bars"></div></div></div></section>
+<p class="caption dim-label" id="note"></p>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  var UNITS = { g: ["weight", 1], kg: ["weight", 1000], oz: ["weight", 28.3495], lb: ["weight", 453.592], ml: ["volume", 1], l: ["volume", 1000], "fl oz": ["volume", 29.5735], gal: ["volume", 3785.41], item: ["count", 1], m: ["length", 1], ft: ["length", 0.3048] };
+  var PER = { weight: [100, "g", "100 g"], volume: [1000, "ml", "1 litre"], count: [1, "item", "1 item"], length: [1, "m", "1 metre"] };
+  $("#cur").innerHTML = T.currencyOptions(T.store("cur"));
+  var items = T.store("items") || [{ n: "Small pack", p: 3.49, a: 400, u: "g" }, { n: "Big pack", p: 7.99, a: 1, u: "kg" }, { n: "On offer", p: 2.5, a: 250, u: "g" }];
+  function unitOpts(sel) { return Object.keys(UNITS).map(function (u) { return '<option' + (u === sel ? " selected" : "") + ">" + u + "</option>"; }).join(""); }
+  function paint() {
+    $("#items").innerHTML = items.map(function (it, i) {
+      return '<div class="up-item" data-i="' + i + '"><span class="up-n">' + (i + 1) + '</span><input class="nm" type="text" value="' + T.esc(it.n) + '" aria-label="Name of item ' + (i + 1) + '">' +
+        '<input class="pr" type="number" min="0" step="0.01" value="' + it.p + '" aria-label="Price of item ' + (i + 1) + '">' +
+        '<input class="am" type="number" min="0" step="any" value="' + it.a + '" aria-label="Amount of item ' + (i + 1) + '">' +
+        '<select class="un" aria-label="Unit of item ' + (i + 1) + '">' + unitOpts(it.u) + "</select>" +
+        '<button class="btn flat circular rm" aria-label="Remove item ' + (i + 1) + '"' + (items.length < 3 ? " disabled" : "") + ">" + T.icon("close") + "</button></div>";
+    }).join("");
+    $("#add").disabled = items.length >= 8; run();
+  }
+  function read() { T.$$("#items .up-item").forEach(function (r, i) { items[i] = { n: r.querySelector(".nm").value, p: T.num(r.querySelector(".pr").value, 0), a: T.num(r.querySelector(".am").value, 0), u: r.querySelector(".un").value }; }); }
+  function run() {
+    var cur = $("#cur").value; T.store("cur", cur); T.store("items", items);
+    var kinds = {}; items.forEach(function (it) { if (it.p > 0 && it.a > 0) kinds[UNITS[it.u][0]] = (kinds[UNITS[it.u][0]] || 0) + 1; });
+    var kind = Object.keys(kinds).sort(function (a, b) { return kinds[b] - kinds[a]; })[0];
+    if (!kind) { $("#best").textContent = "–"; $("#best-sub").textContent = "Add a price and an amount"; $("#bars").innerHTML = ""; $("#note").textContent = ""; return; }
+    var per = PER[kind], rows = [];
+    items.forEach(function (it, i) { var u = UNITS[it.u]; if (u[0] !== kind || !(it.p > 0) || !(it.a > 0)) return; rows.push({ i: i, name: it.n || "Item " + (i + 1), v: it.p / (it.a * u[1]) * per[0] }); });
+    var min = Math.min.apply(null, rows.map(function (r) { return r.v; })), max = Math.max.apply(null, rows.map(function (r) { return r.v; })), best = rows.filter(function (r) { return r.v === min; })[0];
+    $("#best").textContent = best.name;
+    $("#best-sub").textContent = T.money(best.v, cur, 2) + " for " + per[2] + (rows.length > 1 && max > min ? " · " + T.fmt((1 - min / max) * 100, 0) + "% less than the dearest" : "");
+    $("#bars").innerHTML = rows.map(function (r) { return '<div class="up-bar' + (r.v === min && rows.length > 1 ? " best" : "") + '"><div class="t"><span>' + T.esc(r.name) + "</span><b>" + T.money(r.v, cur, 2) + "</b></div><div class=\"track\"><div class=\"fill\" style=\"width:" + (r.v / max * 100).toFixed(1) + '%"></div></div></div>'; }).join("");
+    var left = items.filter(function (it) { return it.p > 0 && it.a > 0 && UNITS[it.u][0] !== kind; }).length;
+    $("#note").textContent = "Every price is shown for " + per[2] + "." + (left ? " " + left + (left === 1 ? " item uses" : " items use") + " a different kind of unit, so it is left out." : "");
+  }
+  $("#items").addEventListener("click", function (e) { var b = e.target.closest(".rm"); if (!b) return; read(); items.splice(+b.closest(".up-item").getAttribute("data-i"), 1); paint(); });
+  $("#add").addEventListener("click", function () { read(); var last = items[items.length - 1] || { u: "g" }; items.push({ n: "Item " + (items.length + 1), p: "", a: "", u: last.u }); paint(); var r = T.$$("#items .up-item"); r[r.length - 1].querySelector(".pr").focus(); });
+  T.onInput(document.querySelector("main"), function () { read(); run(); }, 80);
+  paint();
+  window.__up = { items: function () { return items; }, run: run };
+})();
+</script>
+</body>
+</html>

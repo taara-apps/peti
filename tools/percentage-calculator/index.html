@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Percentage Calculator · Peti</title>
+<meta name="description" content="Work out percentages, increases, decreases and differences.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="percentage-calculator">
+<style>
+.pbar { height: 12px; border-radius: 6px; background: var(--progress-track); overflow: hidden; display: flex; margin: 10px 16px 4px; }
+.pbar span { display: block; height: 100%; background: var(--progress-fill); transition: width .2s; }
+.pbar span.up { background: var(--success); } .pbar span.down { background: var(--error); }
+.how { margin: 2px 16px 12px; font-size: 13px; color: var(--label-secondary); font-variant-numeric: tabular-nums; }
+</style>
+<main class="page"><div class="clamp xl cards">
+<section class="group" id="g-a"><div class="group-header"><h2 class="heading">What is X% of Y?</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Percent</span></span><span class="row-suffix"><input type="number" id="a1" value="15" style="width:120px" aria-label="Percent"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Of</span></span><span class="row-suffix"><input type="number" id="a2" value="200" style="width:120px" aria-label="Of amount"></span></label>
+  <div class="row result"><span class="row-text"><span class="row-title">Result</span></span><span class="value" id="a3">–</span><button class="btn flat icon-only small" data-copy="a3" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+<section class="group" id="g-b"><div class="group-header"><h2 class="heading">X is what percent of Y?</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Value</span></span><span class="row-suffix"><input type="number" id="b1" value="30" style="width:120px" aria-label="Value"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Of</span></span><span class="row-suffix"><input type="number" id="b2" value="200" style="width:120px" aria-label="Total"></span></label>
+  <div class="row result"><span class="row-text"><span class="row-title">Result</span></span><span class="value" id="b3">–</span><button class="btn flat icon-only small" data-copy="b3" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+<section class="group" id="g-c"><div class="group-header"><h2 class="heading">Percent change from X to Y</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">From</span></span><span class="row-suffix"><input type="number" id="c1" value="80" style="width:120px" aria-label="Old value"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">To</span></span><span class="row-suffix"><input type="number" id="c2" value="100" style="width:120px" aria-label="New value"></span></label>
+  <div class="row result"><span class="row-text"><span class="row-title">Change</span></span><span class="value" id="c3">–</span><button class="btn flat icon-only small" data-copy="c3" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+<section class="group" id="g-d"><div class="group-header"><h2 class="heading">Add or take off a percent</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Amount</span></span><span class="row-suffix"><input type="number" id="d1" value="100" style="width:120px" aria-label="Amount"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Percent</span></span><span class="row-suffix"><input type="number" id="d2" value="13" style="width:120px" aria-label="Percent to add or take off"></span></label>
+  <div class="row result"><span class="row-text"><span class="row-title">Plus percent</span></span><span class="value" id="d3">–</span><button class="btn flat icon-only small" data-copy="d3" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">Minus percent</span></span><span class="value" id="d4">–</span><button class="btn flat icon-only small" data-copy="d4" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+<section class="group" id="g-e"><div class="group-header"><h2 class="heading">X is Y% of what?</h2><p>Find the whole from a part, such as a price before tax.</p></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Value</span></span><span class="row-suffix"><input type="number" id="e1" value="45" style="width:120px" aria-label="Part value"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Is this percent</span></span><span class="row-suffix"><input type="number" id="e2" value="30" style="width:120px" aria-label="Percent"></span></label>
+  <div class="row result"><span class="row-text"><span class="row-title">Whole</span></span><span class="value" id="e3">–</span><button class="btn flat icon-only small" data-copy="e3" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+<section class="group" id="g-f"><div class="group-header"><h2 class="heading">Difference between two numbers</h2><p>Compared with their average, so the order does not matter.</p></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">First</span></span><span class="row-suffix"><input type="number" id="f1" value="40" style="width:120px" aria-label="First number"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Second</span></span><span class="row-suffix"><input type="number" id="f2" value="60" style="width:120px" aria-label="Second number"></span></label>
+  <div class="row result"><span class="row-text"><span class="row-title">Difference</span></span><span class="value" id="f3">–</span><button class="btn flat icon-only small" data-copy="f3" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, n = function (id) { return T.num($("#" + id).value, NaN); };
+  function f(v) { return isFinite(v) ? T.fmt(v, 4) : "–"; }
+  function vis(g, parts, how) {
+    var sec = $("#" + g), bar = sec.querySelector(".pbar"), h = sec.querySelector(".how");
+    if (!bar) { bar = document.createElement("div"); bar.className = "pbar"; bar.setAttribute("aria-hidden", "true"); h = document.createElement("p"); h.className = "how"; sec.appendChild(bar); sec.appendChild(h); }
+    bar.innerHTML = parts.map(function (p) { return '<span class="' + (p.c || "") + '" style="width:' + Math.max(0, Math.min(100, p.w || 0)) + '%"></span>'; }).join("");
+    h.textContent = how || "";
+  }
+  function run() {
+    var a1 = n("a1"), a2 = n("a2"), a = a1 / 100 * a2;
+    $("#a3").textContent = f(a); vis("g-a", [{ w: a1 }], isFinite(a) ? f(a1) + " ÷ 100 × " + f(a2) + " = " + f(a) : "");
+    var b1 = n("b1"), b2 = n("b2"), b = b2 ? b1 / b2 * 100 : NaN;
+    $("#b3").textContent = isFinite(b) ? f(b) + "%" : "–"; vis("g-b", [{ w: b }], isFinite(b) ? f(b1) + " ÷ " + f(b2) + " × 100 = " + f(b) + "%" : "");
+    var c1 = n("c1"), c2 = n("c2"), c = c1 ? (c2 - c1) / Math.abs(c1) * 100 : NaN;
+    $("#c3").textContent = isFinite(c) ? (c === 0 ? "No change" : (c > 0 ? "+" : "") + f(c) + "% " + (c > 0 ? "increase" : "decrease")) : "–";
+    var mx = Math.max(Math.abs(c1), Math.abs(c2)) || 1;
+    vis("g-c", c2 >= c1 ? [{ w: Math.abs(c1) / mx * 100 }, { w: (Math.abs(c2) - Math.abs(c1)) / mx * 100, c: "up" }] : [{ w: Math.abs(c2) / mx * 100 }, { w: (Math.abs(c1) - Math.abs(c2)) / mx * 100, c: "down" }],
+      isFinite(c) ? "(" + f(c2) + " − " + f(c1) + ") ÷ " + f(Math.abs(c1)) + " × 100. To go back, " + (c2 ? "change by " + f((c1 - c2) / Math.abs(c2) * 100) + "%." : "you cannot divide by zero.") : "");
+    var d1 = n("d1"), d2 = n("d2");
+    $("#d3").textContent = f(d1 * (1 + d2 / 100)); $("#d4").textContent = f(d1 * (1 - d2 / 100));
+    vis("g-d", [{ w: 100 / (1 + Math.abs(d2) / 100) }, { w: 100 - 100 / (1 + Math.abs(d2) / 100), c: "up" }], isFinite(d1 * d2) ? f(d2) + "% of " + f(d1) + " is " + f(d1 * d2 / 100) : "");
+    var e1 = n("e1"), e2 = n("e2"), e = e2 ? e1 / (e2 / 100) : NaN;
+    $("#e3").textContent = f(e); vis("g-e", [{ w: e2 }], isFinite(e) ? f(e1) + " ÷ " + f(e2) + " × 100 = " + f(e) : "");
+    var f1 = n("f1"), f2 = n("f2"), av = (f1 + f2) / 2, fd = av ? Math.abs(f1 - f2) / Math.abs(av) * 100 : NaN;
+    $("#f3").textContent = isFinite(fd) ? f(fd) + "%" : "–"; vis("g-f", [{ w: Math.min(f1, f2) / Math.max(f1, f2, 1e-9) * 100 }, { w: 100 - Math.min(f1, f2) / Math.max(f1, f2, 1e-9) * 100, c: "up" }], isFinite(fd) ? "|" + f(f1) + " − " + f(f2) + "| ÷ " + f(av) + " × 100" : "");
+    window.__pc = { a: a, b: b, c: c, e: e, fd: fd };
+  }
+  T.onInput(document.querySelector("main"), run); run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Pomodoro Timer · Peti</title>
+<meta name="description" content="Work in focus sessions with short and long breaks, and see what you did today.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="pomodoro-timer">
+<style>
+.pomo { position: relative; width: min(260px, 72vw); aspect-ratio: 1; margin: 8px auto 4px; }
+.pomo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pomo .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pomo .ring-bg { stroke: var(--card-border); }
+.pomo .ring { transition: stroke .4s; }
+.pomo-time { font-size: clamp(2.4rem, 10vw, 3.6rem); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.pomo-phase { font-weight: 700; color: var(--label-secondary); min-height: 1.4em; }
+.pomo-dots { display: flex; gap: 8px; justify-content: center; margin: 10px 0 0; min-height: 14px; }
+.pomo-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--card-border); transition: background .3s, transform .3s var(--ease-spring); }
+.pomo-dots i.done { background: #e01b24; transform: scale(1.1); }
+.pomo-dots i.now { box-shadow: 0 0 0 2px #e01b24 inset; }
+.pomo-task { max-width: 420px; margin: 14px auto 0; }
+.pomo-log .row-title b { font-variant-numeric: tabular-nums; }
+</style>
+<main class="page"><div class="clamp wide">
+<div class="split">
+<div class="pane-in">
+<div class="pomo" aria-live="polite">
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+    <circle class="ring-bg" cx="100" cy="100" r="88" fill="none" stroke-width="10"/>
+    <circle class="ring" id="ring" cx="100" cy="100" r="88" fill="none" stroke="#e01b24" stroke-width="10" stroke-linecap="round" stroke-dasharray="552.9" stroke-dashoffset="0" transform="rotate(-90 100 100)"/>
+  </svg>
+  <div class="center"><div class="pomo-time" id="time">25:00</div><div class="pomo-phase" id="phase">Focus</div></div>
+</div>
+<div class="pomo-dots" id="dots" aria-label="Focus sessions in this set"></div>
+<div class="button-row center" style="margin:16px 0 8px">
+  <button class="btn pill suggested" id="go" style="min-width:120px">Start</button>
+  <button class="btn pill" id="skip">Skip</button>
+  <button class="btn pill flat" id="reset">Reset</button>
+</div>
+<label class="search-entry pomo-task"><input type="text" id="task" placeholder="What are you working on?" aria-label="What are you working on" maxlength="80" style="padding-left:12px"></label>
+<p class="caption dim-label" style="text-align:center;margin-top:10px">Keys: Space starts and pauses, S skips. The timer keeps time while this page stays open.</p>
+</div>
+<div class="pane-out" style="position:static">
+<section class="group"><div class="group-header"><h2 class="heading">Lengths</h2><p>In minutes</p></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Focus</span></span><span class="row-suffix"><input type="number" id="m-focus" value="25" min="1" max="180" class="num-entry"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Short break</span></span><span class="row-suffix"><input type="number" id="m-short" value="5" min="1" max="60" class="num-entry"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Long break</span></span><span class="row-suffix"><input type="number" id="m-long" value="15" min="1" max="90" class="num-entry"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Long break after</span><span class="row-subtitle">Focus sessions</span></span><span class="row-suffix"><input type="number" id="every" value="4" min="2" max="12" class="num-entry"></span></label>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Options</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Start the next one by itself</span><span class="row-subtitle">Breaks and focus follow each other</span></span><span class="switch"><input type="checkbox" id="auto"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Sound at the end</span></span><span class="switch"><input type="checkbox" id="sound" checked><span></span></span></label>
+</div></section>
+<section class="group" id="log-g"><div class="group-header"><h2 class="heading">Today</h2></div><div class="boxed-list"></div></section>
+<div class="button-row" style="margin-top:10px"><button class="btn flat" id="clear-log">Clear Today</button></div>
+</div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, C = 552.9;
+  var PH = { focus: { name: "Focus", color: "#e01b24", key: "m-focus" }, short: { name: "Short break", color: "#2ec27e", key: "m-short" }, long: { name: "Long break", color: "#3584e4", key: "m-long" } };
+  var st = { phase: "focus", left: 0, total: 0, running: false, end: 0, count: 0 };
+  ["m-focus", "m-short", "m-long", "every"].forEach(function (k) { var v = T.store(k); if (v) $("#" + k).value = v; });
+  ["auto", "sound"].forEach(function (k) { var v = T.store(k); if (v != null) $("#" + k).checked = v === "1"; });
+  if (T.store("task")) $("#task").value = T.store("task");
+  function mins(p) { return Math.max(1, Math.min(180, T.num($("#" + PH[p].key).value, 25))); }
+  function every() { return Math.max(2, Math.min(12, Math.round(T.num($("#every").value, 4)))); }
+  function today() { return new Date().toISOString().slice(0, 10); }
+  function log() { try { var l = JSON.parse(T.store("log") || "{}"); return l.day === today() ? l : { day: today(), items: [] }; } catch (e) { return { day: today(), items: [] }; } }
+  function setPhase(p) { st.phase = p; st.total = st.left = mins(p) * 60000; st.running = false; draw(); }
+  function fmt(ms) { var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+  function draw() {
+    var p = PH[st.phase], left = st.running ? Math.max(0, st.end - Date.now()) : st.left;
+    $("#time").textContent = fmt(left);
+    $("#phase").textContent = p.name + (st.running ? "" : left < st.total ? " · paused" : "");
+    $("#ring").setAttribute("stroke", p.color);
+    $("#ring").setAttribute("stroke-dashoffset", (C * (1 - left / st.total)).toFixed(1));
+    $("#go").textContent = st.running ? "Pause" : left < st.total ? "Resume" : "Start";
+    var n = every(), done = st.count % n;
+    $("#dots").innerHTML = Array.from({ length: n }, function (_, i) { return '<i class="' + (i < done ? "done" : i === done && st.phase === "focus" ? "now" : "") + '"></i>'; }).join("");
+    document.title = (st.running ? fmt(left) + " · " + p.name + " · " : "") + "Pomodoro Timer · Peti";
+  }
+  function drawLog() {
+    var l = log(), focus = l.items.filter(function (x) { return x.p === "focus"; }), m = focus.reduce(function (a, x) { return a + x.m; }, 0);
+    $("#log-g").querySelector(".group-header p") || $("#log-g .group-header").insertAdjacentHTML("beforeend", "<p></p>");
+    $("#log-g .group-header p").textContent = focus.length ? focus.length + " focus sessions, " + m + " minutes" : "Finished sessions show here.";
+    $("#log-g .boxed-list").innerHTML = l.items.slice().reverse().slice(0, 30).map(function (x) {
+      return '<div class="row"><span class="row-text"><span class="row-title">' + T.esc(x.t || PH[x.p].name) + '</span><span class="row-subtitle">' + PH[x.p].name + " · " + x.m + " min</span></span><span class=\"row-suffix mono\">" + x.at + "</span></div>";
+    }).join("");
+    $("#log-g .boxed-list").hidden = !l.items.length;
+  }
+  var ctx;
+  function beep() {
+    if (!$("#sound").checked) return;
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.25, 0.5].forEach(function (d) { var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.0001, ctx.currentTime + d); g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + d + 0.2); o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.22); });
+    } catch (e) { /* no audio */ }
+  }
+  function finish(skipped) {
+    var p = st.phase;
+    if (!skipped) {
+      var l = log(), d = new Date();
+      l.items.push({ p: p, m: Math.round(st.total / 60000), t: p === "focus" ? $("#task").value.trim() : "", at: ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) });
+      T.store("log", JSON.stringify(l)); drawLog(); beep();
+      T.toast(p === "focus" ? "Focus done. Time for a break." : "Break over. Ready to focus?");
+    }
+    if (p === "focus") { st.count++; setPhase(st.count % every() === 0 ? "long" : "short"); }
+    else setPhase("focus");
+    if (!skipped && $("#auto").checked) start();
+  }
+  function start() { st.end = Date.now() + st.left; st.running = true; tick(); }
+  function pause() { st.left = Math.max(0, st.end - Date.now()); st.running = false; draw(); }
+  var timer = 0;
+  function tick() { clearTimeout(timer); draw(); if (!st.running) return; if (Date.now() >= st.end) { st.running = false; st.left = 0; finish(false); return; } timer = setTimeout(tick, 250); }
+  $("#go").addEventListener("click", function () { if (ctx && ctx.state === "suspended") ctx.resume(); st.running ? pause() : start(); });
+  $("#skip").addEventListener("click", function () { clearTimeout(timer); finish(true); });
+  $("#reset").addEventListener("click", function () { clearTimeout(timer); st.count = 0; setPhase("focus"); });
+  $("#clear-log").addEventListener("click", function () { T.store("log", JSON.stringify({ day: today(), items: [] })); drawLog(); });
+  T.onInput($(".pane-out"), function () {
+    ["m-focus", "m-short", "m-long", "every"].forEach(function (k) { T.store(k, $("#" + k).value); });
+    ["auto", "sound"].forEach(function (k) { T.store(k, $("#" + k).checked ? "1" : "0"); });
+    if (!st.running && st.left === st.total) setPhase(st.phase); else draw();
+  }, 200);
+  $("#task").addEventListener("input", function () { T.store("task", $("#task").value); });
+  document.addEventListener("keydown", function (e) {
+    if (/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return;
+    if (e.key === " ") { e.preventDefault(); $("#go").click(); } else if (e.key === "s" || e.key === "S") $("#skip").click();
+  });
+  setPhase("focus"); drawLog();
+  window.__pomo = { st: st, finish: finish, setEnd: function (ms) { st.end = Date.now() + ms; } };
+})();
+</script>
+</body>
+</html>

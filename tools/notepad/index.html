@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Notepad · Peti</title>
+<meta name="description" content="Write notes that save on this device as you type, then download them.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="notepad">
+<style>
+.np { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 820px) { .np { grid-template-columns: 240px 1fr; align-items: start; } }
+.np-list { display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow: auto; padding: 2px; }
+@media (max-width: 819px) { .np-list { flex-direction: row; overflow-x: auto; max-height: none; } .np-list .np-item { min-width: 160px; } }
+.np-item { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--label); font: inherit; cursor: pointer; transition: background .2s; animation: rise .3s var(--ease-out) both; }
+.np-item:hover { background: var(--card-bg); }
+.np-item[aria-current="true"] { background: var(--card-bg); border-color: var(--card-border); }
+.np-item b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-item small { display: block; font-size: 12px; color: var(--row-subtitle); }
+.np-edit textarea { width: 100%; min-height: 56vh; resize: vertical; font-size: 16px; line-height: 1.6; padding: 16px; }
+.np-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.np-saved { transition: opacity .4s; }
+</style>
+<main class="page"><div class="clamp wide">
+<div class="np">
+<div>
+  <div class="button-row" style="margin-bottom:8px"><button class="btn pill suggested" id="new">New Note</button></div>
+  <label class="search-entry" style="margin-bottom:8px"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 1a5.5 5.5 0 0 1 4.38 8.82l3.65 3.65-1.06 1.06-3.65-3.65A5.5 5.5 0 1 1 6.5 1zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg><input type="search" id="find" placeholder="Search notes" aria-label="Search notes"></label>
+  <nav class="np-list" id="list" aria-label="Notes"></nav>
+</div>
+<div class="np-edit">
+  <textarea class="view" id="text" aria-label="Note" placeholder="Start typing. Your note saves on this device as you type." spellcheck="true"></textarea>
+  <div class="np-bar">
+    <span class="caption dim-label" id="stats">0 words</span>
+    <span class="caption dim-label np-saved" id="saved"></span>
+  </div>
+  <div class="button-row" style="margin-top:10px">
+    <button class="btn" id="copy">Copy</button>
+    <button class="btn" id="dl-txt">Download .txt</button>
+    <button class="btn" id="dl-md">Download .md</button>
+    <button class="btn flat destructive" id="del">Delete Note</button>
+  </div>
+  <p class="caption dim-label" style="margin-top:12px">Notes stay in this browser on this device. Clearing your browser data removes them, so download anything you want to keep.</p>
+</div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, notes = T.store("notes"), cur;
+  if (!Array.isArray(notes) || !notes.length) notes = [{ id: Date.now().toString(36), text: "", at: Date.now() }];
+  cur = T.store("current"); if (!notes.some(function (n) { return n.id === cur; })) cur = notes[0].id;
+  function note() { return notes.filter(function (n) { return n.id === cur; })[0]; }
+  function title(n) { var l = (n.text.trim().split("\n")[0] || "").replace(/^#+\s*/, ""); return l.slice(0, 60) || "Empty note"; }
+  function when(t) { var d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString(T.LOCALE, { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString(T.LOCALE, { month: "short", day: "numeric" }); }
+  function save() { T.store("notes", notes); T.store("current", cur); }
+  function list() {
+    var q = $("#find").value.trim().toLowerCase();
+    var l = notes.slice().sort(function (a, b) { return b.at - a.at; }).filter(function (n) { return !q || n.text.toLowerCase().indexOf(q) >= 0; });
+    $("#list").innerHTML = l.map(function (n) {
+      return '<button class="np-item" data-id="' + n.id + '" aria-current="' + (n.id === cur) + '"><b>' + T.esc(title(n)) + "</b><small>" + when(n.at) + "</small></button>";
+    }).join("") || '<p class="caption dim-label" style="padding:8px">No notes match.</p>';
+  }
+  function stats() {
+    var t = $("#text").value, w = (t.match(/\S+/g) || []).filter(function (x) { return /[\p{L}\p{N}]/u.test(x); }).length;
+    $("#stats").textContent = w + (w === 1 ? " word" : " words") + " · " + t.length + " characters";
+  }
+  function open(id) { cur = id; $("#text").value = note().text; stats(); list(); save(); }
+  var hideT = 0;
+  $("#text").addEventListener("input", T.debounce(function () {
+    var n = note(); n.text = $("#text").value; n.at = Date.now(); save(); list();
+    $("#saved").textContent = "Saved"; $("#saved").style.opacity = 1; clearTimeout(hideT); hideT = setTimeout(function () { $("#saved").style.opacity = 0; }, 1500);
+  }, 300));
+  $("#text").addEventListener("input", stats);
+  $("#list").addEventListener("click", function (e) { var b = e.target.closest(".np-item"); if (b) open(b.getAttribute("data-id")); });
+  $("#new").addEventListener("click", function () {
+    var empty = notes.filter(function (n) { return !n.text.trim(); })[0];
+    if (empty) { open(empty.id); } else { var n = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), text: "", at: Date.now() }; notes.push(n); open(n.id); }
+    $("#text").focus();
+  });
+  $("#find").addEventListener("input", T.debounce(list, 120));
+  $("#copy").addEventListener("click", function () { T.copy($("#text").value); });
+  function dl(ext) { var n = note(); T.download(T.textBlob(n.text, ext === "md" ? "text/markdown" : "text/plain"), T.safeName(title(n)) + "." + ext); }
+  $("#dl-txt").addEventListener("click", function () { dl("txt"); });
+  $("#dl-md").addEventListener("click", function () { dl("md"); });
+  $("#del").addEventListener("click", function () {
+    var n = note();
+    var go = function () {
+      notes = notes.filter(function (x) { return x.id !== n.id; });
+      if (!notes.length) notes.push({ id: Date.now().toString(36), text: "", at: Date.now() });
+      open(notes.slice().sort(function (a, b) { return b.at - a.at; })[0].id);
+    };
+    if (!n.text.trim()) return go();
+    T.dialog("Delete this note?", "<p>“" + T.esc(title(n)) + "” will be removed from this device.</p>", [{ label: "Cancel" }, { label: "Delete", suggested: true, onClick: go }]);
+  });
+  open(cur);
+  window.__np = { notes: function () { return notes; } };
+})();
+</script>
+</body>
+</html>

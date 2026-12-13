@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Colour Converter · Peti</title>
+<meta name="description" content="Turn a colour into HEX, RGB, HSL, CMYK and more, and check text contrast.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="color-converter">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+  <div id="swatch" style="height:150px;border-radius:14px;border:1px solid var(--border, rgba(0,0,0,.15));display:flex;align-items:flex-end;justify-content:space-between;padding:14px 16px;font-weight:700;font-size:1.15rem"><span id="sw-a">Aa Sample text</span><span id="sw-b" class="mono" style="font-size:.9rem"></span></div>
+  <section class="group" style="margin-top:14px"><div class="boxed-list">
+    <label class="row"><span class="row-text"><span class="row-title">Pick</span></span><span class="row-suffix"><input type="color" id="pick" value="#3584e4"></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Type any colour</span><span class="row-subtitle">HEX, rgb(), hsl(), a CSS name such as teal, or cmyk(…)</span></span><span class="row-suffix grow"><input type="text" id="any" class="mono" value="#3584e4" spellcheck="false"></span></label>
+  </div></section>
+  <section class="group"><div class="group-header"><h2 class="heading">Shades</h2><p>Tap a shade to use it.</p></div><div class="boxed-list"><div id="shades" style="display:flex;border-radius:10px;overflow:hidden;margin:10px"></div></div></section>
+</div>
+<div class="pane-out">
+  <section class="group" id="fmts"><div class="group-header"><h2 class="heading">Formats</h2></div><div class="boxed-list"></div></section>
+  <section class="group"><div class="group-header"><h2 class="heading">Contrast check</h2><p>How easy text is to read on this colour, by the WCAG 2.1 rules.</p></div><div class="boxed-list">
+    <label class="row"><span class="row-text"><span class="row-title">Text colour</span></span><span class="row-suffix"><input type="color" id="fg" value="#ffffff"></span></label>
+    <div class="row result"><span class="row-text"><span class="row-title">Contrast</span></span><span class="value" id="ratio">–</span></div>
+    <div class="row"><span class="row-text"><span class="row-title">Normal text</span></span><span class="value" id="aa">–</span></div>
+    <div class="row"><span class="row-text"><span class="row-title">Large text (24 px, or 19 px bold)</span></span><span class="value" id="aal">–</span></div>
+  </div></section>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, cur = [53, 132, 228, 1];
+  var ctx = document.createElement("canvas").getContext("2d");
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+  function hex2(n) { return ("0" + Math.round(n).toString(16)).slice(-2); }
+  function toHex(c) { return "#" + hex2(c[0]) + hex2(c[1]) + hex2(c[2]) + (c[3] < 1 ? hex2(c[3] * 255) : ""); }
+  function toHsl(c) {
+    var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+    if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? (g - b) / d % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; }
+    return [h, s * 100, l * 100];
+  }
+  function fromHsl(h, s, l) {
+    s /= 100; l /= 100; var k = function (n) { return (n + h / 30) % 12; }, a = s * Math.min(l, 1 - l);
+    var f = function (n) { return 255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))); };
+    return [f(0), f(8), f(4)];
+  }
+  function toHsv(c) { var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); return [toHsl(c)[0], mx ? (mx - mn) / mx * 100 : 0, mx * 100]; }
+  function toCmyk(c) { var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, k = 1 - Math.max(r, g, b); if (k >= 1) return [0, 0, 0, 100]; return [(1 - r - k) / (1 - k) * 100, (1 - g - k) / (1 - k) * 100, (1 - b - k) / (1 - k) * 100, k * 100]; }
+  function lin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function lum(c) { return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); }
+  /* OKLCH, the newer CSS colour space where equal steps look equal to the eye. */
+  function toOklch(c) {
+    var r = lin(c[0]), g = lin(c[1]), b = lin(c[2]);
+    var l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    var L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    var C = Math.sqrt(A * A + B * B), H = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360; return [L * 100, C, C < 0.0005 ? 0 : H];
+  }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  /* Reads what was typed. The browser's own CSS parser handles names and every rgb()/hsl() form; cmyk() is read here. */
+  function parse(t) {
+    t = t.trim(); var m;
+    if (!t) return null;
+    if ((m = t.match(/^cmyk\(\s*([\d.]+)%?[\s,]+([\d.]+)%?[\s,]+([\d.]+)%?[\s,]+([\d.]+)%?\s*\)$/i))) {
+      var k = 1 - m[4] / 100; return [255 * (1 - m[1] / 100) * k, 255 * (1 - m[2] / 100) * k, 255 * (1 - m[3] / 100) * k, 1].map(Math.round).map(function (v, i) { return i === 3 ? 1 : v; });
+    }
+    if (/^[0-9a-f]{3,8}$/i.test(t)) t = "#" + t;
+    if (/^\d+\s*[, ]\s*\d+\s*[, ]\s*\d+$/.test(t)) t = "rgb(" + t + ")";
+    ctx.fillStyle = "#010203"; ctx.fillStyle = t; var a = ctx.fillStyle;
+    if (a === "#010203" && !/^#?010203$|^rgb\(\s*1\D+2\D+3\s*\)$/i.test(t)) { ctx.fillStyle = "#040506"; ctx.fillStyle = t; if (ctx.fillStyle === "#040506") return null; a = ctx.fillStyle; }
+    if (a[0] === "#") return [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16), 1];
+    m = a.match(/[\d.]+/g); return m ? [+m[0], +m[1], +m[2], m[3] != null ? +m[3] : 1] : null;
+  }
+  function fmtRows(c) {
+    var hsl = toHsl(c), hsv = toHsv(c), cm = toCmyk(c), ok = toOklch(c), a = c[3] < 1 ? " / " + r1(c[3] * 100) + "%" : "";
+    return [["HEX", toHex(c)], ["RGB", "rgb(" + c.slice(0, 3).map(Math.round).join(" ") + a + ")"], ["HSL", "hsl(" + Math.round(hsl[0]) + " " + Math.round(hsl[1]) + "% " + Math.round(hsl[2]) + "%" + a + ")"],
+      ["HSV / HSB", Math.round(hsv[0]) + "°, " + Math.round(hsv[1]) + "%, " + Math.round(hsv[2]) + "%"], ["CMYK", "cmyk(" + cm.map(Math.round).join("% ") + "%)"],
+      ["OKLCH", "oklch(" + r1(ok[0]) + "% " + Math.round(ok[1] * 1000) / 1000 + " " + r1(ok[2]) + ")"], ["Android / Flutter", "0x" + hex2(c[3] * 255).toUpperCase() + toHex(c).slice(1, 7).toUpperCase()],
+      ["Swift", "UIColor(red: " + (c[0] / 255).toFixed(3) + ", green: " + (c[1] / 255).toFixed(3) + ", blue: " + (c[2] / 255).toFixed(3) + ", alpha: " + r1(c[3]) + ")"]];
+  }
+  function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function render(fromPick) {
+    var c = cur, hx = toHex(c).slice(0, 7), sw = $("#swatch"), fg = parse($("#fg").value);
+    sw.style.background = toHex(c); sw.style.color = $("#fg").value; $("#sw-b").textContent = toHex(c);
+    if (!fromPick) $("#pick").value = hx;
+    $("#fmts").querySelector(".boxed-list").innerHTML = fmtRows(c).map(function (r) {
+      return '<div class="row"><span class="row-text"><span class="row-title">' + r[0] + '</span><span class="row-subtitle mono" style="word-break:break-all">' + T.esc(r[1]) + '</span></span><button class="btn flat circular" data-copytext="' + T.esc(r[1]) + '" aria-label="Copy ' + r[0] + '">' + T.icon("copy") + "</button></div>";
+    }).join("");
+    var q = ratio(c, fg); $("#ratio").textContent = q.toFixed(2) + " : 1";
+    $("#aa").textContent = q >= 7 ? "Very easy to read (AAA)" : q >= 4.5 ? "Easy to read (AA)" : "Too hard to read";
+    $("#aal").textContent = q >= 4.5 ? "Very easy to read (AAA)" : q >= 3 ? "Easy to read (AA)" : "Too hard to read";
+    var bw = ratio(c, [255, 255, 255]) >= ratio(c, [0, 0, 0]) ? "white" : "black";
+    $("#sw-a").textContent = "Aa Sample text"; $("#ratio").title = "On this colour, " + bw + " text reads best.";
+    var hsl = toHsl(c), sh = $("#shades"); sh.innerHTML = "";
+    [95, 85, 72, 60, 50, 40, 30, 20, 10].forEach(function (L) {
+      var rgb = fromHsl(hsl[0], hsl[1], L).map(Math.round), b = document.createElement("button");
+      b.className = "shade"; b.title = toHex(rgb); b.setAttribute("aria-label", "Use " + toHex(rgb));
+      b.style.cssText = "flex:1;height:44px;border:0;cursor:pointer;background:" + toHex(rgb) + (Math.abs(L - hsl[2]) < 5 ? ";outline:3px solid var(--accent-bg);outline-offset:-3px" : "");
+      b.addEventListener("click", function () { cur = rgb.concat(1); $("#any").value = toHex(cur); render(); T.store("colour", toHex(cur)); }); sh.appendChild(b);
+    });
+  }
+  function fromText() { var c = parse($("#any").value); $("#any").setAttribute("aria-invalid", c ? "false" : "true"); if (c) { cur = c; render(); T.store("colour", toHex(c)); } }
+  $("#fmts").addEventListener("click", function (e) { var b = e.target.closest("[data-copytext]"); if (b) T.copy(b.getAttribute("data-copytext")); });
+  $("#pick").addEventListener("input", function () { $("#any").value = this.value; cur = parse(this.value); render(true); T.store("colour", this.value); });
+  $("#fg").addEventListener("input", function () { render(); });
+  T.onInput($("#any"), fromText, 120);
+  var p = T.params(), start = p.get && p.get("c") || T.store("colour"); if (start) $("#any").value = start; fromText();
+})();
+</script>
+</body>
+</html>

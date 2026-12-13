@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Discount Calculator · Peti</title>
+<meta name="description" content="Find the sale price and what you save, with coupons and sales tax.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="discount-calculator">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Currency</span></span><span class="row-suffix"><select id="cur"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Price</span></span><span class="row-suffix"><input type="number" id="price" value="120" min="0" step="0.01" style="width:140px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Discount</span><span class="row-subtitle">Percent off</span></span><span class="row-suffix"><input type="number" id="off" value="25" min="0" max="100" step="0.5" style="width:80px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Extra discount</span><span class="row-subtitle">Percent off the sale price, such as a coupon</span></span><span class="row-suffix"><input type="number" id="off2" value="0" min="0" max="100" step="0.5" style="width:80px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Sales tax</span><span class="row-subtitle">Percent, added at the till. Leave 0 if prices include tax.</span></span><span class="row-suffix"><input type="number" id="tax" value="0" min="0" step="0.01" style="width:80px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Quantity</span></span><span class="row-suffix"><input type="number" id="qty" value="1" min="1" style="width:70px"></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="caption dim-label">You pay</div><div class="value" id="pay">–</div><div class="caption dim-label" id="pay-sub"></div></div>
+<div class="chart" id="donut"></div>
+<section class="group"><div class="boxed-list">
+  <div class="row result"><span class="row-text"><span class="row-title">You save</span></span><span class="value" id="save">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Price after discounts</span></span><span class="value" id="sale">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Tax</span></span><span class="value" id="taxv">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Total discount</span></span><span class="value" id="eff">–</span></div>
+</div></section>
+<p class="caption dim-label">Two discounts in a row add up to less than their sum. 25% and then 10% off is 32.5% off, not 35%.</p>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  $("#cur").innerHTML = T.currencyOptions(T.store("cur"));
+  function run() {
+    var cur = $("#cur").value; T.store("cur", cur);
+    var q = Math.max(1, Math.round(T.num($("#qty").value, 1))), P = T.num($("#price").value, 0) * q;
+    var d1 = Math.min(100, T.num($("#off").value, 0)) / 100, d2 = Math.min(100, T.num($("#off2").value, 0)) / 100, t = T.num($("#tax").value, 0) / 100;
+    var sale = P * (1 - d1) * (1 - d2), tax = sale * t, pay = sale + tax, saved = P - sale;
+    $("#pay").textContent = T.money(pay, cur, 2);
+    $("#pay-sub").textContent = "Was " + T.money(P * (1 + t), cur, 2) + (q > 1 ? " for " + q : "");
+    $("#save").textContent = T.money(saved, cur, 2);
+    $("#sale").textContent = T.money(sale, cur, 2);
+    $("#taxv").textContent = T.money(tax, cur, 2);
+    $("#eff").textContent = P ? T.fmt(saved / P * 100, 2) + "%" : "–";
+    T.donut($("#donut"), [{ label: "You pay", value: pay, text: T.money(pay, cur, 2) }, { label: "You save", value: saved, text: T.money(saved, cur, 2) }]);
+  }
+  T.onInput(document.querySelector("main"), run); run();
+})();
+</script>
+</body>
+</html>

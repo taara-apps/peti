@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Organize PDF · Peti</title>
+<meta name="description" content="Move, turn and remove pages, or add blank ones, and see every page as you work.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="organize-pdf">
+<main class="page"><div class="clamp">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a PDF</h2><p>Drop a PDF here, or choose it. You can add more PDFs after that. They stay on your device.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose File…</button></div></div>
+</div>
+<div class="clamp xl" id="work" hidden>
+<p class="caption" id="info"></p>
+<div class="grid-bar">
+  <button class="btn" id="all">Select All</button>
+  <button class="btn" id="rot-l" title="Turn selected pages left"></button>
+  <button class="btn" id="rot-r" title="Turn selected pages right"></button>
+  <button class="btn" id="del" title="Remove selected pages"></button>
+  <span class="spacer"></span>
+  <button class="btn flat" id="blank">Add Blank Page</button>
+  <button class="btn flat" id="rev">Reverse Order</button>
+  <button class="btn flat" id="more">Add PDF…</button>
+</div>
+<p class="caption dim-label" id="hint">Tap pages to select them. Drag a page to move it. Hold Shift to select a run of pages.</p>
+<div id="grid"></div>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill flat" id="undo" disabled>Undo</button><button class="btn pill suggested" id="go">Save PDF</button></div>
+</div></main>
+<script src="../../assets/js/pdfpages.js"></script>
+<script>
+(function () {
+  var $ = T.$, name = "document", history = [];
+  $("#drop-icon").innerHTML = T.icon("pdf", "status-icon");
+  $("#rot-l").innerHTML = T.icon("refresh", "flip-x") + " Left"; $("#rot-r").innerHTML = T.icon("refresh") + " Right"; $("#del").innerHTML = T.icon("trash") + " Remove";
+  function snap() { return grid.pages.map(function (p) { return { p: p, rot: p.rot }; }); }
+  function save() { history.push(snap()); if (history.length > 40) history.shift(); $("#undo").disabled = false; }
+  var grid = new PdfPages($("#grid"), { select: true, edit: true, numberBy: "position",
+    onSelect: tools, onRender: function () { info(); tools(); }, onChange: function () { info(); } });
+  /* Every edit keeps a copy first, so Undo can put it back. */
+  ["rotate", "remove", "reverse", "move", "addBlank"].forEach(function (m) { var f = grid[m]; grid[m] = function () { save(); return f.apply(grid, arguments); }; });
+  var click = grid._click; grid._click = function (e) { if (e.target.closest("[data-act]")) save(); return click.call(grid, e); };
+  function info() {
+    var n = grid.pages.length, f = grid.files.length;
+    $("#info").textContent = n + " page" + (n === 1 ? "" : "s") + (f > 1 ? " from " + f + " files" : grid.files[0] ? " · " + grid.files[0].name : "");
+  }
+  function tools() {
+    var s = grid.selected().length;
+    ["rot-l", "rot-r", "del"].forEach(function (id) { $("#" + id).disabled = !s; });
+    $("#all").textContent = s && s === grid.pages.length ? "Select None" : "Select All";
+    $("#hint").textContent = s ? s + " selected. Use the buttons above to turn or remove them." : "Tap pages to select them. Drag a page to move it. Hold Shift to select a run of pages.";
+  }
+  $("#undo").addEventListener("click", function () {
+    var h = history.pop(); if (!h) return; grid.pages = h.map(function (x) { x.p.rot = x.rot; return x.p; }); grid.render(); $("#undo").disabled = !history.length;
+  });
+  $("#all").addEventListener("click", function () { grid.selectAll(grid.selected().length !== grid.pages.length); });
+  $("#rot-l").addEventListener("click", function () { grid.rotate(grid.selected(), -90); });
+  $("#rot-r").addEventListener("click", function () { grid.rotate(grid.selected(), 90); });
+  $("#del").addEventListener("click", function () { grid.remove(grid.selected()); });
+  $("#rev").addEventListener("click", function () { grid.reverse(); });
+  $("#blank").addEventListener("click", function () { var s = grid.selected(), at = s.length ? grid.pages.indexOf(s[s.length - 1]) + 1 : grid.pages.length; grid.addBlank(at); });
+  function add(files) {
+    files.forEach(function (f) {
+      if (!grid.files.length) name = T.baseName(f.name);
+      grid.addFile(f).then(function (rec) { if (rec.locked) T.toast(f.name + " is locked with a password and may not save"); }, function () { T.toast(f.name + " is not a readable PDF"); if (!grid.pages.length) { $("#drop").hidden = false; $("#work").hidden = true; } });
+    });
+    $("#drop").hidden = true; $("#work").hidden = false;
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: ".pdf,application/pdf", multiple: true, onFiles: add });
+  $("#pick").addEventListener("click", dz.open); $("#more").addEventListener("click", dz.open);
+  $("#go").addEventListener("click", function () {
+    if (!grid.pages.length) { T.toast("There are no pages left"); return; }
+    $("#go").disabled = true;
+    grid.build().then(function (b) { T.download(b, name + "-edited.pdf"); T.toast("Saved " + grid.pages.length + " page" + (grid.pages.length === 1 ? "" : "s")); }, function () { T.toast("This PDF could not be saved. A locked PDF may be the cause."); })
+      .then(function () { $("#go").disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

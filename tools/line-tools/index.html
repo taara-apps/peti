@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Line Tools · Peti</title>
+<meta name="description" content="Sort lines, remove repeats and empty lines, add numbers, or join lines.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="line-tools">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+  <h2 class="heading">Your lines</h2>
+  <textarea class="view mono" id="in" aria-label="Lines to change" rows="12" spellcheck="false">banana
+Apple
+  cherry
+apple
+
+date
+banana
+Elderberry</textarea>
+  <p class="caption dim-label" id="in-count"></p>
+  <section class="group"><div class="group-header"><h2 class="heading">Steps</h2><p>Turn on what you need. They run from top to bottom.</p></div><div class="boxed-list">
+    <label class="row"><span class="row-text"><span class="row-title">Trim spaces at each end</span></span><span class="switch"><input type="checkbox" id="trim" checked><span></span></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Remove empty lines</span></span><span class="switch"><input type="checkbox" id="blank" checked><span></span></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Remove repeated lines</span></span><span class="switch"><input type="checkbox" id="dedupe"><span></span></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">When removing repeats, ignore capitals</span></span><span class="switch"><input type="checkbox" id="dcase" checked><span></span></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Sort</span></span><span class="row-suffix"><select id="sort"><option value="">Keep the order</option><option value="az">A to Z</option><option value="za">Z to A</option><option value="nat">A to Z, with 2 before 10</option><option value="len">Shortest first</option><option value="lenr">Longest first</option><option value="num">By number</option><option value="rev">Reverse the order</option><option value="shuffle">Shuffle</option></select></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Change case</span></span><span class="row-suffix"><select id="case"><option value="">Keep</option><option value="lower">lower case</option><option value="upper">UPPER CASE</option><option value="title">Title Case</option></select></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Add before each line</span></span><span class="row-suffix grow"><input type="text" id="pre" class="mono" placeholder="For example - or &quot;"></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Add after each line</span></span><span class="row-suffix grow"><input type="text" id="post" class="mono" placeholder="For example , or &quot;"></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Number the lines</span><span class="row-subtitle">1. 2. 3.</span></span><span class="switch"><input type="checkbox" id="num"><span></span></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Keep only lines with</span></span><span class="row-suffix grow"><input type="text" id="keep" placeholder="Word or text"></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Remove lines with</span></span><span class="row-suffix grow"><input type="text" id="drop" placeholder="Word or text"></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Join into one line with</span></span><span class="row-suffix"><select id="join"><option value="">Do not join</option><option value=", ">Comma and space</option><option value=",">Comma</option><option value=" ">Space</option><option value="; ">Semicolon</option><option value="	">Tab</option><option value=" | ">Bar</option></select></span></label>
+  </div></section>
+</div>
+<div class="pane-out">
+  <h2 class="heading">Result</h2>
+  <textarea class="view mono" id="out" aria-label="Result" rows="12" readonly spellcheck="false"></textarea>
+  <p class="caption dim-label" id="out-count"></p>
+  <div class="button-row"><button class="btn suggested" data-copy="out">Copy Result</button><button class="btn" id="use">Use as Input</button><button class="btn flat" id="dl">Download</button></div>
+  <section class="group" id="dups"><div class="group-header"><h2 class="heading">Repeated lines</h2><p>How many times each repeated line appears.</p></div><div class="boxed-list"></div></section>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, seed = Math.random();
+  function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+  var coll = new Intl.Collator(T.LOCALE, { sensitivity: "base" }), natc = new Intl.Collator(T.LOCALE, { sensitivity: "base", numeric: true });
+  function title(s) { return s.toLowerCase().replace(/(^|[\s\-(\["'])(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); }); }
+  function firstNum(s) { var m = s.match(/-?\d+(?:[.,]\d+)?/); return m ? parseFloat(m[0].replace(",", ".")) : Infinity; }
+  var shuffleSeed = Math.random();
+  function run() {
+    var raw = $("#in").value, lines = raw.split(/\r?\n/);
+    if (raw === "") lines = [];
+    $("#in-count").textContent = lines.length + (lines.length === 1 ? " line" : " lines");
+    if ($("#trim").checked) lines = lines.map(function (l) { return l.trim(); });
+    if ($("#blank").checked) lines = lines.filter(function (l) { return l.trim() !== ""; });
+    var k = $("#keep").value, dr = $("#drop").value;
+    if (k) lines = lines.filter(function (l) { return l.toLowerCase().indexOf(k.toLowerCase()) >= 0; });
+    if (dr) lines = lines.filter(function (l) { return l.toLowerCase().indexOf(dr.toLowerCase()) < 0; });
+    var key = function (l) { return $("#dcase").checked ? l.toLowerCase() : l; }, counts = {}, order = [];
+    lines.forEach(function (l) { var kk = key(l); if (!(kk in counts)) { counts[kk] = 0; order.push(l); } counts[kk]++; });
+    var removed = 0;
+    if ($("#dedupe").checked) { var seen = {}; lines = lines.filter(function (l) { var kk = key(l); if (seen[kk]) { removed++; return false; } return (seen[kk] = true); }); }
+    var s = $("#sort").value;
+    if (s === "az") lines.sort(coll.compare); else if (s === "za") lines.sort(function (a, b) { return coll.compare(b, a); });
+    else if (s === "nat") lines.sort(natc.compare); else if (s === "len") lines.sort(function (a, b) { return a.length - b.length; });
+    else if (s === "lenr") lines.sort(function (a, b) { return b.length - a.length; }); else if (s === "num") lines.sort(function (a, b) { return firstNum(a) - firstNum(b); });
+    else if (s === "rev") lines.reverse();
+    else if (s === "shuffle") { seed = shuffleSeed * 233280; for (var i = lines.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = lines[i]; lines[i] = lines[j]; lines[j] = t; } }
+    var c = $("#case").value;
+    if (c) lines = lines.map(function (l) { return c === "lower" ? l.toLowerCase() : c === "upper" ? l.toUpperCase() : title(l); });
+    var pre = $("#pre").value, post = $("#post").value, w = String(lines.length).length;
+    lines = lines.map(function (l, i) { return ($("#num").checked ? (i + 1) + ". " : "") + pre + l + post; });
+    var j2 = $("#join").value, out = j2 ? lines.join(j2) : lines.join("\n");
+    $("#out").value = out;
+    $("#out-count").textContent = lines.length + (lines.length === 1 ? " line" : " lines") + (removed ? ", " + removed + " repeated " + (removed === 1 ? "line" : "lines") + " removed" : "");
+    var dup = order.filter(function (l) { return counts[key(l)] > 1; }).sort(function (a, b) { return counts[key(b)] - counts[key(a)]; }).slice(0, 30);
+    $("#dups").hidden = !dup.length;
+    $("#dups").querySelector(".boxed-list").innerHTML = dup.map(function (l) { return '<div class="row"><span class="row-text"><span class="row-title mono">' + T.esc(l || "(empty line)") + '</span></span><span class="mono dim-label">' + counts[key(l)] + "×</span></div>"; }).join("");
+  }
+  $("#sort").addEventListener("change", function () { if (this.value === "shuffle") shuffleSeed = Math.random(); });
+  $("#use").addEventListener("click", function () { $("#in").value = $("#out").value; run(); });
+  $("#dl").addEventListener("click", function () { T.download(T.textBlob($("#out").value + "\n"), "lines.txt"); });
+  T.onInput(document.querySelector("main"), run, 100); run();
+})();
+</script>
+</body>
+</html>

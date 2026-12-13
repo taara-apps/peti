@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Random Picker · Peti</title>
+<meta name="description" content="Spin a wheel, pick several winners, split teams or draw numbers.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="random-picker">
+<style>
+.wheel-wrap { position: relative; max-width: 380px; margin: 0 auto; }
+.wheel-wrap .ptr { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--label); }
+.chips-out { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+.chips-out span { padding: 6px 12px; border-radius: 16px; font-weight: 700; color: #fff; }
+.teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; }
+.teams .card { padding: 12px; }
+.teams h3 { margin: 0 0 6px; font-size: 15px; }
+.teams ol { margin: 0; padding-left: 20px; }
+.hist-list { margin: 0; padding-left: 20px; }
+.num-out { font-size: 64px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; margin: 12px 0; }
+</style>
+<main class="page"><div class="clamp">
+<div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="What to do">
+  <button data-value="wheel" aria-pressed="true">Spin Wheel</button>
+  <button data-value="many">Pick Several</button>
+  <button data-value="teams">Make Teams</button>
+  <button data-value="number">Number</button>
+</div></div>
+<div class="split">
+<div class="pane-in" id="list-pane">
+  <section class="group" style="margin-top:0">
+    <div class="group-header"><h2 class="heading">Choices</h2><p>One per line. Add "x3" at the end of a line to give it 3 chances.</p></div>
+    <textarea class="view" id="items" aria-label="Names or items, one per line" rows="9">Pizza
+Sushi
+Tacos
+Curry
+Burgers
+Salad</textarea>
+    <p class="caption dim-label" id="count"></p>
+    <div class="button-row"><button class="btn small" id="shuffle">Shuffle List</button><button class="btn small" id="sort">Sort A to Z</button><button class="btn small" id="dedupe">Remove Repeats</button></div>
+  </section>
+  <section class="group" id="opt-wheel"><div class="group-header"><h2 class="heading">Options</h2></div><div class="boxed-list">
+    <label class="row"><span class="row-text"><span class="row-title">Remove the winner after each spin</span></span><span class="switch"><input type="checkbox" id="remove"><span></span></span></label></sw>
+  </div></section>
+  <section class="group" id="opt-many" hidden><div class="group-header"><h2 class="heading">Options</h2></div><div class="boxed-list">
+    <label class="row"><span class="row-text"><span class="row-title">How many</span></span><span class="row-suffix"><input type="number" id="howmany" value="3" min="1" max="999" aria-label="How many to pick" style="width:90px"></span></label>
+  </div></section>
+  <section class="group" id="opt-teams" hidden><div class="group-header"><h2 class="heading">Options</h2></div><div class="boxed-list">
+    <label class="row"><span class="row-text"><span class="row-title">Split by</span></span><span class="row-suffix"><select id="by" aria-label="Split by"><option value="teams">Number of teams</option><option value="size">People per team</option></select></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Number</span></span><span class="row-suffix"><input type="number" id="tn" value="2" min="1" max="99" aria-label="Number" style="width:90px"></span></label>
+  </div></section>
+  <section class="group" id="opt-number" hidden><div class="group-header"><h2 class="heading">Range</h2></div><div class="boxed-list">
+    <label class="row"><span class="row-text"><span class="row-title">From</span></span><span class="row-suffix"><input type="number" id="lo" value="1" aria-label="Lowest number" style="width:110px"></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">To</span></span><span class="row-suffix"><input type="number" id="hi" value="100" aria-label="Highest number" style="width:110px"></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">How many numbers</span></span><span class="row-suffix"><input type="number" id="nn" value="1" min="1" max="500" aria-label="How many numbers" style="width:90px"></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">No repeats</span></span><span class="switch"><input type="checkbox" id="norep" checked><span></span></span></label></sw>
+  </div></section>
+</div>
+<div class="pane-out">
+  <div id="out-wheel">
+    <div class="wheel-wrap"><canvas role="img" aria-label="Spinning wheel of choices" id="wheel" width="720" height="720" style="width:100%;height:auto;display:block;cursor:pointer"></canvas><div class="ptr"></div></div>
+  </div>
+  <div id="out-number" hidden><div class="num-out" id="num" aria-live="polite">?</div></div>
+  <div class="button-row center" style="margin-top:14px"><button class="btn pill suggested" id="go">Spin</button></div>
+  <div class="big-result"><div class="value" id="winner" aria-live="polite"></div></div>
+  <div class="chips-out" id="chips"></div>
+  <div class="teams" id="teams"></div>
+  <div class="button-row center" id="copy-row" hidden><button class="btn small" id="copy">Copy Result</button></div>
+  <section class="group" id="hist-g" hidden><div class="group-header"><h2 class="heading">Earlier results</h2></div><ol class="hist-list" id="hist" reversed></ol></section>
+</div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, cv = $("#wheel"), ctx = cv.getContext("2d"), angle = 0, spinning = false, mode = "wheel", last = "", hist = [];
+  var COLORS = ["#3584e4", "#2ec27e", "#e5a50a", "#ff7800", "#e01b24", "#9141ac", "#986a44", "#2190a4", "#c061cb", "#5e5c64"];
+  var DARKTXT = ["#e5a50a", "#2ec27e"];
+  var saved = T.store("items"); if (saved != null) $("#items").value = saved;
+  function rand(n) { /* unbiased secure integer in [0, n) */ var a = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; }
+  function parse() {
+    return $("#items").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean).map(function (s) {
+      var m = s.match(/^(.*?)\s*[x×\*]\s*(\d{1,3})$/i); return m && m[1] ? { name: m[1], w: Math.max(1, +m[2]) } : { name: s, w: 1 };
+    });
+  }
+  function names() { return parse().map(function (x) { return x.name; }); }
+  function color(i, n) { var c = COLORS[i % COLORS.length]; if (n > 1 && i === n - 1 && n % COLORS.length === 1) c = COLORS[2]; return c; }
+  function draw() {
+    var it = parse(), n = it.length, r = 350, c = 360, tot = it.reduce(function (s, x) { return s + x.w; }, 0);
+    ctx.clearRect(0, 0, 720, 720);
+    if (!n) { ctx.fillStyle = "#deddda"; ctx.beginPath(); ctx.arc(c, c, r, 0, 7); ctx.fill(); return; }
+    var a = angle - Math.PI / 2;
+    it.forEach(function (x, i) {
+      var seg = Math.PI * 2 * x.w / tot;
+      ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, r, a, a + seg); ctx.closePath();
+      ctx.fillStyle = color(i, n); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = n > 60 ? 1 : 3; ctx.stroke();
+      if (seg > 0.035) {
+        ctx.save(); ctx.translate(c, c); ctx.rotate(a + seg / 2); ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        ctx.fillStyle = DARKTXT.indexOf(color(i, n)) >= 0 ? "#241f31" : "#fff";
+        ctx.font = "700 " + Math.max(12, Math.min(34, seg * 150, 300 / n + 10)) + "px Inter, sans-serif";
+        ctx.fillText(x.name.length > 22 ? x.name.slice(0, 21) + "…" : x.name, r - 24, 0); ctx.restore();
+      }
+      a += seg;
+    });
+    ctx.beginPath(); ctx.arc(c, c, 28, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
+  }
+  function count() {
+    var it = parse(), w = it.reduce(function (s, x) { return s + x.w; }, 0);
+    $("#count").textContent = it.length + (it.length === 1 ? " choice" : " choices") + (w !== it.length ? ", " + w + " chances in all" : "");
+  }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rand(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function weighted(it) { var tot = it.reduce(function (s, x) { return s + x.w; }, 0), r = rand(tot); for (var i = 0; i < it.length; i++) { r -= it[i].w; if (r < 0) return i; } return it.length - 1; }
+  function clearOut() { $("#winner").textContent = ""; $("#chips").innerHTML = ""; $("#teams").innerHTML = ""; $("#copy-row").hidden = true; }
+  function done(text) {
+    last = text; $("#copy-row").hidden = false; hist.unshift(text); if (hist.length > 10) hist.pop();
+    $("#hist-g").hidden = hist.length < 2; $("#hist").innerHTML = hist.slice(1).map(function (h) { return "<li>" + T.esc(h) + "</li>"; }).join("");
+    window.__rp = { last: last, mode: mode };
+  }
+  function spin() {
+    var it = parse(); if (spinning) return; if (it.length < 2) { T.toast("Add at least two choices"); return; }
+    spinning = true; clearOut();
+    var tot = it.reduce(function (s, x) { return s + x.w; }, 0), win = weighted(it), before = 0;
+    for (var i = 0; i < win; i++) before += it[i].w;
+    var seg = Math.PI * 2 * it[win].w / tot, mid = Math.PI * 2 * before / tot + seg / 2;
+    var target = -mid + (Math.random() - 0.5) * seg * 0.7;
+    var start = angle, end = start + ((target - start) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) + Math.PI * 2 * 6;
+    var dur = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 4200, t0 = performance.now();
+    function step(now) {
+      var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+      angle = start + (end - start) * e; draw();
+      if (p < 1) requestAnimationFrame(step);
+      else {
+        spinning = false; angle = angle % (Math.PI * 2);
+        $("#winner").textContent = it[win].name; done(it[win].name);
+        if ($("#remove").checked) {
+          var lines = $("#items").value.split("\n").filter(function (s) { return s.trim(); }); lines.splice(win, 1);
+          $("#items").value = lines.join("\n"); T.store("items", $("#items").value); draw(); count();
+        }
+      }
+    }
+    requestAnimationFrame(step);
+  }
+  function many() {
+    var it = parse(), k = Math.max(1, Math.floor(+$("#howmany").value || 1)); clearOut();
+    if (!it.length) { T.toast("Add some choices first"); return; }
+    if (k > it.length) { k = it.length; T.toast("There are only " + it.length + " choices"); }
+    var pool = it.slice(), out = [];
+    while (out.length < k) { var i = weighted(pool); out.push(pool[i].name); pool.splice(i, 1); }
+    $("#chips").innerHTML = out.map(function (n, i) { return '<span style="background:' + COLORS[i % COLORS.length] + (DARKTXT.indexOf(COLORS[i % COLORS.length]) >= 0 ? ";color:#241f31" : "") + '">' + (i + 1) + ". " + T.esc(n) + "</span>"; }).join("");
+    done(out.join(", "));
+  }
+  function teams() {
+    var all = shuffle(names()), v = Math.max(1, Math.floor(+$("#tn").value || 1)); clearOut();
+    if (all.length < 2) { T.toast("Add at least two names"); return; }
+    var k = $("#by").value === "size" ? Math.ceil(all.length / v) : Math.min(v, all.length), groups = [];
+    for (var i = 0; i < k; i++) groups.push([]);
+    all.forEach(function (n, i) { groups[i % k].push(n); });
+    $("#teams").innerHTML = groups.map(function (g, i) { return '<div class="card" style="border-top:4px solid ' + COLORS[i % COLORS.length] + '"><h3>Team ' + (i + 1) + ' <span class="dim-label">(' + g.length + ")</span></h3><ol>" + g.map(function (n) { return "<li>" + T.esc(n) + "</li>"; }).join("") + "</ol></div>"; }).join("");
+    done(groups.map(function (g, i) { return "Team " + (i + 1) + ": " + g.join(", "); }).join("\n"));
+  }
+  function number() {
+    var lo = Math.ceil(+$("#lo").value), hi = Math.floor(+$("#hi").value), k = Math.max(1, Math.floor(+$("#nn").value || 1)); clearOut();
+    if (!isFinite(lo) || !isFinite(hi)) { T.toast("Enter two whole numbers"); return; }
+    if (lo > hi) { var t = lo; lo = hi; hi = t; }
+    var span = hi - lo + 1;
+    if (span > 4294967296) { T.toast("The range is too large"); return; }
+    if ($("#norep").checked && k > span) { k = span; T.toast("Only " + span + " different numbers fit"); }
+    var out = [], seen = new Set();
+    while (out.length < k) { var x = lo + rand(span); if ($("#norep").checked) { if (seen.has(x)) continue; seen.add(x); } out.push(x); }
+    $("#num").textContent = k === 1 ? T.fmt(out[0], 0) : "";
+    if (k > 1) $("#chips").innerHTML = out.map(function (x) { return '<span style="background:var(--accent-bg)">' + x + "</span>"; }).join("");
+    done(out.join(", "));
+  }
+  var labels = { wheel: "Spin", many: "Pick", teams: "Make Teams", number: "Pick Number" };
+  T.toggleGroup($("#mode"), function (v) {
+    mode = v; clearOut(); $("#go").textContent = labels[v];
+    ["wheel", "many", "teams", "number"].forEach(function (m) { $("#opt-" + m).hidden = m !== v; });
+    $("#out-wheel").hidden = v !== "wheel"; $("#out-number").hidden = v !== "number"; $("#list-pane").querySelector("section").hidden = v === "number";
+  });
+  $("#go").addEventListener("click", function () { ({ wheel: spin, many: many, teams: teams, number: number })[mode](); });
+  cv.addEventListener("click", function () { if (mode === "wheel") spin(); });
+  $("#copy").addEventListener("click", function () { T.copy(last); });
+  $("#shuffle").addEventListener("click", function () { $("#items").value = shuffle($("#items").value.split("\n").filter(function (s) { return s.trim(); })).join("\n"); upd(); });
+  $("#sort").addEventListener("click", function () { $("#items").value = $("#items").value.split("\n").filter(function (s) { return s.trim(); }).sort(function (a, b) { return a.localeCompare(b, T.LOCALE, { sensitivity: "base" }); }).join("\n"); upd(); });
+  $("#dedupe").addEventListener("click", function () { var seen = {}, before = $("#items").value.split("\n").filter(function (s) { return s.trim(); }); var out = before.filter(function (s) { var k = s.trim().toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }); $("#items").value = out.join("\n"); upd(); T.toast((before.length - out.length) + " removed"); });
+  function upd() { T.store("items", $("#items").value); draw(); count(); }
+  $("#items").addEventListener("input", upd);
+  var p = T.params(); if (p.get && p.get("mode")) { var b = $('#mode [data-value="' + p.get("mode") + '"]'); if (b) b.click(); }
+  draw(); count();
+  window.__rpFns = { parse: parse, rand: rand };
+})();
+</script>
+</body>
+</html>

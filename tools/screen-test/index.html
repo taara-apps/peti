@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Screen Test · Peti</title>
+<meta name="description" content="Look for dead pixels with full screen colours, and check grey steps and refresh rate.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="screen-test">
+<style>
+.sc-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: 10px; }
+.sc-sw { height: 84px; border-radius: 14px; border: 1px solid var(--card-border); cursor: pointer; display: flex; align-items: flex-end; padding: 8px 10px; font: 600 13px/1 Inter, system-ui, sans-serif; transition: transform .25s var(--ease-spring); }
+.sc-sw:hover { transform: translateY(-2px); }
+.sc-full { position: fixed; inset: 0; z-index: 9999; cursor: none; }
+.sc-full .hint { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 14px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font: 600 13px/1.2 Inter, system-ui, sans-serif; transition: opacity .6s; }
+.sc-steps { display: flex; height: 54px; border-radius: 12px; overflow: hidden; }
+.sc-steps span { flex: 1; }
+</style>
+<main class="page"><div class="clamp wide">
+<section class="group"><div class="group-header"><h2 class="heading">Dead pixel and colour test</h2><p>Pick a colour to fill the whole screen. Look closely for dots that stay black, white or one colour. Click or use the arrow keys for the next colour, and Esc to leave.</p></div>
+<div class="sc-swatches" id="sw"></div>
+<div class="button-row" style="margin-top:12px"><button class="btn pill suggested" id="run">Start Full Screen Test</button></div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Grey steps</h2><p>You should see 16 separate steps. If the darkest or lightest look the same, your brightness or contrast may be set too high or too low.</p></div>
+<div class="sc-steps" id="steps" aria-hidden="true"></div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Your screen</h2></div><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Screen size</span><span class="row-subtitle">In screen pixels</span></span><span class="value" id="i-px">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Page area</span><span class="row-subtitle">In CSS pixels</span></span><span class="value" id="i-css">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Pixel ratio</span></span><span class="value" id="i-dpr">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Refresh rate</span><span class="row-subtitle">Measured while this page runs</span></span><span class="value" id="i-hz">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Colour range</span></span><span class="value" id="i-gamut">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">HDR</span></span><span class="value" id="i-hdr">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Colour depth</span></span><span class="value" id="i-depth">–</span></div>
+</div></section>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, COLS = [["Red", "#ff0000", "#fff"], ["Green", "#00ff00", "#000"], ["Blue", "#0000ff", "#fff"], ["White", "#ffffff", "#000"], ["Black", "#000000", "#fff"], ["Grey", "#808080", "#fff"], ["Cyan", "#00ffff", "#000"], ["Magenta", "#ff00ff", "#fff"], ["Yellow", "#ffff00", "#000"]];
+  $("#sw").innerHTML = COLS.map(function (c, i) { return '<button class="sc-sw" data-i="' + i + '" style="background:' + c[1] + ";color:" + c[2] + '">' + c[0] + "</button>"; }).join("");
+  $("#steps").innerHTML = Array.from({ length: 16 }, function (_, i) { var v = Math.round(i * 255 / 15); return '<span style="background:rgb(' + v + "," + v + "," + v + ')"></span>'; }).join("");
+  var ov = null, idx = 0;
+  function show(i) { idx = (i + COLS.length) % COLS.length; ov.style.background = COLS[idx][1]; ov.querySelector(".hint").textContent = COLS[idx][0] + " · " + (idx + 1) + " of " + COLS.length + " · Esc to leave"; ov.querySelector(".hint").style.opacity = 1; clearTimeout(ov._t); ov._t = setTimeout(function () { if (ov) ov.querySelector(".hint").style.opacity = 0; }, 1800); }
+  function open(i) {
+    ov = T.h('<div class="sc-full" role="dialog" aria-label="Full screen colour test" tabindex="-1"><div class="hint"></div></div>');
+    document.body.appendChild(ov); ov.focus(); show(i);
+    ov.addEventListener("click", function () { show(idx + 1); });
+    if (ov.requestFullscreen) ov.requestFullscreen().catch(function () {});
+  }
+  function close() { if (!ov) return; var o = ov; ov = null; o.remove(); if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); }
+  document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement && ov) close(); });
+  document.addEventListener("keydown", function (e) {
+    if (!ov) return;
+    if (e.key === "Escape") close(); else if (e.key === "ArrowRight" || e.key === " " || e.key === "ArrowDown") { e.preventDefault(); show(idx + 1); } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); show(idx - 1); }
+  });
+  $("#sw").addEventListener("click", function (e) { var b = e.target.closest(".sc-sw"); if (b) open(+b.getAttribute("data-i")); });
+  $("#run").addEventListener("click", function () { open(0); });
+  function infos() {
+    var d = window.devicePixelRatio || 1;
+    $("#i-px").textContent = Math.round(screen.width * d) + " × " + Math.round(screen.height * d);
+    $("#i-css").textContent = innerWidth + " × " + innerHeight;
+    $("#i-dpr").textContent = T.fmt(d, 2) + "×";
+    var mm = function (q) { return window.matchMedia && matchMedia(q).matches; };
+    $("#i-gamut").textContent = mm("(color-gamut: rec2020)") ? "Very wide (Rec. 2020)" : mm("(color-gamut: p3)") ? "Wide (Display P3)" : "Standard (sRGB)";
+    $("#i-hdr").textContent = mm("(dynamic-range: high)") ? "Yes" : "No";
+    $("#i-depth").textContent = screen.colorDepth ? screen.colorDepth + "-bit" : "–";
+  }
+  addEventListener("resize", T.debounce(infos, 150)); infos();
+  var times = [], last = 0;
+  (function hz(t) { if (last) times.push(t - last); last = t; if (times.length > 120) times.shift();
+    if (times.length > 30) { var s = times.slice().sort(function (a, b) { return a - b; }), med = s[Math.floor(s.length / 2)]; var r = 1000 / med, common = [30, 48, 50, 60, 75, 90, 100, 120, 144, 165, 180, 240, 360]; var near = common.reduce(function (a, b) { return Math.abs(b - r) < Math.abs(a - r) ? b : a; }); $("#i-hz").textContent = (Math.abs(near - r) < 4 ? near : Math.round(r)) + " Hz"; }
+    requestAnimationFrame(hz); })(0);
+})();
+</script>
+</body>
+</html>

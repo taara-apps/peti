@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Audio Trimmer · Peti</title>
+<meta name="description" content="Cut a sound file to the part you need, add fades and save it as WAV.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="audio-trimmer">
+<style>
+.at-wave { position: relative; border-radius: 14px; background: #241f31; overflow: hidden; touch-action: none; user-select: none; }
+.at-wave canvas { display: block; width: 100%; height: 150px; }
+.at-sel { position: absolute; top: 0; bottom: 0; background: rgba(246,211,45,.16); border-left: 3px solid #f6d32d; border-right: 3px solid #f6d32d; pointer-events: none; }
+.at-shade { position: absolute; top: 0; bottom: 0; background: rgba(36,31,49,.55); pointer-events: none; }
+.at-head { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffa348; pointer-events: none; display: none; }
+.at-grip { position: absolute; top: 50%; width: 18px; height: 44px; margin: -22px 0 0 -9px; border-radius: 6px; background: #f6d32d; cursor: ew-resize; touch-action: none; }
+.at-grip::after { content: ""; position: absolute; left: 7px; top: 12px; width: 4px; height: 20px; border-left: 2px solid #241f31; border-right: 2px solid #241f31; }
+.at-times { display: flex; justify-content: space-between; font: 600 13px/1.4 var(--font-mono, monospace); color: var(--label-secondary); margin-top: 6px; }
+</style>
+<main class="page"><div class="clamp wide">
+<div class="dropzone" id="drop"><span class="dz-title">Drop an audio file here, or tap to choose one</span><span class="dz-sub">MP3, WAV, M4A, OGG, or the sound from a video. It stays on your device.</span></div>
+<div id="work" hidden>
+<section class="group"><div class="group-header"><h2 class="heading" id="fname">Audio</h2><p>Drag the gold handles to choose the part to keep.</p></div>
+<div class="at-wave" id="wave"><canvas id="cv" width="1600" height="300" aria-hidden="true"></canvas><div class="at-shade" id="sh1"></div><div class="at-shade" id="sh2"></div><div class="at-sel" id="sel"></div><div class="at-head" id="head"></div>
+<div class="at-grip" id="g1" role="slider" tabindex="0" aria-label="Start"></div><div class="at-grip" id="g2" role="slider" tabindex="0" aria-label="End"></div></div>
+<div class="at-times"><span id="t1">0:00.0</span><span id="tlen"></span><span id="t2">0:00.0</span></div>
+<div class="button-row center" style="margin-top:12px"><button class="btn pill suggested" id="play">Play Selection</button><button class="btn pill" id="save">Download WAV</button><button class="btn pill flat" id="other">Choose Another File</button></div>
+</section>
+<section class="group"><div class="group-header"><h2 class="heading">Fine tune</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Start</span><span class="row-subtitle">Seconds</span></span><span class="row-suffix"><input type="number" id="n1" step="0.1" min="0" value="0" class="num-entry"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">End</span><span class="row-subtitle">Seconds</span></span><span class="row-suffix"><input type="number" id="n2" step="0.1" min="0" value="0" class="num-entry"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Fade in</span><span class="row-subtitle">Seconds</span></span><span class="row-suffix"><input type="number" id="fin" step="0.1" min="0" max="10" value="0" class="num-entry"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Fade out</span><span class="row-subtitle">Seconds</span></span><span class="row-suffix"><input type="number" id="fout" step="0.1" min="0" max="10" value="0" class="num-entry"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Make it louder</span><span class="row-subtitle">Raise the volume so the loudest part is near the top</span></span><span class="switch"><input type="checkbox" id="norm"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">One channel</span><span class="row-subtitle">Smaller file, same sound on both sides</span></span><span class="switch"><input type="checkbox" id="mono"><span></span></span></label>
+</div></section>
+<p class="caption dim-label" id="info"></p>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, buf = null, name = "audio", a = 0, b = 0, ctx, src = null, playT0 = 0, raf;
+  T.dropzone($("#drop"), { accept: "audio/*,video/*", onFiles: function (fs) { load(fs[0]); } });
+  function fmt(s) { s = Math.max(0, s); return Math.floor(s / 60) + ":" + ("0" + Math.floor(s % 60)).slice(-2) + "." + Math.floor((s * 10) % 10); }
+  async function load(f) {
+    if (!f) return; name = T.baseName(f.name);
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); buf = await ctx.decodeAudioData(await f.arrayBuffer()); }
+    catch (e) { T.toast("This file could not be read as sound"); return; }
+    a = 0; b = buf.duration; $("#fname").textContent = f.name; $("#drop").hidden = true; $("#work").hidden = false;
+    $("#info").textContent = T.fmt(buf.duration, 1) + " seconds · " + buf.numberOfChannels + (buf.numberOfChannels === 1 ? " channel · " : " channels · ") + (buf.sampleRate / 1000).toFixed(1) + " kHz";
+    wave(); sync();
+  }
+  function wave() {
+    var cv = $("#cv"), g = cv.getContext("2d"), W = cv.width, H = cv.height, d = buf.getChannelData(0), step = Math.ceil(d.length / W);
+    g.clearRect(0, 0, W, H); g.fillStyle = "#c0bfbc";
+    for (var x = 0; x < W; x++) { var mn = 1, mx = -1; for (var i = x * step; i < Math.min(d.length, (x + 1) * step); i++) { if (d[i] < mn) mn = d[i]; if (d[i] > mx) mx = d[i]; } g.fillRect(x, (1 - mx) * H / 2, 1, Math.max(1, (mx - mn) * H / 2)); }
+  }
+  function sync(from) {
+    a = Math.max(0, Math.min(a, buf.duration)); b = Math.max(a + 0.05, Math.min(b, buf.duration));
+    var p1 = a / buf.duration * 100, p2 = b / buf.duration * 100;
+    $("#sel").style.left = p1 + "%"; $("#sel").style.width = (p2 - p1) + "%"; $("#sh1").style.cssText = "left:0;width:" + p1 + "%"; $("#sh2").style.cssText = "left:" + p2 + "%;right:0";
+    $("#g1").style.left = p1 + "%"; $("#g2").style.left = p2 + "%";
+    $("#g1").setAttribute("aria-valuetext", fmt(a)); $("#g2").setAttribute("aria-valuetext", fmt(b));
+    $("#t1").textContent = fmt(a); $("#t2").textContent = fmt(b); $("#tlen").textContent = "Keeping " + T.fmt(b - a, 1) + " s";
+    if (from !== "num") { $("#n1").value = a.toFixed(1); $("#n2").value = b.toFixed(1); }
+  }
+  function drag(grip, which) {
+    grip.addEventListener("pointerdown", function (e) {
+      grip.setPointerCapture(e.pointerId); var r = $("#wave").getBoundingClientRect();
+      function mv(ev) { var t = (ev.clientX - r.left) / r.width * buf.duration; if (which) b = Math.max(a + 0.05, t); else a = Math.min(b - 0.05, t); sync(); }
+      function up() { grip.removeEventListener("pointermove", mv); grip.removeEventListener("pointerup", up); }
+      grip.addEventListener("pointermove", mv); grip.addEventListener("pointerup", up);
+    });
+    grip.addEventListener("keydown", function (e) { var d = e.key === "ArrowRight" ? 0.1 : e.key === "ArrowLeft" ? -0.1 : 0; if (!d) return; e.preventDefault(); if (e.shiftKey) d *= 10; if (which) b += d; else a += d; sync(); });
+  }
+  drag($("#g1"), 0); drag($("#g2"), 1);
+  T.onInput($("#work"), function (e) { if (!buf) return; a = T.num($("#n1").value, 0); b = T.num($("#n2").value, buf.duration); sync("num"); }, 250);
+  function render() {
+    var ch = $("#mono").checked ? 1 : buf.numberOfChannels, sr = buf.sampleRate, s0 = Math.floor(a * sr), n = Math.floor((b - a) * sr), out = [];
+    var fi = Math.min(n, Math.floor(T.num($("#fin").value, 0) * sr)), fo = Math.min(n, Math.floor(T.num($("#fout").value, 0) * sr)), peak = 0;
+    for (var k = 0; k < ch; k++) { var o = new Float32Array(n);
+      for (var i = 0; i < n; i++) { var v = 0; if (ch === 1 && buf.numberOfChannels > 1) { for (var q = 0; q < buf.numberOfChannels; q++) v += buf.getChannelData(q)[s0 + i]; v /= buf.numberOfChannels; } else v = buf.getChannelData(k)[s0 + i];
+        if (i < fi) v *= i / fi; if (i > n - fo) v *= (n - i) / fo; o[i] = v; if (Math.abs(v) > peak) peak = Math.abs(v); }
+      out.push(o); }
+    if ($("#norm").checked && peak > 0) { var gain = 0.97 / peak; out.forEach(function (o) { for (var i = 0; i < o.length; i++) o[i] *= gain; }); }
+    return { ch: out, sr: sr };
+  }
+  function wav(r) {
+    var ch = r.ch.length, n = r.ch[0].length, len = n * ch * 2, ab = new ArrayBuffer(44 + len), v = new DataView(ab), o = 0;
+    function s(x) { for (var i = 0; i < x.length; i++) v.setUint8(o++, x.charCodeAt(i)); } function u32(x) { v.setUint32(o, x, true); o += 4; } function u16(x) { v.setUint16(o, x, true); o += 2; }
+    s("RIFF"); u32(36 + len); s("WAVE"); s("fmt "); u32(16); u16(1); u16(ch); u32(r.sr); u32(r.sr * ch * 2); u16(ch * 2); u16(16); s("data"); u32(len);
+    for (var i = 0; i < n; i++) for (var k = 0; k < ch; k++) { var x = Math.max(-1, Math.min(1, r.ch[k][i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true); o += 2; }
+    return new Blob([ab], { type: "audio/wav" });
+  }
+  function stopPlay() { if (src) { try { src.stop(); } catch (e) {} src = null; } cancelAnimationFrame(raf); $("#head").style.display = "none"; $("#play").textContent = "Play Selection"; }
+  $("#play").addEventListener("click", function () {
+    if (src) return stopPlay();
+    var r = render(), nb = ctx.createBuffer(r.ch.length, r.ch[0].length, r.sr); r.ch.forEach(function (c, i) { nb.copyToChannel(c, i); });
+    src = ctx.createBufferSource(); src.buffer = nb; src.connect(ctx.destination); src.onended = stopPlay; if (ctx.state === "suspended") ctx.resume(); src.start(); playT0 = ctx.currentTime; $("#play").textContent = "Stop";
+    $("#head").style.display = "block"; (function mv() { var t = a + (ctx.currentTime - playT0); $("#head").style.left = (t / buf.duration * 100) + "%"; raf = requestAnimationFrame(mv); })();
+  });
+  $("#save").addEventListener("click", function () { T.download(wav(render()), T.safeName(name + "-trimmed") + ".wav"); });
+  $("#other").addEventListener("click", function () { stopPlay(); buf = null; $("#work").hidden = true; $("#drop").hidden = false; });
+  window.__at = { load: function (b2) { buf = b2; a = 0; b = b2.duration; $("#drop").hidden = true; $("#work").hidden = false; sync(); }, render: render, wav: wav, set: function (x, y) { a = x; b = y; sync(); } };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Password Generator · Peti</title>
+<meta name="description" content="Make strong random passwords and passphrases.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="password-generator">
+<main class="page"><div class="clamp xl split">
+<div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="Kind">
+  <button data-value="password" aria-pressed="true">Password</button><button data-value="phrase">Passphrase</button>
+</div></div>
+<div class="pane-out">
+<div class="card big-result"><div class="value mono" id="pw" style="font-size:24px;line-height:32px;word-break:break-all"></div><div class="caption dim-label" id="strength"></div></div>
+<div class="button-row center" style="margin:12px 0"><button class="btn pill suggested" data-copy="pw">Copy</button><button class="btn pill" id="again">Make Another</button></div>
+</div>
+<div class="pane-in">
+<section class="group" id="pw-opts"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Length</span></span><span class="row-suffix"><input type="range" id="len" min="8" max="64" value="20" style="width:160px"> <span id="len-v" class="mono">20</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Uppercase letters (A–Z)</span></span><span class="switch"><input type="checkbox" id="upper" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Lowercase letters (a–z)</span></span><span class="switch"><input type="checkbox" id="lower" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Numbers (0–9)</span></span><span class="switch"><input type="checkbox" id="digits" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Symbols (!@#…)</span></span><span class="switch"><input type="checkbox" id="symbols" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Leave out look-alikes</span><span class="row-subtitle">Skips I, l, 1, O and 0</span></span><span class="switch"><input type="checkbox" id="similar"><span></span></span></label>
+</div></section>
+<section class="group" id="ph-opts" hidden><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Words</span></span><span class="row-suffix"><input type="range" id="words" min="3" max="10" value="5" style="width:160px"> <span id="words-v" class="mono">5</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Separator</span></span><span class="row-suffix"><select id="sep"><option value="-">Hyphen</option><option value=" ">Space</option><option value=".">Dot</option><option value="_">Underscore</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Capitalise each word</span></span><span class="switch"><input type="checkbox" id="cap" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Add a number</span></span><span class="switch"><input type="checkbox" id="num" checked><span></span></span></label>
+</div></section>
+<p class="caption dim-label">Made on your device with your browser's secure random numbers. Nothing is saved or sent.</p>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, mode = "password";
+  var WORDS = "acorn amber anchor apple arrow aspen atlas autumn bagel bamboo banjo basil beacon berry birch biscuit blossom bridge bronze bubble cabin cactus camel candle canoe canyon carbon carrot castle cedar cello cherry chess cider cinema citrus clover cobalt comet copper coral cotton crane crater cricket crystal cypress daisy delta denim desert dolphin dragon drift eagle echo ember emerald falcon fern fiddle flint forest fossil fox galaxy garden garnet gecko ginger glacier globe granite grape gravel harbor hazel heron hickory honey horizon husky iceberg indigo island ivory jasmine jelly jungle kayak kettle kiwi lagoon lantern lemon lilac lily linen lizard lotus lunar magnet mango maple marble meadow melon meteor mint mirror mocha monsoon mosaic moss nectar needle nickel noodle nutmeg oasis ocean olive onyx orbit orchid otter oyster paddle panda paper parrot peach pebble pepper piano pine planet plum pocket polar poppy prairie pretzel prism pumpkin quartz quill rabbit radar raven reef ribbon river robin rocket saffron salmon sapphire satin seashell shadow silver sketch spruce squash starling summit sunset tango thistle thunder tiger timber toffee topaz tulip tundra turtle umbrella valley velvet violet walnut whistle willow window winter yarrow zebra zephyr".split(" ");
+  function rnd(n) { var a = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; }
+  function make() {
+    var out = "", bits = 0;
+    if (mode === "password") {
+      var sets = [], sim = $("#similar").checked;
+      function clean(s) { return sim ? s.replace(/[Il1O0]/g, "") : s; }
+      if ($("#upper").checked) sets.push(clean("ABCDEFGHIJKLMNOPQRSTUVWXYZ"));
+      if ($("#lower").checked) sets.push(clean("abcdefghijklmnopqrstuvwxyz"));
+      if ($("#digits").checked) sets.push(clean("0123456789"));
+      if ($("#symbols").checked) sets.push("!@#$%^&*()-_=+[]{};:,.?/~");
+      if (!sets.length) { $("#pw").textContent = "Turn on at least one kind of character"; $("#strength").textContent = ""; return; }
+      var all = sets.join(""), len = +$("#len").value, chars = sets.map(function (s) { return s[rnd(s.length)]; });
+      while (chars.length < len) chars.push(all[rnd(all.length)]);
+      for (var i = chars.length - 1; i > 0; i--) { var j = rnd(i + 1), t = chars[i]; chars[i] = chars[j]; chars[j] = t; }
+      out = chars.slice(0, len).join(""); bits = len * Math.log2(all.length);
+    } else {
+      var n = +$("#words").value, w = [];
+      for (var k = 0; k < n; k++) { var x = WORDS[rnd(WORDS.length)]; w.push($("#cap").checked ? x[0].toUpperCase() + x.slice(1) : x); }
+      if ($("#num").checked) { w[rnd(w.length)] += rnd(100); bits += Math.log2(100 * n); }
+      out = w.join($("#sep").value); bits += n * Math.log2(WORDS.length);
+    }
+    $("#pw").textContent = out;
+    var label = bits < 50 ? "Weak" : bits < 70 ? "Fair" : bits < 100 ? "Strong" : "Very strong";
+    $("#strength").textContent = label + " · about " + Math.round(bits) + " bits of randomness";
+  }
+  T.toggleGroup($("#mode"), function (v) { mode = v; $("#pw-opts").hidden = v !== "password"; $("#ph-opts").hidden = v !== "phrase"; make(); });
+  T.onInput(document.querySelector("main"), function (e) { if (e && e.target && e.target.closest && e.target.closest("[data-copy]")) return; $("#len-v").textContent = $("#len").value; $("#words-v").textContent = $("#words").value; make(); });
+  $("#again").addEventListener("click", make);
+  make();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Colour Picker · Peti</title>
+<meta name="description" content="Tap a picture to read a colour, and see its main colours.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="image-color-picker">
+<main class="page"><div class="clamp wide">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a Picture</h2><p>Drop a picture here, paste a screenshot, or choose a file. Then tap the picture to read a colour.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Picture…</button></div></div>
+</div>
+<div class="clamp xl split" id="work" hidden>
+<div class="pane-out">
+  <div class="preview-area checker photo-stage picker-stage" id="stage"><canvas role="img" aria-label="Preview" id="cv"></canvas><canvas aria-hidden="true" id="loupe" width="120" height="120" hidden></canvas></div>
+  <div class="button-row center" style="margin-top:12px"><button class="btn flat" id="other">Open Another…</button></div>
+</div>
+<div class="pane-in">
+<div class="picked"><div class="picked-swatch" id="swatch"></div><div><div class="title-2 mono" id="hex">–</div><div class="dim-label" id="hint">Tap the picture to pick a colour.</div></div></div>
+<section class="group"><div class="group-header"><h2 class="heading">This colour</h2></div><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">HEX</span></span><span class="value" id="o-hex">–</span><button class="btn flat icon-only small" data-copy="o-hex" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">RGB</span></span><span class="value" id="o-rgb">–</span><button class="btn flat icon-only small" data-copy="o-rgb" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">HSL</span></span><span class="value" id="o-hsl">–</span><button class="btn flat icon-only small" data-copy="o-hsl" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">CMYK</span></span><span class="value" id="o-cmyk">–</span><button class="btn flat icon-only small" data-copy="o-cmyk" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Main colours</h2><p>The colours used most in the picture. Tap one to pick it.</p></div><div class="boxed-list">
+  <div class="palette" id="palette"></div>
+  <label class="row"><span class="row-text"><span class="row-title">How many</span></span><span class="row-suffix"><select id="count"><option>5</option><option selected>6</option><option>8</option><option>10</option></select></span></label>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Saved colours</h2><p>Picks you keep stay here.</p></div><div class="boxed-list">
+  <div class="palette" id="kept"></div>
+  <div class="button-row" style="padding:8px 12px"><button class="btn" id="keep">Keep This Colour</button><button class="btn flat" id="copy-all">Copy All</button><button class="btn flat" id="css">Copy as CSS</button></div>
+</div></section>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, cv = $("#cv"), loupe = $("#loupe"), data = null, cur = null, kept = T.store("picked") || [];
+  $("#drop-icon").innerHTML = T.icon("image", "status-icon");
+  function hex(r, g, b) { return "#" + [r, g, b].map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join(""); }
+  function hsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+    if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = Math.round(h * 60); if (h < 0) h += 360; }
+    return [h, Math.round(s * 100), Math.round(l * 100)];
+  }
+  function cmyk(r, g, b) { var k = 1 - Math.max(r, g, b) / 255; if (k >= 1) return [0, 0, 0, 100]; return [r, g, b].map(function (v) { return Math.round((1 - v / 255 - k) / (1 - k) * 100); }).concat(Math.round(k * 100)); }
+  function setColor(rgb) {
+    cur = rgb; var r = rgb[0], g = rgb[1], b = rgb[2], H = hex(r, g, b), L = hsl(r, g, b), C = cmyk(r, g, b);
+    $("#swatch").style.background = H; $("#hex").textContent = H.toUpperCase();
+    $("#hint").textContent = L[2] > 60 ? "A light colour. Dark text reads well on it." : "A dark colour. White text reads well on it.";
+    $("#o-hex").textContent = H.toUpperCase(); $("#o-rgb").textContent = "rgb(" + r + ", " + g + ", " + b + ")";
+    $("#o-hsl").textContent = "hsl(" + L[0] + ", " + L[1] + "%, " + L[2] + "%)"; $("#o-cmyk").textContent = C.join("% ") + "%";
+  }
+  function at(px, py) { var i = (py * data.width + px) * 4, d = data.data; return [d[i], d[i + 1], d[i + 2]]; }
+  function pos(e) { var r = cv.getBoundingClientRect(), sx = cv.width / (r.width || cv.width), sy = cv.height / (r.height || cv.height); return [Math.max(0, Math.min(cv.width - 1, Math.floor((e.clientX - r.left) * sx))), Math.max(0, Math.min(cv.height - 1, Math.floor((e.clientY - r.top) * sy)))]; }
+  /* The loupe shows the pixels around the pointer, 10 times bigger. */
+  function showLoupe(p, e) {
+    var x = loupe.getContext("2d"); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 120, 120);
+    x.drawImage(cv, p[0] - 6, p[1] - 6, 12, 12, 0, 0, 120, 120); x.strokeStyle = "#fff"; x.lineWidth = 2; x.strokeRect(50, 50, 10, 10); x.strokeStyle = "#000"; x.lineWidth = 1; x.strokeRect(49, 49, 12, 12);
+    var sr = $("#stage").getBoundingClientRect(); loupe.hidden = false; loupe.style.left = (e.clientX - sr.left + 16) + "px"; loupe.style.top = (e.clientY - sr.top + 16) + "px";
+  }
+  cv.addEventListener("pointermove", function (e) { if (!data) return; var p = pos(e); showLoupe(p, e); if (e.buttons) setColor(at(p[0], p[1])); });
+  cv.addEventListener("pointerleave", function () { loupe.hidden = true; });
+  cv.addEventListener("pointerdown", function (e) { if (!data) return; var p = pos(e); setColor(at(p[0], p[1])); });
+  /* Main colours: group pixels into boxes of similar colour, then keep the biggest groups that differ enough. */
+  function palette() {
+    var n = +$("#count").value, d = data.data, step = Math.max(1, Math.floor(data.width * data.height / 40000)), bins = {};
+    for (var i = 0; i < data.width * data.height; i += step) {
+      var o = i * 4; if (d[o + 3] < 128) continue;
+      var k = (d[o] >> 4) + "," + (d[o + 1] >> 4) + "," + (d[o + 2] >> 4), b = bins[k] || (bins[k] = [0, 0, 0, 0]);
+      b[0] += d[o]; b[1] += d[o + 1]; b[2] += d[o + 2]; b[3]++;
+    }
+    var list = Object.keys(bins).map(function (k) { var b = bins[k]; return { c: [Math.round(b[0] / b[3]), Math.round(b[1] / b[3]), Math.round(b[2] / b[3])], n: b[3] }; }).sort(function (a, b) { return b.n - a.n; });
+    var out = [];
+    list.forEach(function (it) { if (out.length < n && out.every(function (o) { return Math.hypot(o.c[0] - it.c[0], o.c[1] - it.c[1], o.c[2] - it.c[2]) > 48; })) out.push(it); });
+    var total = list.reduce(function (s, it) { return s + it.n; }, 0);
+    var box = $("#palette"); box.innerHTML = "";
+    out.forEach(function (it) {
+      var H = hex(it.c[0], it.c[1], it.c[2]), b = T.h('<button type="button" class="pal-chip"><span class="pal-sw"></span><span class="mono"></span><span class="dim-label"></span></button>');
+      b.querySelector(".pal-sw").style.background = H; b.querySelector(".mono").textContent = H.toUpperCase(); b.querySelector(".dim-label").textContent = Math.max(1, Math.round(it.n / total * 100)) + "%";
+      b.addEventListener("click", function () { setColor(it.c); }); box.appendChild(b);
+    });
+    return out;
+  }
+  function showKept() {
+    var box = $("#kept"); box.innerHTML = kept.length ? "" : '<p class="dim-label" style="padding:8px 12px;margin:0">None yet.</p>';
+    kept.forEach(function (H, i) {
+      var b = T.h('<span class="pal-chip"><span class="pal-sw"></span><span class="mono"></span><button type="button" class="btn flat circular" title="Remove"></button></span>');
+      b.querySelector(".pal-sw").style.background = H; b.querySelector(".mono").textContent = H.toUpperCase(); b.querySelector("button").innerHTML = T.icon("close");
+      b.querySelector("button").addEventListener("click", function () { kept.splice(i, 1); T.store("picked", kept); showKept(); }); box.appendChild(b);
+    });
+  }
+  function copy(text, msg) { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { T.toast(msg); }, function () { T.toast("Copy did not work in this browser"); }); }
+  $("#keep").addEventListener("click", function () { if (!cur) return; var H = hex(cur[0], cur[1], cur[2]); if (kept.indexOf(H) < 0) kept.push(H); T.store("picked", kept); showKept(); });
+  $("#copy-all").addEventListener("click", function () { if (kept.length) copy(kept.join("\n"), "Colours copied"); });
+  $("#css").addEventListener("click", function () { if (kept.length) copy(":root {\n" + kept.map(function (H, i) { return "  --color-" + (i + 1) + ": " + H + ";"; }).join("\n") + "\n}", "CSS copied"); });
+  $("#count").addEventListener("change", function () { if (data) palette(); });
+  function open(f) {
+    T.decodeImage(f[0]).then(function (img) {
+      var s = Math.min(1, 1400 / Math.max(img.width, img.height)); cv.width = Math.max(1, Math.round(img.width * s)); cv.height = Math.max(1, Math.round(img.height * s));
+      var x = cv.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, cv.width, cv.height); data = x.getImageData(0, 0, cv.width, cv.height);
+      $("#drop").hidden = true; $("#work").hidden = false; var p = palette(); if (p[0]) setColor(p[0].c);
+    }, function () { T.toast("This picture could not be opened"); });
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", paste: true, onFiles: open });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+  showKept();
+})();
+</script>
+</body>
+</html>

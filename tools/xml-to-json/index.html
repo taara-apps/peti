@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>XML to JSON · Peti</title>
+<meta name="description" content="Turn XML into JSON.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="xml-to-json">
+<main class="page"><div class="clamp wide">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Keep attributes</span><span class="row-subtitle">Stored under keys that start with @</span></span><span class="switch"><input type="checkbox" id="attrs" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Turn numbers and true or false into real values</span></span><span class="switch"><input type="checkbox" id="types"><span></span></span></label>
+</div></section>
+<textarea class="view mono" id="in" aria-label="XML input" rows="10" spellcheck="false"><library>
+  <book id="1" available="true">
+    <title>The Garden Shed</title>
+    <year>2021</year>
+  </book>
+  <book id="2">
+    <title>Small Tools</title>
+    <year>2024</year>
+  </book>
+</library></textarea>
+<div class="button-row" style="margin-top:8px"><button class="btn" id="open">Open File…</button></div>
+<div class="banner error" id="status" style="margin-top:12px" hidden></div>
+<textarea class="view mono" id="out" aria-label="JSON output" rows="14" readonly spellcheck="false" style="margin-top:12px"></textarea>
+<div class="button-row" style="margin-top:8px"><button class="btn" data-copy="out">Copy JSON</button><button class="btn" id="dl">Download</button></div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  function val(s) { if (!$("#types").checked) return s; if (/^-?\d+(\.\d+)?$/.test(s)) return +s; if (s === "true") return true; if (s === "false") return false; return s; }
+  function conv(el) {
+    var o = {}, has = false;
+    if ($("#attrs").checked) Array.prototype.forEach.call(el.attributes, function (a) { o["@" + a.name] = val(a.value); has = true; });
+    var text = "";
+    Array.prototype.forEach.call(el.childNodes, function (n) {
+      if (n.nodeType === 1) { has = true; var v = conv(n); if (o.hasOwnProperty(n.nodeName)) { if (!Array.isArray(o[n.nodeName])) o[n.nodeName] = [o[n.nodeName]]; o[n.nodeName].push(v); } else o[n.nodeName] = v; }
+      else if (n.nodeType === 3 || n.nodeType === 4) text += n.nodeValue;
+    });
+    text = text.trim();
+    if (!has) return text === "" ? null : val(text);
+    if (text) o["#text"] = val(text);
+    return o;
+  }
+  function run() {
+    var doc = new DOMParser().parseFromString($("#in").value, "application/xml"), err = doc.querySelector("parsererror");
+    if (err) { $("#status").hidden = false; $("#status").textContent = "Not valid XML. " + err.textContent.split("\n")[0]; return; }
+    $("#status").hidden = true; var r = {}; r[doc.documentElement.nodeName] = conv(doc.documentElement);
+    $("#out").value = JSON.stringify(r, null, 2);
+  }
+  $("#dl").addEventListener("click", function () { if ($("#out").value) T.download(T.textBlob($("#out").value, "application/json"), "data.json"); });
+  var dz = T.dropzone($("#in"), { accept: ".xml,.txt", onFiles: function (f) { T.readText(f[0]).then(function (t) { $("#in").value = t; run(); }); } });
+  $("#open").addEventListener("click", dz.open);
+  T.onInput(document.querySelector("main"), run, 200); run();
+})();
+</script>
+</body>
+</html>

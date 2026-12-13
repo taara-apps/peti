@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Monthly Investment Calculator · Peti</title>
+<meta name="description" content="See what a monthly investment could grow to.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="sip-calculator">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Currency</span></span><span class="row-suffix"><select id="cur"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Monthly investment</span></span><span class="row-suffix"><input type="number" id="m" value="500" min="0" style="width:140px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Expected return</span><span class="row-subtitle">Yearly percent. Returns are not guaranteed.</span></span><span class="row-suffix"><input type="number" id="r" value="10" step="0.1" style="width:90px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Years</span></span><span class="row-suffix"><input type="number" id="y" value="15" min="1" max="60" style="width:70px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Yearly step-up</span><span class="row-subtitle">Raise the monthly amount by this percent each year</span></span><span class="row-suffix"><input type="number" id="step" value="0" min="0" step="1" style="width:70px"></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="caption dim-label">Estimated value</div><div class="value" id="fv">–</div></div>
+<section class="group"><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">You invest</span></span><span class="value" id="inv">–</span></div>
+  <div class="row result"><span class="row-text"><span class="row-title">Estimated growth</span></span><span class="value" id="gain">–</span></div>
+</div></section>
+<div class="chart" id="donut"></div>
+<div class="chart"><div class="caption dim-label" style="margin-bottom:6px">Growth year by year</div><div id="grow"></div></div>
+</div>
+<section class="group"><div class="group-header"><h2 class="heading">Year by year</h2></div>
+<div class="table-wrap card"><table class="data"><thead><tr><th>Year</th><th class="num">Invested</th><th class="num">Value</th></tr></thead><tbody id="tbl"></tbody></table></div></section>
+<p class="caption dim-label">Assumes a payment at the start of each month and a steady monthly return of the yearly rate ÷ 12. Real returns go up and down.</p>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  $("#cur").innerHTML = T.currencyOptions(T.store("cur"));
+  function run() {
+    var cur = $("#cur").value; T.store("cur", cur);
+    var m = T.num($("#m").value, 0), i = T.num($("#r").value, 0) / 1200, years = Math.min(60, Math.max(0, Math.round(T.num($("#y").value, 0)))), step = T.num($("#step").value, 0) / 100;
+    var val = 0, inv = 0, rows = [], pay = m;
+    for (var y = 1; y <= years; y++) {
+      for (var k = 0; k < 12; k++) { val = (val + pay) * (1 + i); inv += pay; }
+      rows.push([y, inv, val]); pay *= 1 + step;
+    }
+    $("#fv").textContent = T.money(val, cur);
+    $("#inv").textContent = T.money(inv, cur);
+    $("#gain").textContent = T.money(val - inv, cur);
+    T.donut($("#donut"), [{ label: "You invest", value: inv, text: T.money(inv, cur) }, { label: "Growth", value: Math.max(0, val - inv), text: T.money(val - inv, cur) }]);
+    T.bars($("#grow"), rows.map(function (x) { return { label: "Y" + x[0], values: [x[1], Math.max(0, x[2] - x[1])] }; }), ["You invest", "Growth"], function (v) { return T.money(v, cur); });
+    $("#tbl").innerHTML = rows.map(function (x) { return "<tr><td>" + x[0] + '</td><td class="num">' + T.money(x[1], cur) + '</td><td class="num">' + T.money(x[2], cur) + "</td></tr>"; }).join("");
+  }
+  T.onInput(document.querySelector("main"), run); run();
+})();
+</script>
+</body>
+</html>

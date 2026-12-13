@@ -1,0 +1,144 @@
+/* Home page: sidebar of categories, a featured tool, and sections of tool tiles. */
+(function () {
+  "use strict";
+  var list = T.$("#list"), search = T.$("#search"), filters = T.$("#filters"), empty = T.$("#empty");
+  var nav = T.$("#nav"), feature = T.$("#feature");
+  var current = T.params().get("category") || "all";
+  if (current !== "all" && !T.categoryById(current)) current = "all";
+
+  function countIn(id) { return TOOLS.filter(function (t) { return id === "all" || t.category === id; }).length; }
+
+  /* ----- Sidebar (wide screens) and chips (phones) share one state ----- */
+  nav.innerHTML = [{ id: "all", name: "All Tools", icon: "menu" }].concat(CATEGORIES).map(function (c) {
+    return '<a class="nav-row" href="?category=' + c.id + '" data-value="' + c.id + '">' + T.icon(c.icon) +
+      "<span>" + T.esc(c.name) + '</span><span class="count">' + countIn(c.id) + "</span></a>";
+  }).join("");
+  filters.innerHTML = '<button data-value="all">All</button>' + CATEGORIES.map(function (c) {
+    return '<button data-value="' + c.id + '">' + T.esc(c.name) + "</button>";
+  }).join("");
+  var group = T.toggleGroup(filters, function (v) { choose(v, true); }, current);
+
+  function choose(v, fromChips) {
+    current = v;
+    T.$$(".nav-row[data-value]", nav).forEach(function (a) {
+      if (a.getAttribute("data-value") === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    if (!fromChips) group.select(v, true);
+    try { history.replaceState(null, "", v === "all" ? location.pathname : "?category=" + v); } catch (e) { /* file: pages */ }
+    render();
+    window.scrollTo(0, 0);
+  }
+  nav.addEventListener("click", function (e) {
+    var a = e.target.closest(".nav-row[data-value]");
+    if (!a) return;
+    e.preventDefault();
+    choose(a.getAttribute("data-value"));
+  });
+
+  /* ----- Featured tools ----- */
+  var slide = 0, dir = 1;
+  function go(step) { dir = step < 0 ? -1 : 1; slide = (slide + featured.length + step) % featured.length; drawFeature(); }
+  var featured = (window.FEATURED || []).filter(function (f) { return T.toolById(f.id); });
+  function drawFeature() {
+    if (!featured.length) { feature.hidden = true; return; }
+    var f = featured[slide], t = T.toolById(f.id), c = T.categoryById(t.category);
+    var href = T.toolHref(t);
+    feature.style.setProperty("--c1", c.color); feature.style.setProperty("--c2", c.color2);
+    feature.style.setProperty("--dir", dir);
+    feature.classList.remove("feature-swap"); void feature.offsetWidth; feature.classList.add("feature-swap");
+    feature.innerHTML =
+      '<div class="feature-band"></div>' +
+      '<div class="feature-art">' + T.toolIcon(t, 128) + "</div>" +
+      '<div class="feature-text">' +
+        '<p class="feature-line">Featured · ' + T.esc(f.line) + "</p>" +
+        '<h2 class="feature-title"><a href="' + href + '">' + T.esc(t.name) + "</a></h2>" +
+        '<p class="feature-sub">' + T.esc(t.summary) + "</p>" +
+        '<ul class="feature-facts">' + (f.facts || []).map(function (x) { return "<li>" + T.esc(x) + "</li>"; }).join("") + "</ul>" +
+      "</div>" +
+      '<div class="feature-actions">' +
+        '<a class="btn pill suggested" href="' + href + '">Open</a>' +
+        (f.more ? '<a class="btn pill" href="' + href.replace(/\?.*$/, "") + f.more.query + '">' + T.esc(f.more.label) + "</a>" : "") +
+      "</div>" +
+      '<div class="feature-pager">' +
+        '<button class="btn flat icon-only" data-step="-1" title="Previous" aria-label="Previous">' + T.icon("go-previous") + "</button>" +
+        featured.map(function (x, i) { return '<button class="dot" data-slide="' + i + '" aria-label="' + T.esc(T.toolById(x.id).name) + '"' + (i === slide ? ' aria-current="true"' : "") + "></button>"; }).join("") +
+        '<button class="btn flat icon-only" data-step="1" title="Next" aria-label="Next">' + T.icon("go-next") + "</button>" +
+      "</div>";
+  }
+  feature.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-step],[data-slide]");
+    if (!b) return;
+    if (b.hasAttribute("data-slide")) { var to = +b.getAttribute("data-slide"); if (to === slide) return; dir = to < slide ? -1 : 1; slide = to; drawFeature(); }
+    else go(+b.getAttribute("data-step"));
+  });
+  feature.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") go(e.key === "ArrowLeft" ? -1 : 1);
+  });
+  /* Swipe left or right on a phone to see the next featured tool. A tap still opens links. */
+  var sx = null, sy = 0, st = 0;
+  feature.addEventListener("touchstart", function (e) {
+    if (e.touches.length !== 1) { sx = null; return; }
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+  }, { passive: true });
+  feature.addEventListener("touchend", function (e) {
+    if (sx === null || featured.length < 2) return;
+    var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4 && Date.now() - st < 800) go(dx < 0 ? 1 : -1);
+  });
+
+  /* ----- Sections of tiles ----- */
+  function matches(t, q) {
+    if (!q) return true;
+    var hay = (t.name + " " + t.summary + " " + (t.keywords || "") + " " + T.categoryById(t.category).name).toLowerCase();
+    return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  var tileN = 0;
+  function tile(t) {
+    var c = T.categoryById(t.category);
+    return '<a class="tile" href="' + T.toolHref(t) + '" style="--c1:' + c.color + ";--c2:" + c.color2 + ";--i:" + Math.min(tileN++, 24) + '">' +
+      '<span class="tile-art">' + T.toolIcon(t, 56) + "</span>" +
+      '<span class="tile-name">' + T.esc(t.name) + "</span>" +
+      '<span class="tile-sub">' + T.esc(t.summary) + "</span></a>";
+  }
+  function shelf(title, sub, tools, id) {
+    return '<section class="shelf"' + (id ? ' id="shelf-' + id + '"' : "") + '><div class="shelf-head"><h2 class="shelf-title">' + T.esc(title) + "</h2>" +
+      (sub ? '<p class="shelf-sub">' + T.esc(sub) + "</p>" : "") + "</div>" +
+      '<div class="tiles">' + tools.map(tile).join("") + "</div></section>";
+  }
+  function recent() {
+    var ids = [];
+    try { ids = JSON.parse(localStorage.getItem("toolbox:recent") || "[]"); } catch (e) { /* ignore */ }
+    return ids.map(T.toolById).filter(Boolean).slice(0, 6);
+  }
+
+  function render() {
+    var q = search.value.trim().toLowerCase();
+    var html = "", count = 0; tileN = 0;
+    feature.hidden = !!q || current !== "all" || !featured.length;
+    if (!feature.hidden) drawFeature();
+    if (!q && current === "all") {
+      var r = recent();
+      if (r.length) html += shelf("Jump Back In", "Tools you opened on this device", r);
+    }
+    CATEGORIES.forEach(function (c) {
+      if (current !== "all" && current !== c.id) return;
+      var tools = TOOLS.filter(function (t) { return t.category === c.id && matches(t, q); });
+      if (!tools.length) return;
+      count += tools.length;
+      html += shelf(c.name, c.blurb, tools, c.id);
+    });
+    list.innerHTML = html;
+    empty.hidden = count > 0;
+  }
+
+  search.addEventListener("input", render);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") { e.preventDefault(); search.focus(); search.select(); }
+    if (e.key === "Escape" && document.activeElement === search) { search.value = ""; render(); }
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    var b = T.$("#search-toggle");
+    if (b) b.addEventListener("click", function () { search.focus(); search.select(); });
+  });
+  choose(current);
+})();

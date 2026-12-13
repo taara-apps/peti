@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>YouTube Thumbnail Downloader · Peti</title>
+<meta name="description" content="Get the thumbnail pictures of one or more YouTube videos, in every size.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="youtube-thumbnail-downloader">
+<style>
+.yt-video { margin-top: 18px; }
+.yt-video h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
+.yt-big { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 720px) { .yt-big { grid-template-columns: 1fr; } }
+.yt-big img { width: 100%; border-radius: 12px; display: block; aspect-ratio: 16/9; object-fit: cover; background: var(--fill-neutral); }
+.yt-frames { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.yt-frames img { width: 100%; border-radius: 8px; aspect-ratio: 4/3; object-fit: cover; cursor: pointer; background: var(--fill-neutral); }
+</style>
+<main class="page"><div class="clamp wide">
+<section class="group"><div class="group-header"><h2 class="heading">Video links</h2><p>Paste one link, or several on separate lines. Shorts and live links work too.</p></div>
+<textarea class="view" id="url" rows="3" aria-label="Video links" placeholder="https://www.youtube.com/watch?v=…"></textarea>
+<div class="button-row" style="margin-top:8px"><button class="btn" id="paste">Paste</button><button class="btn" id="zip" hidden>Download All Largest as ZIP</button></div></section>
+<p class="caption dim-label" id="msg">Paste a link to a YouTube video or Short.</p>
+<div id="list"></div>
+<p class="caption dim-label" style="margin-top:18px">The pictures load from YouTube's own picture server. Thumbnails belong to the person who made the video, so ask before you reuse one.</p>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  var SIZES = [["maxresdefault", "Largest"], ["sddefault", "Standard"], ["hqdefault", "High"], ["mqdefault", "Medium"]];
+  function id(u) {
+    u = u.trim(); if (/^[\w-]{11}$/.test(u)) return u;
+    var m = u.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/|e\/)|youtu\.be\/)([\w-]{11})/i); return m ? m[1] : null;
+  }
+  function ids(text) { var seen = {}, out = [], bad = 0; text.split(/[\n,]+/).filter(Boolean).forEach(function (t) { var v = id(t); if (v && !seen[v]) { seen[v] = 1; out.push(v); } else if (!v) bad++; }); return { ids: out, bad: bad }; }
+  window.__yt = { id: id, ids: ids };
+  function url(v, name) { return "https://i.ytimg.com/vi/" + v + "/" + name + ".jpg"; }
+  function save(src, name) {
+    fetch(src).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { T.download(b, name); }, function () { window.open(src, "_blank", "noopener"); T.toast("Opened the picture in a new tab. Save it from there."); });
+  }
+  var best = {};
+  function card(v, i) {
+    var el = T.h('<section class="yt-video"><h3></h3><div class="yt-big"><div><img alt=""><div class="caption dim-label big-size" style="margin-top:4px"></div></div><div><div class="boxed-list sizes"></div><div class="caption dim-label" style="margin-top:10px">Frames from the video</div><div class="yt-frames"></div></div></div></section>');
+    el.querySelector("h3").textContent = "Video " + (i + 1) + " · " + v;
+    var big = el.querySelector(".yt-big img"), list = el.querySelector(".sizes"), found = [];
+    function pick(src, w, h, label) { big.src = src; big.alt = label + " thumbnail of video " + v; el.querySelector(".big-size").textContent = label + " · " + w + " × " + h + " pixels"; }
+    SIZES.forEach(function (s, k) {
+      var src = url(v, s[0]), probe = new Image();
+      var row = T.h('<div class="row" hidden><span class="row-text"><span class="row-title"></span><span class="row-subtitle"></span></span><span class="row-suffix"><button class="btn small">Download</button></span></div>');
+      row.querySelector(".row-title").textContent = s[1]; list.appendChild(row);
+      row.querySelector("button").setAttribute("aria-label", "Download the " + s[1].toLowerCase() + " picture");
+      row.querySelector("button").addEventListener("click", function () { save(src, "thumbnail-" + v + "-" + s[0] + ".jpg"); });
+      probe.onload = function () {
+        if (probe.naturalWidth <= 120) return; /* YouTube sends a small grey picture when a size is missing */
+        row.hidden = false; row.querySelector(".row-subtitle").textContent = probe.naturalWidth + " × " + probe.naturalHeight + " pixels";
+        found.push(k); found.sort();
+        if (found[0] === k) { pick(src, probe.naturalWidth, probe.naturalHeight, s[1]); best[v] = s[0]; }
+      };
+      probe.onerror = function () {};
+      probe.src = src;
+    });
+    var fr = el.querySelector(".yt-frames");
+    ["hq1", "hq2", "hq3"].forEach(function (f, n) {
+      var im = T.h('<img alt="" loading="lazy" role="button" tabindex="0">'); im.src = url(v, f); im.alt = "Frame " + (n + 1) + ", tap to download";
+      im.onerror = function () { im.hidden = true; };
+      function go() { save(url(v, f), "frame-" + v + "-" + (n + 1) + ".jpg"); }
+      im.addEventListener("click", go); im.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+      fr.appendChild(im);
+    });
+    return el;
+  }
+  var lastKey = "";
+  function run() {
+    var r = ids($("#url").value), key = r.ids.join(",");
+    if (key === lastKey && r.ids.length) return; lastKey = key;
+    $("#list").innerHTML = ""; best = {};
+    if (!r.ids.length) { $("#msg").textContent = $("#url").value.trim() ? "That does not look like a YouTube video link." : "Paste a link to a YouTube video or Short."; $("#zip").hidden = true; return; }
+    $("#msg").textContent = r.ids.length + " video" + (r.ids.length === 1 ? "" : "s") + (r.bad ? " · " + r.bad + " line" + (r.bad === 1 ? " was" : "s were") + " not a YouTube link" : "");
+    r.ids.slice(0, 50).forEach(function (v, i) { $("#list").appendChild(card(v, i)); });
+    $("#zip").hidden = r.ids.length < 2;
+  }
+  $("#zip").addEventListener("click", function () {
+    var vs = ids($("#url").value).ids.slice(0, 50);
+    Promise.all(vs.map(function (v) { return fetch(url(v, best[v] || "hqdefault")).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return { name: "thumbnail-" + v + ".jpg", blob: b }; }, function () { return null; }); }))
+      .then(function (files) { files = files.filter(Boolean); if (!files.length) { T.toast("The pictures could not be downloaded here. Use each Download button."); return; } T.zipAndDownload(files, "youtube-thumbnails.zip"); });
+  });
+  $("#paste").addEventListener("click", function () {
+    if (!navigator.clipboard || !navigator.clipboard.readText) { $("#url").focus(); T.toast("Press Ctrl+V or long-press to paste"); return; }
+    navigator.clipboard.readText().then(function (t) { $("#url").value = t; run(); }, function () { $("#url").focus(); T.toast("Press Ctrl+V or long-press to paste"); });
+  });
+  T.onInput($("#url"), run, 250); var q = T.params().get("url"); if (q) $("#url").value = q; run();
+})();
+</script>
+</body>
+</html>

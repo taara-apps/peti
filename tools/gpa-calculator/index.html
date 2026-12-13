@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>GPA Calculator · Peti</title>
+<meta name="description" content="Work out your GPA from grades and credits.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="gpa-calculator">
+<main class="page"><div class="clamp xl split">
+<div class="toggle-wrap"><div class="toggle-group" id="scale" aria-label="Scale">
+  <button data-value="4" aria-pressed="true">4.0 Scale</button>
+  <button data-value="43">4.3 Scale</button>
+</div></div>
+<p class="caption dim-label" id="scale-note" style="text-align:center"></p>
+<div class="pane-in">
+<section class="group">
+  <div class="group-header"><h2 class="heading">Courses</h2><p>Add each course with its credits and grade.</p></div>
+  <div class="boxed-list" id="courses"></div>
+  <div class="button-row" style="margin-top:12px"><button class="btn" id="add">Add Course</button><button class="btn flat" id="reset">Start Over</button></div>
+</section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="value" id="gpa">–</div><div class="caption dim-label" id="gpa-sub"></div></div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  var SCALES = {
+    "4": { note: "Common US and Canadian letter grades, with A+ worth 4.0.", grades: [["A+", 4], ["A", 4], ["A-", 3.7], ["B+", 3.3], ["B", 3], ["B-", 2.7], ["C+", 2.3], ["C", 2], ["C-", 1.7], ["D+", 1.3], ["D", 1], ["F", 0]] },
+    "43": { note: "For schools where A+ is worth 4.3.", grades: [["A+", 4.3], ["A", 4], ["A-", 3.7], ["B+", 3.3], ["B", 3], ["B-", 2.7], ["C+", 2.3], ["C", 2], ["C-", 1.7], ["D+", 1.3], ["D", 1], ["F", 0]] }
+  };
+  var scale = T.store("scale"); if (!scale || !{ "4": 1, "43": 1 }[scale]) scale = "4";
+  var rows = T.store("rows") || [{ name: "Course 1", cr: 3, g: 0 }, { name: "Course 2", cr: 3, g: 2 }, { name: "Course 3", cr: 4, g: 1 }];
+  var tg = T.toggleGroup($("#scale"), function (v) { scale = v; render(); }, scale);
+  function render() {
+    var g = SCALES[scale].grades;
+    $("#scale-note").textContent = SCALES[scale].note;
+    $("#courses").innerHTML = rows.map(function (r, i) {
+      return '<div class="row"><span class="row-suffix grow"><input type="text" data-i="' + i + '" data-k="name" value="' + T.esc(r.name) + '" aria-label="Course name"></span>' +
+        '<input type="number" data-i="' + i + '" data-k="cr" value="' + r.cr + '" min="0" step="0.5" style="width:70px" aria-label="Credits" title="Credits">' +
+        '<select data-i="' + i + '" data-k="g" aria-label="Grade">' + g.map(function (x, j) { return '<option value="' + j + '"' + (j === +r.g ? " selected" : "") + ">" + x[0] + " (" + x[1] + ")</option>"; }).join("") + "</select>" +
+        '<button class="btn flat icon-only small" data-del="' + i + '" title="Remove Course" aria-label="Remove Course">' + T.icon("trash") + "</button></div>";
+    }).join("");
+    calc();
+  }
+  function calc() {
+    var g = SCALES[scale].grades, pts = 0, cr = 0;
+    rows.forEach(function (r) { var c = T.num(r.cr, 0), p = (g[+r.g] || g[0])[1]; pts += c * p; cr += c; });
+    var v = cr ? pts / cr : NaN;
+    $("#gpa").textContent = isFinite(v) ? v.toFixed(2) : "–";
+    $("#gpa-sub").textContent = cr ? "GPA from " + T.fmt(cr) + " credits" : "Add credits to see your GPA";
+    T.store("rows", rows); T.store("scale", scale);
+  }
+  $("#courses").addEventListener("input", function (e) { var t = e.target, i = t.getAttribute("data-i"); if (i == null) return; rows[i][t.getAttribute("data-k")] = t.value; calc(); });
+  $("#courses").addEventListener("change", function (e) { var t = e.target, i = t.getAttribute("data-i"); if (i == null) return; rows[i][t.getAttribute("data-k")] = t.value; calc(); });
+  $("#courses").addEventListener("click", function (e) { var b = e.target.closest("[data-del]"); if (!b) return; rows.splice(+b.getAttribute("data-del"), 1); render(); });
+  $("#add").addEventListener("click", function () { rows.push({ name: "Course " + (rows.length + 1), cr: 3, g: 0 }); render(); });
+  $("#reset").addEventListener("click", function () { rows = [{ name: "Course 1", cr: 3, g: 0 }]; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

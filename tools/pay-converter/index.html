@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Hourly to Yearly Pay · Peti</title>
+<meta name="description" content="Turn hourly pay into weekly, monthly and yearly pay, or the other way round.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="pay-converter">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Currency</span></span><span class="row-suffix"><select id="cur"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Pay</span></span><span class="row-suffix"><input type="number" id="amt" value="25" min="0" step="0.01" style="width:120px"> <select id="per"><option value="hour" selected>per hour</option><option value="day">per day</option><option value="week">per week</option><option value="fortnight">every 2 weeks</option><option value="month">per month</option><option value="year">per year</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Hours a week</span></span><span class="row-suffix"><input type="number" id="hpw" value="40" min="1" max="168" step="0.5" style="width:80px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Days a week</span></span><span class="row-suffix"><input type="number" id="dpw" value="5" min="1" max="7" style="width:70px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Weeks of work a year</span><span class="row-subtitle">52 for paid time off. Lower it for unpaid weeks.</span></span><span class="row-suffix"><input type="number" id="wpy" value="52" min="1" max="52" style="width:70px"></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="caption dim-label">Per year</div><div class="value" id="year">–</div></div>
+<div class="card" id="list"></div>
+<p class="caption dim-label">Before tax. A month is a twelfth of the year.</p>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  $("#cur").innerHTML = T.currencyOptions(T.store("cur"));
+  function run() {
+    var cur = $("#cur").value; T.store("cur", cur);
+    var a = T.num($("#amt").value, 0), hpw = T.num($("#hpw").value, 40), dpw = T.num($("#dpw").value, 5), wpy = Math.min(52, T.num($("#wpy").value, 52));
+    var hoursYear = hpw * wpy, per = { hour: 1, day: hpw / dpw, week: hpw, fortnight: hpw * 2, month: hoursYear / 12, year: hoursYear };
+    var hourly = a / per[$("#per").value], year = hourly * hoursYear;
+    $("#year").textContent = T.money(year, cur, 0);
+    var items = [["Per hour", hourly, 2], ["Per day", hourly * per.day, 2], ["Per week", hourly * per.week, 2], ["Every 2 weeks", hourly * per.fortnight, 2], ["Per month", hourly * per.month, 2], ["Per year", year, 0]];
+    var max = year || 1;
+    $("#list").innerHTML = items.map(function (it) {
+      return '<div class="pay-row"><span class="pay-label">' + it[0] + '</span><span class="pay-bar"><i style="width:' + Math.max(1, Math.sqrt(it[1] / max) * 100).toFixed(1) + '%"></i></span><span class="pay-value">' + T.money(it[1], cur, it[2]) + "</span></div>";
+    }).join("");
+  }
+  T.onInput(document.querySelector("main"), run); run();
+})();
+</script>
+</body>
+</html>

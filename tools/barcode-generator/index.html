@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Barcode Generator · Peti</title>
+<meta name="description" content="Make barcodes one at a time or in bulk, and download them as images, a ZIP or a PDF sheet.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="barcode-generator">
+<main class="page">
+  <div class="clamp xl split no-stick">
+    <div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="Mode">
+      <button data-value="single" aria-pressed="true">Single</button>
+      <button data-value="bulk">Bulk</button>
+    </div></div>
+
+<div class="pane-in">
+    <section class="group" id="single-input">
+      <div class="boxed-list">
+        <label class="row"><span class="row-text"><span class="row-title">Value</span></span>
+          <span class="row-suffix grow"><input type="text" id="value" value="ABC-12345" autocomplete="off" spellcheck="false"></span></label>
+      </div>
+    </section>
+
+    <section class="group" id="bulk-input" hidden>
+      <div class="group-header"><h2 class="heading">Values</h2><p>One value per line, or open a CSV or text file.</p></div>
+      <textarea class="view mono" id="bulk-values" aria-label="Values, one barcode per line" rows="8" spellcheck="false" placeholder="10001&#10;10002&#10;10003"></textarea>
+      <div class="button-row" style="margin-top:12px">
+        <button class="btn" id="open-csv">Open File…</button>
+        <button class="btn" id="fill-sequence">Make a Sequence…</button>
+        <button class="btn flat" id="clear-bulk">Clear</button>
+      </div>
+      <div class="boxed-list" id="csv-options" style="margin-top:12px" hidden>
+        <label class="row"><span class="row-text"><span class="row-title">First row is a header</span></span>
+          <span class="switch"><input type="checkbox" id="csv-header" checked><span></span></span></label>
+        <label class="row"><span class="row-text"><span class="row-title">Barcode column</span></span>
+          <span class="row-suffix"><select id="csv-column"></select></span></label>
+        <label class="row"><span class="row-text"><span class="row-title">File name column</span><span class="row-subtitle">Used to name each picture in the ZIP</span></span>
+          <span class="row-suffix"><select id="csv-name-column"></select></span></label>
+      </div>
+    </section>
+
+    <section class="group">
+      <div class="group-header"><h2 class="heading">Barcode</h2></div>
+      <div class="boxed-list">
+        <label class="row"><span class="row-text"><span class="row-title">Format</span><span class="row-subtitle" id="format-hint"></span></span>
+          <span class="row-suffix"><select id="format">
+            <option value="CODE128" selected>Code 128</option>
+            <option value="EAN13">EAN-13</option>
+            <option value="EAN8">EAN-8</option>
+            <option value="UPC">UPC-A</option>
+            <option value="UPCE">UPC-E</option>
+            <option value="CODE39">Code 39</option>
+            <option value="CODE93">Code 93</option>
+            <option value="ITF14">ITF-14</option>
+            <option value="ITF">ITF (Interleaved 2 of 5)</option>
+            <option value="codabar">Codabar</option>
+            <option value="MSI">MSI</option>
+            <option value="pharmacode">Pharmacode</option>
+            <option value="EAN5">EAN-5 (add-on)</option>
+            <option value="EAN2">EAN-2 (add-on)</option>
+          </select></span></label>
+        <label class="row"><span class="row-text"><span class="row-title">Show text</span></span>
+          <span class="switch"><input type="checkbox" id="display" checked><span></span></span></label>
+        <label class="row" id="text-row"><span class="row-text"><span class="row-title">Text under the bars</span><span class="row-subtitle">Leave empty to show the value</span></span>
+          <span class="row-suffix grow"><input type="text" id="text" placeholder="Same as the value"></span></label>
+      </div>
+    </section>
+
+    <section class="group">
+      <div class="group-header"><h2 class="heading">Appearance</h2></div>
+      <div class="boxed-list">
+        <label class="row"><span class="row-text"><span class="row-title">Bar width</span><span class="row-subtitle">Width of the thinnest bar, in pixels</span></span>
+          <span class="row-suffix"><input type="number" id="width" value="2" min="1" max="6" step="1" style="width:80px"></span></label>
+        <label class="row"><span class="row-text"><span class="row-title">Height</span><span class="row-subtitle">In pixels</span></span>
+          <span class="row-suffix"><input type="number" id="height" value="80" min="10" max="400" step="5" style="width:80px"></span></label>
+        <label class="row"><span class="row-text"><span class="row-title">Margin</span></span>
+          <span class="row-suffix"><input type="number" id="margin" value="10" min="0" max="80" style="width:80px"></span></label>
+        <label class="row"><span class="row-text"><span class="row-title">Text size</span></span>
+          <span class="row-suffix"><input type="number" id="font-size" value="18" min="8" max="48" style="width:80px"></span></label>
+        <label class="row"><span class="row-text"><span class="row-title">Bar colour</span></span>
+          <input type="color" id="line-color" value="#000000"></label>
+        <label class="row"><span class="row-text"><span class="row-title">Background colour</span></span>
+          <input type="color" id="background" value="#ffffff"></label>
+        <label class="row"><span class="row-text"><span class="row-title">Clear background</span><span class="row-subtitle">PNG and SVG only</span></span>
+          <span class="switch"><input type="checkbox" id="transparent"><span></span></span></label>
+        <label class="row"><span class="row-text"><span class="row-title">PNG sharpness</span><span class="row-subtitle">Higher makes larger, crisper pictures for print</span></span>
+          <span class="row-suffix"><select id="scale"><option value="1">1×</option><option value="2">2×</option><option value="3" selected>3×</option><option value="4">4×</option></select></span></label>
+      </div>
+    </section>
+</div>
+
+<div class="pane-out">
+    <!-- Single result -->
+    <section class="group" id="single-output">
+      <div class="group-header"><h2 class="heading">Preview</h2></div>
+      <div class="preview-area" id="preview"></div>
+      <p class="error caption" id="single-error" role="alert" hidden></p>
+      <div class="button-row center" style="margin-top:18px">
+        <button class="btn pill suggested" id="dl-png">Download PNG</button>
+        <button class="btn pill" id="dl-svg">Download SVG</button>
+        <button class="btn pill" id="copy-img">Copy Image</button>
+      </div>
+    </section>
+
+    <!-- Bulk result -->
+    <section class="group" id="bulk-output" hidden>
+      <div class="group-header"><h2 class="heading" id="bulk-count">Preview</h2><p id="bulk-skipped" class="warning"></p></div>
+      <div class="thumb-grid" id="bulk-preview"></div>
+      <p class="caption dim-label" id="bulk-more" hidden></p>
+      <div class="boxed-list" style="margin-top:18px">
+        <label class="row"><span class="row-text"><span class="row-title">ZIP picture type</span></span>
+          <span class="row-suffix"><select id="zip-type"><option value="png">PNG</option><option value="svg">SVG</option></select></span></label>
+        <label class="row"><span class="row-text"><span class="row-title">File names</span></span>
+          <span class="row-suffix"><select id="name-by"><option value="value">Barcode value</option><option value="number">Number (1, 2, 3…)</option><option value="column" disabled>File name column</option></select></span></label>
+        <label class="row"><span class="row-text"><span class="row-title">PDF layout</span><span class="row-subtitle">Pick your label sheet, or a plain grid</span></span>
+          <span class="row-suffix"><select id="sheet">
+            <option value="grid">Plain grid</option>
+            <optgroup label="Letter (8.5 × 11 in)"><option value="5160">Avery 5160 / 8160 · 30 labels</option><option value="5163">Avery 5163 / 8163 · 10 labels</option><option value="5167">Avery 5167 / 8167 · 80 labels</option><option value="5161">Avery 5161 / 8161 · 20 labels</option></optgroup>
+            <optgroup label="A4"><option value="L7160">Avery L7160 · 21 labels</option><option value="L7163">Avery L7163 · 14 labels</option><option value="L7651">Avery L7651 · 65 labels</option><option value="L7159">Avery L7159 · 24 labels</option></optgroup>
+          </select></span></label>
+        <label class="row" id="page-size-row"><span class="row-text"><span class="row-title">PDF page size</span></span>
+          <span class="row-suffix"><select id="page-size"><option value="letter">Letter (8.5 × 11 in)</option><option value="a4">A4</option></select></span></label>
+        <label class="row" id="columns-row"><span class="row-text"><span class="row-title">PDF columns</span></span>
+          <span class="row-suffix"><input type="number" id="columns" value="3" min="1" max="8" style="width:80px"></span></label>
+        <label class="row" id="start-row" hidden><span class="row-text"><span class="row-title">Start at label</span><span class="row-subtitle">Skip labels already used on the sheet</span></span>
+          <span class="row-suffix"><input type="number" id="start-at" value="1" min="1" max="80" style="width:80px"></span></label>
+        <label class="row"><span class="row-text"><span class="row-title">Copies of each barcode</span></span>
+          <span class="row-suffix"><input type="number" id="copies" value="1" min="1" max="100" style="width:80px"></span></label>
+      </div>
+      <div style="margin-top:14px;text-align:center"><canvas role="img" aria-label="Preview of the printed label sheet" id="sheet-preview" width="340" height="440" style="max-width:100%;height:auto;border:1px solid var(--card-border);border-radius:6px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08)"></canvas>
+      <p class="caption dim-label" id="sheet-info"></p></div>
+      <progress id="bulk-progress" max="100" value="0" style="margin-top:12px" hidden></progress>
+      <div class="button-row center" style="margin-top:18px">
+        <button class="btn pill suggested" id="dl-zip">Download ZIP</button>
+        <button class="btn pill" id="dl-pdf">Download PDF Sheet</button>
+      </div>
+    </section>
+</div>
+  </div>
+</main>
+
+<script src="../../vendor/JsBarcode.all.min.js"></script>
+<script>
+(function () {
+  document.getElementById("page-size").value = T.PAPER;
+  "use strict";
+  var $ = T.$;
+  var HINTS = {
+    CODE128: "Letters, numbers and symbols. A good default.",
+    EAN13: "12 or 13 digits. The last digit is worked out for you.",
+    EAN8: "7 or 8 digits.",
+    UPC: "11 or 12 digits.",
+    UPCE: "6 or 8 digits.",
+    CODE39: "Capital letters, numbers, space and - . $ / + %",
+    CODE93: "Capital letters, numbers and - . $ / + % space",
+    ITF14: "13 or 14 digits.",
+    ITF: "An even number of digits.",
+    codabar: "Numbers and - $ : / . +, can start and end with A to D.",
+    MSI: "Numbers only.",
+    pharmacode: "A number from 3 to 131070.",
+    EAN5: "5 digits.",
+    EAN2: "2 digits."
+  };
+
+  var mode = "single";
+  var csv = null; // { rows, header }
+  var ids = ["value", "format", "display", "text", "width", "height", "margin", "font-size", "line-color", "background", "transparent", "scale"];
+
+  // Restore settings from the last visit
+  var saved = T.store("settings") || {};
+  ids.forEach(function (id) {
+    if (id === "value" || saved[id] == null) return;
+    var el = $("#" + id);
+    if (el.type === "checkbox") el.checked = saved[id]; else el.value = saved[id];
+  });
+  function saveSettings() {
+    var s = {};
+    ids.forEach(function (id) { var el = $("#" + id); s[id] = el.type === "checkbox" ? el.checked : el.value; });
+    T.store("settings", s);
+  }
+
+  function options(scale) {
+    scale = scale || 1;
+    var transparent = $("#transparent").checked;
+    return {
+      format: $("#format").value,
+      width: T.num($("#width").value, 2) * scale,
+      height: T.num($("#height").value, 80) * scale,
+      margin: T.num($("#margin").value, 10) * scale,
+      fontSize: T.num($("#font-size").value, 18) * scale,
+      textMargin: 2 * scale,
+      displayValue: $("#display").checked,
+      lineColor: $("#line-color").value,
+      background: transparent ? "rgba(0,0,0,0)" : $("#background").value,
+      font: "monospace"
+    };
+  }
+
+  // Returns true when the value is valid for the format.
+  function render(target, value, scale, text) {
+    var ok = true;
+    var o = options(scale);
+    o.valid = function (v) { ok = v; };
+    if (text) o.text = text;
+    try { JsBarcode(target, value, o); } catch (e) { ok = false; }
+    return ok;
+  }
+
+  function svgString(value, text) {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    if (!render(svg, value, 1, text)) return null;
+    svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    return new XMLSerializer().serializeToString(svg);
+  }
+  function pngCanvas(value, text, scale) {
+    var c = document.createElement("canvas");
+    return render(c, value, scale || T.num($("#scale").value, 3), text) ? c : null;
+  }
+
+  /* ----- Single ----- */
+  function updateSingle() {
+    var value = $("#value").value;
+    var preview = $("#preview");
+    preview.innerHTML = "";
+    var err = $("#single-error");
+    if (!value) { err.textContent = "Type a value to make a barcode."; err.hidden = false; setSingleButtons(false); return; }
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    var ok = render(svg, value, 1, $("#text").value || undefined);
+    if (ok) {
+      svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Barcode for " + value);
+      preview.appendChild(svg);
+      preview.classList.toggle("checker", $("#transparent").checked);
+      err.hidden = true;
+    } else {
+      err.textContent = "This value doesn't work with " + $("#format").selectedOptions[0].textContent + ". " + HINTS[$("#format").value];
+      err.hidden = false;
+    }
+    setSingleButtons(ok);
+  }
+  function setSingleButtons(on) { ["#dl-png", "#dl-svg", "#copy-img"].forEach(function (s) { $(s).disabled = !on; }); }
+  function fileStem(v) { return T.safeName(v, "barcode"); }
+
+  $("#dl-png").addEventListener("click", function () {
+    var c = pngCanvas($("#value").value, $("#text").value || undefined);
+    if (c) T.canvasBlob(c).then(function (b) { T.download(b, fileStem($("#value").value) + ".png"); });
+  });
+  $("#dl-svg").addEventListener("click", function () {
+    var s = svgString($("#value").value, $("#text").value || undefined);
+    if (s) T.download(T.textBlob(s, "image/svg+xml"), fileStem($("#value").value) + ".svg");
+  });
+  $("#copy-img").addEventListener("click", function () {
+    var c = pngCanvas($("#value").value, $("#text").value || undefined);
+    if (!c) return;
+    if (!navigator.clipboard || !window.ClipboardItem) { T.toast("This browser can't copy pictures. Use Download PNG."); return; }
+    T.canvasBlob(c).then(function (b) {
+      return navigator.clipboard.write([new ClipboardItem({ "image/png": b })]);
+    }).then(function () { T.toast("Image copied"); }, function () { T.toast("This browser can't copy pictures. Use Download PNG."); });
+  });
+
+  /* ----- Bulk ----- */
+  var PREVIEW_LIMIT = 120;
+  function bulkItems() {
+    var lines = $("#bulk-values").value.split(/\r?\n/);
+    var names = csv ? csvNames() : null;
+    var items = [];
+    lines.forEach(function (line, i) {
+      var v = line.trim();
+      if (!v) return;
+      items.push({ value: v, name: names && names[i] != null ? names[i] : v });
+    });
+    return items;
+  }
+  function updateBulk() {
+    var items = bulkItems();
+    var grid = $("#bulk-preview");
+    grid.innerHTML = "";
+    var good = 0, bad = [];
+    var frag = document.createDocumentFragment();
+    items.forEach(function (it) {
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      var ok = render(svg, it.value, 1);
+      it.ok = ok;
+      if (ok) good++; else bad.push(it.value);
+      if (ok && good <= PREVIEW_LIMIT) {
+        var cell = T.h('<div class="thumb"><div class="thumb-img" style="aspect-ratio:auto;padding:6px;background:#fff"></div><div class="thumb-name"></div></div>');
+        svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+        svg.style.width = "100%"; svg.style.height = "auto";
+        cell.querySelector(".thumb-img").appendChild(svg);
+        cell.querySelector(".thumb-name").textContent = it.name;
+        cell.title = it.value;
+        frag.appendChild(cell);
+      }
+    });
+    grid.appendChild(frag);
+    $("#bulk-count").textContent = good ? (good === 1 ? "1 Barcode" : good + " Barcodes") : "No Barcodes Yet";
+    $("#bulk-skipped").textContent = bad.length ? bad.length + " skipped because they don't work with this format: " + bad.slice(0, 8).join(", ") + (bad.length > 8 ? "…" : "") : "";
+    $("#bulk-more").hidden = good <= PREVIEW_LIMIT;
+    $("#bulk-more").textContent = "Showing the first " + PREVIEW_LIMIT + ". Downloads include all " + good + ".";
+    $("#dl-zip").disabled = $("#dl-pdf").disabled = good === 0;
+    drawSheet(items.filter(function (it) { return it.ok; }));
+    return items;
+  }
+
+  function nameFor(it, index) {
+    var by = $("#name-by").value;
+    if (by === "number") return String(index + 1);
+    if (by === "column" && csv) return T.safeName(it.name, String(index + 1));
+    return T.safeName(it.value, String(index + 1));
+  }
+
+  function setProgress(p) { var el = $("#bulk-progress"); el.hidden = p == null; if (p != null) el.value = p; }
+  function busy(on) { $("#dl-zip").disabled = $("#dl-pdf").disabled = on; }
+
+  // Lets the page breathe between batches so large lists don't freeze it.
+  function eachAsync(list, fn, onProgress) {
+    var i = 0;
+    return new Promise(function (resolve, reject) {
+      function step() {
+        try {
+          var end = Math.min(i + 25, list.length);
+          var chain = Promise.resolve();
+          for (; i < end; i++) (function (k) { chain = chain.then(function () { return fn(list[k], k); }); })(i);
+          chain.then(function () {
+            if (onProgress) onProgress(Math.round((i / list.length) * 100));
+            if (i < list.length) setTimeout(step, 0); else resolve();
+          }, reject);
+        } catch (e) { reject(e); }
+      }
+      step();
+    });
+  }
+
+  $("#dl-zip").addEventListener("click", function () {
+    var items = updateBulk().filter(function (it) { return it.ok; });
+    if (!items.length) return;
+    var type = $("#zip-type").value, files = [];
+    busy(true); setProgress(0);
+    eachAsync(items, function (it, i) {
+      var name = nameFor(it, items.indexOf(it));
+      if (type === "svg") { files.push({ name: name + ".svg", blob: T.textBlob(svgString(it.value), "image/svg+xml") }); return; }
+      return T.canvasBlob(pngCanvas(it.value)).then(function (b) { files.push({ name: name + ".png", blob: b }); });
+    }, function (p) { setProgress(p * 0.8); }).then(function () {
+      return T.zipAndDownload(files, "barcodes.zip", function (p) { setProgress(80 + p * 0.2); });
+    }).then(function () { T.toast(files.length + " barcodes saved"); }, function (e) { T.toast("Something went wrong: " + e.message); })
+      .then(function () { busy(false); setProgress(null); });
+  });
+
+  $("#dl-pdf").addEventListener("click", function () {
+    var items = updateBulk().filter(function (it) { return it.ok; });
+    if (!items.length) return;
+    busy(true); setProgress(0);
+    T.loadScript("vendor/jspdf.umd.min.js").then(function () {
+      var L = sheetLayout(), list = withCopies(items), pdf = new window.jspdf.jsPDF({ unit: "mm", format: L.page });
+      if (L.labels) {
+        var per = L.cols * L.rows, slot = L.skip;
+        return eachAsync(list, function (it) {
+          if (slot === per) { pdf.addPage(L.page); slot = 0; }
+          var c = pngCanvas(it.value, undefined, 3), b = L.box(slot), fit = fitIn(c, b.w - 2 * L.pad, b.h - 2 * L.pad);
+          pdf.addImage(c.toDataURL("image/png"), "PNG", b.x + (b.w - fit.w) / 2, b.y + (b.h - fit.h) / 2, fit.w, fit.h, undefined, "FAST");
+          slot++;
+        }, setProgress).then(done);
+      }
+      var pw = L.pw, ph = L.ph, m = 10, gap = 5, cols = L.cols, cw = (pw - 2 * m - (cols - 1) * gap) / cols;
+      var x = 0, y = m, rowH = 0, col = 0;
+      return eachAsync(list, function (it) {
+        var c = pngCanvas(it.value, undefined, 3);
+        var hgt = cw * c.height / c.width;
+        if (col === cols) { col = 0; y += rowH + gap; rowH = 0; }
+        if (y + hgt > ph - m) { pdf.addPage(L.page); y = m; col = 0; rowH = 0; }
+        x = m + col * (cw + gap);
+        pdf.addImage(c.toDataURL("image/png"), "PNG", x, y, cw, hgt, undefined, "FAST");
+        rowH = Math.max(rowH, hgt);
+        col++;
+      }, setProgress).then(done);
+      function done() {
+        T.download(pdf.output("blob"), "barcodes.pdf");
+        T.toast("PDF sheet saved");
+      }
+    }).catch(function (e) { T.toast("Something went wrong: " + e.message); })
+      .then(function () { busy(false); setProgress(null); });
+  });
+
+
+  function validFor(v) { return render(document.createElementNS("http://www.w3.org/2000/svg", "svg"), v, 1); }
+  var stored = T.store("sheet"); if (stored && $("#sheet option[value=\"" + stored + "\"]")) $("#sheet").value = stored;
+  document.addEventListener("change", function (e) { if (e.target && e.target.id === "sheet") T.store("sheet", e.target.value); });
+  /* ----- Label sheets. Sizes in mm, from the label makers' printed templates. ----- */
+  var IN = 25.4;
+  var SHEETS = {
+    "5160": { page: "letter", cols: 3, rows: 10, w: 2.625 * IN, h: 1 * IN, top: 0.5 * IN, left: 0.1875 * IN, hp: 2.75 * IN, vp: 1 * IN },
+    "5161": { page: "letter", cols: 2, rows: 10, w: 4 * IN, h: 1 * IN, top: 0.5 * IN, left: 0.15625 * IN, hp: 4.1875 * IN, vp: 1 * IN },
+    "5163": { page: "letter", cols: 2, rows: 5, w: 4 * IN, h: 2 * IN, top: 0.5 * IN, left: 0.15625 * IN, hp: 4.1875 * IN, vp: 2 * IN },
+    "5167": { page: "letter", cols: 4, rows: 20, w: 1.75 * IN, h: 0.5 * IN, top: 0.5 * IN, left: 0.3 * IN, hp: 2.05 * IN, vp: 0.5 * IN },
+    "L7160": { page: "a4", cols: 3, rows: 7, w: 63.5, h: 38.1, top: 15.15, left: 7.25, hp: 66.04, vp: 38.1 },
+    "L7163": { page: "a4", cols: 2, rows: 7, w: 99.1, h: 38.1, top: 15.15, left: 4.65, hp: 101.6, vp: 38.1 },
+    "L7159": { page: "a4", cols: 3, rows: 8, w: 63.5, h: 33.9, top: 12.9, left: 6.45, hp: 66.04, vp: 33.9 },
+    "L7651": { page: "a4", cols: 5, rows: 13, w: 38.1, h: 21.2, top: 10.7, left: 4.75, hp: 40.64, vp: 21.2 }
+  };
+  function sheetLayout() {
+    var k = $("#sheet").value, S = SHEETS[k];
+    if (!S) { var pg = $("#page-size").value; return { page: pg, pw: pg === "a4" ? 210 : 215.9, ph: pg === "a4" ? 297 : 279.4, cols: Math.max(1, Math.min(8, Math.round(T.num($("#columns").value, 3)))), labels: false, skip: 0 }; }
+    var per = S.cols * S.rows, skip = Math.max(0, Math.min(per - 1, Math.round(T.num($("#start-at").value, 1)) - 1));
+    return { page: S.page, pw: S.page === "a4" ? 210 : 215.9, ph: S.page === "a4" ? 297 : 279.4, cols: S.cols, rows: S.rows, labels: true, skip: skip, pad: Math.min(2, S.h * 0.08),
+      box: function (i) { return { x: S.left + (i % S.cols) * S.hp, y: S.top + Math.floor(i / S.cols) * S.vp, w: S.w, h: S.h }; } };
+  }
+  function fitIn(c, w, h) { var r = Math.min(w / c.width, h / c.height); return { w: c.width * r, h: c.height * r }; }
+  function withCopies(items) { var n = Math.max(1, Math.min(100, Math.round(T.num($("#copies").value, 1)))), out = []; items.forEach(function (it) { for (var i = 0; i < n; i++) out.push(it); }); return out; }
+  /* Draws page 1 of the PDF as it will print, so a wrong label choice shows before printing. */
+  function drawSheet(items) {
+    var cv = $("#sheet-preview"); if (!cv) return;
+    var L = sheetLayout(), list = withCopies(items).slice(0, 200), sc = 340 / L.pw;
+    cv.width = 340; cv.height = Math.round(L.ph * sc);
+    var x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height);
+    var isLabel = !!L.labels;
+    $("#start-row").hidden = !isLabel; $("#columns-row").hidden = isLabel; $("#page-size-row").hidden = isLabel;
+    var pages = 1, info;
+    if (isLabel) {
+      var per = L.cols * L.rows;
+      for (var i = 0; i < per; i++) {
+        var b = L.box(i), j = i - L.skip;
+        x.strokeStyle = "#c0bfbc"; x.lineWidth = 1; x.beginPath(); if (x.roundRect) x.roundRect(b.x * sc, b.y * sc, b.w * sc, b.h * sc, 3); else x.rect(b.x * sc, b.y * sc, b.w * sc, b.h * sc); x.stroke();
+        if (i < L.skip) { x.fillStyle = "#deddda"; x.fill(); continue; }
+        if (j < list.length) { var c = pngCanvas(list[j].value, undefined, 1), f = fitIn(c, (b.w - 2 * L.pad) * sc, (b.h - 2 * L.pad) * sc); x.drawImage(c, (b.x + b.w / 2) * sc - f.w / 2, (b.y + b.h / 2) * sc - f.h / 2, f.w, f.h); }
+      }
+      var total = withCopies(items).length; pages = Math.ceil((total + L.skip) / per);
+      info = total + (total === 1 ? " label" : " labels") + " on " + pages + (pages === 1 ? " sheet" : " sheets") + ". Print at 100%, not “fit to page”.";
+    } else {
+      var m = 10, gap = 5, cw = (L.pw - 2 * m - (L.cols - 1) * gap) / L.cols, y = m, col = 0, rowH = 0;
+      for (var k = 0; k < list.length; k++) {
+        var c2 = pngCanvas(list[k].value, undefined, 1), hg = cw * c2.height / c2.width;
+        if (col === L.cols) { col = 0; y += rowH + gap; rowH = 0; }
+        if (y + hg > L.ph - m) break;
+        x.drawImage(c2, (m + col * (cw + gap)) * sc, y * sc, cw * sc, hg * sc); rowH = Math.max(rowH, hg); col++;
+      }
+      info = "Page 1 of the PDF.";
+    }
+    $("#sheet-info").textContent = info;
+  }
+  /* ----- CSV and sequence ----- */
+  var drop = T.dropzone($("#bulk-input"), { accept: ".csv,.txt,.tsv,text/csv,text/plain", onFiles: function (files) { openFile(files[0]); } });
+  $("#open-csv").addEventListener("click", function () { drop.open(); });
+  function openFile(file) {
+    T.readText(file).then(function (text) {
+      var rows = T.parseCSV(text);
+      var wide = rows.some(function (r) { return r.length > 1; });
+      if (!wide) { csv = null; $("#csv-options").hidden = true; $("#bulk-values").value = rows.map(function (r) { return r[0]; }).join("\n"); refresh(); return; }
+      csv = { rows: rows };
+      $("#csv-options").hidden = false;
+      fillColumnLists();
+      applyCsv();
+    });
+  }
+  function headerOn() { return $("#csv-header").checked; }
+  function fillColumnLists() {
+    var first = csv.rows[0], n = Math.max.apply(null, csv.rows.map(function (r) { return r.length; }));
+    var opts = "";
+    for (var i = 0; i < n; i++) opts += '<option value="' + i + '">' + T.esc(headerOn() && first[i] ? first[i] : "Column " + (i + 1)) + "</option>";
+    $("#csv-column").innerHTML = opts;
+    $("#csv-name-column").innerHTML = opts;
+    if (n > 1) $("#csv-name-column").value = "1";
+    $("#name-by").querySelector('[value="column"]').disabled = false;
+    $("#name-by").value = "column";
+  }
+  function dataRows() { return headerOn() ? csv.rows.slice(1) : csv.rows; }
+  function csvNames() { var k = +$("#csv-name-column").value; return dataRows().map(function (r) { return (r[k] || "").trim(); }); }
+  function applyCsv() {
+    var k = +$("#csv-column").value;
+    $("#bulk-values").value = dataRows().map(function (r) { return (r[k] || "").trim(); }).join("\n");
+    refresh();
+  }
+  $("#csv-header").addEventListener("change", function () { fillColumnLists(); applyCsv(); });
+  $("#csv-column").addEventListener("change", applyCsv);
+  $("#csv-name-column").addEventListener("change", refresh);
+  $("#bulk-values").addEventListener("input", function (e) {
+    if (csv && e.isTrusted) { csv = null; $("#csv-options").hidden = true; $("#name-by").value = "value"; $("#name-by").querySelector('[value="column"]').disabled = true; }
+  });
+  $("#clear-bulk").addEventListener("click", function () {
+    $("#bulk-values").value = ""; csv = null; $("#csv-options").hidden = true;
+    $("#name-by").querySelector('[value="column"]').disabled = true; $("#name-by").value = "value";
+    refresh();
+  });
+  $("#fill-sequence").addEventListener("click", function () {
+    var d = T.dialog("Make a Sequence",
+      '<p>Fill the list with numbers that count up, such as 1001 to 1100.</p>' +
+      '<div class="boxed-list">' +
+      '<label class="row"><span class="row-text">Prefix</span><input type="text" id="seq-prefix" placeholder="Optional" style="max-width:150px"></label>' +
+      '<label class="row"><span class="row-text">Start</span><input type="number" id="seq-start" value="1001" style="max-width:150px"></label>' +
+      '<label class="row"><span class="row-text">How many</span><input type="number" id="seq-count" value="100" min="1" max="10000" style="max-width:150px"></label>' +
+      '<label class="row"><span class="row-text">Step</span><input type="number" id="seq-step" value="1" style="max-width:150px"></label>' +
+      '<label class="row"><span class="row-text">Digits (pad with zeros)</span><input type="number" id="seq-pad" value="0" min="0" max="20" style="max-width:150px"></label>' +
+      '<label class="row"><span class="row-text">Suffix</span><input type="text" id="seq-suffix" placeholder="Optional" style="max-width:150px"></label>' +
+      "</div>",
+      [{ label: "Cancel" }, { label: "Add", suggested: true, onClick: function () {
+        var p = $("#seq-prefix").value, s = $("#seq-suffix").value;
+        var start = T.num($("#seq-start").value, 1), n = Math.min(10000, Math.max(1, T.num($("#seq-count").value, 1)));
+        var step = T.num($("#seq-step").value, 1), pad = T.num($("#seq-pad").value, 0);
+        var out = [];
+        for (var i = 0; i < n; i++) { var v = String(start + i * step); while (v.length < pad) v = "0" + v; out.push(p + v + s); }
+        csv = null; $("#csv-options").hidden = true;
+        $("#bulk-values").value = out.join("\n");
+        refresh();
+      } }]);
+    // read values before the dialog closes
+  });
+
+  /* ----- Wiring ----- */
+  function refresh() {
+    $("#format-hint").textContent = HINTS[$("#format").value] || "";
+    $("#text-row").hidden = !$("#display").checked || mode === "bulk";
+    if (mode === "single") updateSingle(); else updateBulk();
+    saveSettings();
+  }
+  T.toggleGroup($("#mode"), function (v) {
+    mode = v;
+    $("#single-input").hidden = $("#single-output").hidden = v !== "single";
+    $("#bulk-input").hidden = $("#bulk-output").hidden = v !== "bulk";
+    refresh();
+  });
+  T.onInput(document.querySelector("main"), function (e) {
+    if (e && e.target && /^(page-size|columns|sheet|start-at|copies)$/.test(e.target.id)) { if (mode === "bulk") drawSheet(bulkItems().filter(function (it) { return validFor(it.value); })); return; }
+    if (e && e.target && /^(seq-|zip-type|name-by|csv-)/.test(e.target.id)) return;
+    refresh();
+  }, 120);
+  if (T.params().get("mode") === "bulk") T.$('#mode [data-value="bulk"]').click();
+  refresh();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Mic Test · Peti</title>
+<meta name="description" content="Check that your microphone works, see the sound level and play back a short clip.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="mic-test">
+<style>
+.mt-meter { position: relative; height: 22px; border-radius: 11px; background: var(--entry-bg); overflow: hidden; }
+.mt-meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: #2ec27e; border-radius: 11px; transition: width .06s linear, background .2s; }
+.mt-meter b { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--label); left: 0; transition: left .3s; }
+.mt-wave { width: 100%; height: 140px; display: block; border-radius: 12px; background: #241f31; }
+.mt-state { font-size: 20px; font-weight: 700; text-align: center; padding: 6px; }
+</style>
+<main class="page"><div class="clamp">
+<section class="group"><div class="view-box">
+  <div class="mt-state" id="state" aria-live="polite">Press Start to test your microphone</div>
+  <canvas class="mt-wave" id="wave" width="800" height="200" aria-hidden="true"></canvas>
+  <div style="margin-top:12px"><div class="mt-meter" aria-hidden="true"><i id="lvl"></i><b id="peak"></b></div></div>
+  <div class="button-row center" style="margin-top:14px">
+    <button class="btn pill suggested" id="go">Start</button>
+    <button class="btn pill" id="rec" disabled>Record 5 Seconds</button>
+    <audio id="play" controls hidden></audio>
+  </div>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Microphone</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Device</span></span><span class="row-suffix"><select id="dev" aria-label="Microphone"><option value="">Default microphone</option></select></span></label>
+  <div class="row"><span class="row-text"><span class="row-title">Level now</span></span><span class="value" id="now">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Loudest so far</span></span><span class="value" id="max">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Sample rate</span></span><span class="value" id="rate">–</span></div>
+</div></section>
+<p class="caption dim-label">Your browser asks before this page can use the microphone. The sound stays on your device and is never uploaded. If nothing moves, check that the right device is picked and that it is not muted in your system settings.</p>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, stream, ctx, an, raf, maxDb = -Infinity, cvs = $("#wave"), g = cvs.getContext("2d");
+  async function devices() {
+    try { var l = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === "audioinput"; }), cur = $("#dev").value;
+      $("#dev").innerHTML = '<option value="">Default microphone</option>' + l.map(function (d, i) { return '<option value="' + T.esc(d.deviceId) + '">' + T.esc(d.label || "Microphone " + (i + 1)) + "</option>"; }).join(""); $("#dev").value = cur; } catch (e) {}
+  }
+  function stop() { cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; if (ctx) ctx.close(); ctx = null; $("#go").textContent = "Start"; $("#rec").disabled = true; }
+  async function start() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $("#state").textContent = "This browser cannot use a microphone here."; return; }
+    try {
+      var id = $("#dev").value;
+      stream = await navigator.mediaDevices.getUserMedia({ audio: id ? { deviceId: { exact: id } } : true });
+    } catch (e) { $("#state").textContent = e && e.name === "NotAllowedError" ? "The microphone is blocked. Allow it in the address bar, then press Start again." : "No microphone was found."; return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)(); an = ctx.createAnalyser(); an.fftSize = 2048;
+    ctx.createMediaStreamSource(stream).connect(an);
+    $("#rate").textContent = (ctx.sampleRate / 1000).toFixed(1) + " kHz";
+    $("#go").textContent = "Stop"; $("#rec").disabled = !window.MediaRecorder; maxDb = -Infinity; devices(); loop();
+  }
+  function loop() {
+    var buf = new Float32Array(an.fftSize); an.getFloatTimeDomainData(buf);
+    var sum = 0, pk = 0; for (var i = 0; i < buf.length; i++) { sum += buf[i] * buf[i]; pk = Math.max(pk, Math.abs(buf[i])); }
+    var rms = Math.sqrt(sum / buf.length), db = rms > 0 ? 20 * Math.log10(rms) : -100, pct = Math.max(0, Math.min(100, (db + 60) / 60 * 100));
+    maxDb = Math.max(maxDb, db);
+    $("#lvl").style.width = pct + "%"; $("#lvl").style.background = pk > 0.98 ? "#e01b24" : pct > 75 ? "#f6d32d" : "#2ec27e";
+    $("#peak").style.left = Math.max(0, Math.min(100, (maxDb + 60) / 60 * 100)) + "%";
+    $("#now").textContent = db > -99 ? db.toFixed(0) + " dB" : "Silent";
+    $("#max").textContent = isFinite(maxDb) ? maxDb.toFixed(0) + " dB" : "–";
+    $("#state").textContent = pk > 0.98 ? "Too loud: the sound is clipping" : db > -45 ? "Your microphone is working" : db > -70 ? "Very quiet. Try speaking closer." : "Listening… say something";
+    var W = cvs.width, H = cvs.height; g.clearRect(0, 0, W, H); g.strokeStyle = "#f6d32d"; g.lineWidth = 3; g.beginPath();
+    for (var x = 0; x < W; x++) { var v = buf[Math.floor(x / W * buf.length)]; var y = H / 2 + v * H * 0.9; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    raf = requestAnimationFrame(loop);
+  }
+  $("#go").addEventListener("click", function () { stream ? stop() : start(); });
+  $("#dev").addEventListener("change", function () { if (stream) { stop(); start(); } });
+  $("#rec").addEventListener("click", function () {
+    var chunks = [], mr = new MediaRecorder(stream); mr.ondataavailable = function (e) { chunks.push(e.data); };
+    mr.onstop = function () { var a = $("#play"); a.src = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType })); a.hidden = false; a.play().catch(function () {}); $("#rec").disabled = false; $("#rec").textContent = "Record 5 Seconds"; };
+    mr.start(); $("#rec").disabled = true; var n = 5; $("#rec").textContent = "Recording " + n;
+    var iv = setInterval(function () { n--; $("#rec").textContent = "Recording " + n; if (n <= 0) { clearInterval(iv); mr.stop(); } }, 1000);
+  });
+  if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) devices();
+})();
+</script>
+</body>
+</html>

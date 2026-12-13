@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>World Clock · Peti</title>
+<meta name="description" content="See the time in cities around the world.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="world-clock">
+<main class="page"><div class="clamp">
+<section class="group embed-hide">
+  <div class="boxed-list"><label class="row"><span class="row-text"><span class="row-title">Add a place</span></span>
+    <span class="row-suffix grow"><input type="text" id="add" list="zones" placeholder="Type a city or time zone, like Tokyo" autocomplete="off"></span>
+    <button class="btn" id="add-btn">Add</button></label></div>
+  <datalist id="zones"></datalist>
+</section>
+<div class="boxed-list" id="list"></div>
+<p class="caption dim-label" style="margin-top:12px">Times come from your device's clock and its time zone list.</p>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  var zones = [];
+  try { zones = Intl.supportedValuesOf("timeZone"); } catch (e) { zones = ["UTC", "America/Toronto", "America/Vancouver", "America/New_York", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney"]; }
+  if (zones.indexOf("UTC") < 0) zones.unshift("UTC");
+  function city(z) { return z.split("/").pop().replace(/_/g, " "); }
+  /* Some browsers list old names, such as Asia/Calcutta for Kolkata, so both spellings match. */
+  function norm(s) { s = String(s).toLowerCase().replace(/_/g, " "); [["kolkata", "calcutta"], ["kyiv", "kiev"], ["ho chi minh", "saigon"], ["yangon", "rangoon"], ["kathmandu", "katmandu"], ["nuuk", "godthab"], ["chuuk", "truk"], ["pohnpei", "ponape"], ["asmara", "asmera"], ["atikokan", "coral harbour"]].forEach(function (p) { s = s.split(p[0]).join(p[1]); }); return s; }
+  $("#zones").innerHTML = zones.map(function (z) { return '<option value="' + z + '">' + city(z) + "</option>"; }).join("");
+  var here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  var list = T.store("zones") || [here, "UTC", "Europe/London", "Europe/Paris", "Asia/Tokyo"].filter(function (z, i, a) { return a.indexOf(z) === i; });
+  var q = T.params().get("zones"); if (q) list = q.split(",").map(function (z) { return zones.filter(function (x) { return norm(x) === norm(z); })[0]; }).filter(Boolean);
+  function offset(z, d) {
+    var p = new Intl.DateTimeFormat("en-US", { timeZone: z, timeZoneName: "shortOffset" }).formatToParts(d).filter(function (x) { return x.type === "timeZoneName"; })[0];
+    return p ? p.value.replace("GMT", "UTC") : "";
+  }
+  function draw() {
+    var now = new Date(), hereDay = now.toLocaleDateString("en-CA", { timeZone: here });
+    $("#list").innerHTML = list.map(function (z, i) {
+      var t = now.toLocaleTimeString(undefined, { timeZone: z, hour: "numeric", minute: "2-digit" });
+      var day = now.toLocaleDateString("en-CA", { timeZone: z }), rel = day > hereDay ? "Tomorrow" : day < hereDay ? "Yesterday" : "Today";
+      return '<div class="row"><span class="row-text"><span class="row-title">' + T.esc(city(z)) + (z === here ? " (here)" : "") + '</span><span class="row-subtitle">' + rel + " · " + offset(z, now) + '</span></span><span class="value" style="font-size:22px">' + t + '</span>' +
+        '<span class="embed-hide"><button class="btn flat icon-only small" data-up="' + i + '" title="Move Up" aria-label="Move Up">' + T.icon("up") + '</button><button class="btn flat icon-only small" data-del="' + i + '" title="Remove" aria-label="Remove">' + T.icon("close") + "</button></span></div>";
+    }).join("") || '<div class="row"><span class="row-text dim-label">Add a place above.</span></div>';
+  }
+  function add() {
+    var v = $("#add").value.trim(), lower = norm(v);
+    var z = zones.filter(function (x) { return norm(x) === lower; })[0] || zones.filter(function (x) { return norm(city(x)) === lower; })[0] || zones.filter(function (x) { return norm(x).indexOf(lower) >= 0; })[0];
+    if (!v || !z) { T.toast("No time zone matches that name. Try a big city near you."); return; }
+    if (list.indexOf(z) < 0) list.push(z);
+    $("#add").value = ""; T.store("zones", list); draw();
+  }
+  $("#add-btn").addEventListener("click", function (e) { e.preventDefault(); add(); });
+  $("#add").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); add(); } });
+  $("#list").addEventListener("click", function (e) {
+    var d = e.target.closest("[data-del]"), u = e.target.closest("[data-up]");
+    if (d) list.splice(+d.getAttribute("data-del"), 1);
+    if (u) { var i = +u.getAttribute("data-up"); if (i > 0) list.splice(i - 1, 0, list.splice(i, 1)[0]); }
+    if (d || u) { T.store("zones", list); draw(); }
+  });
+  draw(); setInterval(draw, 1000);
+})();
+</script>
+</body>
+</html>

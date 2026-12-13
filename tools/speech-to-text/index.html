@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Speech to Text · Peti</title>
+<meta name="description" content="Speak and see your words typed out, with spoken punctuation and a live sound meter.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="speech-to-text">
+<style>
+.stt-bar { display: flex; align-items: center; gap: 14px; justify-content: center; margin: 18px 0; flex-wrap: wrap; }
+.stt-meter { width: 140px; height: 8px; border-radius: 4px; background: var(--progress-track); overflow: hidden; }
+.stt-meter span { display: block; height: 100%; width: 0; background: var(--success); transition: width .08s linear; }
+</style>
+<main class="page"><div class="clamp">
+<div class="status-page" id="unsupported" hidden>
+  <div class="status-icon" id="unsup-icon"></div>
+  <h2 class="title-1">Not Available in This Browser</h2>
+  <p>Speech typing needs Chrome, Edge or Safari. Firefox does not offer it yet.</p>
+</div>
+<div id="ui">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Language</span></span><span class="row-suffix"><select id="lang">
+    <option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-CA">English (Canada)</option><option value="en-AU">English (Australia)</option><option value="es-ES">Español (España)</option><option value="es-MX">Español (México)</option><option value="fr-FR">Français (France)</option><option value="fr-CA">Français (Canada)</option><option value="de-DE">Deutsch</option><option value="it-IT">Italiano</option><option value="pt-BR">Português (Brasil)</option><option value="pt-PT">Português (Portugal)</option><option value="nl-NL">Nederlands</option><option value="sv-SE">Svenska</option><option value="da-DK">Dansk</option><option value="nb-NO">Norsk</option><option value="fi-FI">Suomi</option><option value="pl-PL">Polski</option><option value="cs-CZ">Čeština</option><option value="ro-RO">Română</option><option value="hu-HU">Magyar</option><option value="el-GR">Ελληνικά</option><option value="tr-TR">Türkçe</option><option value="uk-UA">Українська</option><option value="ru-RU">Русский</option><option value="ar-SA">العربية</option><option value="he-IL">עברית</option><option value="fa-IR">فارسی</option><option value="sw-KE">Kiswahili</option><option value="zh-CN">中文 (普通话)</option><option value="zh-TW">中文 (台灣)</option><option value="yue-Hant-HK">粵語</option><option value="ja-JP">日本語</option><option value="ko-KR">한국어</option><option value="id-ID">Bahasa Indonesia</option><option value="ms-MY">Bahasa Melayu</option><option value="th-TH">ไทย</option><option value="vi-VN">Tiếng Việt</option><option value="fil-PH">Filipino</option><option value="hi-IN">हिन्दी</option><option value="bn-BD">বাংলা</option><option value="ur-PK">اردو</option><option value="af-ZA">Afrikaans</option><option value="zu-ZA">isiZulu</option><option value="ca-ES">Català</option>
+  </select></span></label>
+</div></section>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Spoken punctuation</span><span class="row-subtitle">Say “comma”, “period”, “question mark”, “new line” or “new paragraph”. English only.</span></span><span class="switch"><input type="checkbox" id="cmd" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Start sentences with a capital</span></span><span class="switch"><input type="checkbox" id="capz" checked><span></span></span></label>
+</div></section>
+<div class="stt-bar">
+  <button class="btn pill suggested" id="go">Start Listening</button>
+  <div class="stt-meter" aria-hidden="true"><span id="lvl"></span></div>
+  <span class="mono dim-label" id="clock">0:00</span>
+</div>
+<textarea class="view" id="text" aria-label="Your words" rows="12" placeholder="Your words appear here. You can edit them too."></textarea>
+<p class="caption dim-label" id="interim" style="min-height:20px" aria-live="polite"></p>
+<p class="caption dim-label" id="count">0 words</p>
+<div class="button-row"><button class="btn" data-copy="text">Copy Text</button><button class="btn" id="save">Download as Text</button><button class="btn flat" id="clear">Clear</button></div>
+<p class="caption dim-label">Your browser does the speech recognition. Chrome and Edge send the sound to their maker's speech service to turn it into text; this site never receives it.</p>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $("#unsupported").hidden = false; $("#ui").hidden = true; $("#unsup-icon").innerHTML = T.icon("mic", "status-icon"); return; }
+  var rec = null, on = false, t0 = 0, tick = null, stream = null, actx = null;
+  var saved = T.store("text"); if (saved) $("#text").value = saved;
+  /* Spoken punctuation, for English. */
+  var CMD = [[/\s*\b(new paragraph)\b\s*/gi, "\n\n"], [/\s*\b(new line|next line)\b\s*/gi, "\n"], [/\s*\b(full stop|period)\b/gi, "."], [/\s*\bcomma\b/gi, ","], [/\s*\bquestion mark\b/gi, "?"], [/\s*\bexclamation (mark|point)\b/gi, "!"], [/\s*\bcolon\b/gi, ":"], [/\s*\bsemicolon\b/gi, ";"]];
+  function tidy(chunk, before) {
+    if ($("#cmd").checked && /^en/.test($("#lang").value)) CMD.forEach(function (c) { chunk = chunk.replace(c[0], c[1]); });
+    chunk = chunk.replace(/([.,?!:;])(?=[^\s\n])/g, "$1 ").replace(/ +\n/g, "\n").replace(/\n +/g, "\n");
+    if ($("#capz").checked) {
+      var text = before + chunk, start = before.length;
+      text = text.replace(/(^|[.?!]\s+|\n\s*)(\p{Ll})/gu, function (m, a, b, off) { return off + a.length >= start ? a + b.toUpperCase() : m; });
+      chunk = text.slice(start);
+    }
+    return chunk;
+  }
+  /* Put new words where the cursor is, not always at the end. */
+  function insert(words) {
+    var el = $("#text"), v = el.value, at = document.activeElement === el ? el.selectionStart : v.length;
+    var before = v.slice(0, at), after = v.slice(at);
+    var sep = before && !/\s$/.test(before) ? " " : "";
+    var add = tidy(words.trim(), before + sep);
+    add = /^[.,?!:;\n]/.test(add) ? add : sep + add;
+    el.value = before + add + (after && !/^\s/.test(after) ? " " : "") + after;
+    if (document.activeElement === el) el.selectionStart = el.selectionEnd = (before + add).length;
+    changed();
+  }
+  function changed() { var n = ($("#text").value.match(/[\p{L}\p{N}]+/gu) || []).length; $("#count").textContent = T.fmt(n, 0) + " word" + (n === 1 ? "" : "s"); T.store("text", $("#text").value.length < 50000 ? $("#text").value : ""); }
+  window.__stt = { insert: insert };
+  function meter() {
+    if (!navigator.mediaDevices || !window.AudioContext) return;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+      if (!on) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+      stream = st; actx = new AudioContext(); var an = actx.createAnalyser(); an.fftSize = 512; actx.createMediaStreamSource(st).connect(an);
+      var buf = new Uint8Array(an.fftSize);
+      (function loop() { if (!on) return; an.getByteTimeDomainData(buf); var m = 0; for (var i = 0; i < buf.length; i++) m = Math.max(m, Math.abs(buf[i] - 128)); $("#lvl").style.width = Math.min(100, m / 64 * 100) + "%"; requestAnimationFrame(loop); })();
+    }).catch(function () {});
+  }
+  function stopMeter() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; if (actx) actx.close(); actx = null; $("#lvl").style.width = "0"; }
+  var l = T.store("lang"); if (l) $("#lang").value = l; else { var nav = navigator.language || "en-US", opts = T.$$("#lang option"), hit = opts.filter(function (o) { return o.value === nav; })[0] || opts.filter(function (o) { return o.value.split("-")[0] === nav.split("-")[0]; })[0]; if (hit) $("#lang").value = hit.value; }
+  function start() {
+    rec = new SR(); rec.lang = $("#lang").value; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = function (e) {
+      var fin = "", inter = "";
+      for (var i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript; else inter += e.results[i][0].transcript; }
+      if (fin) insert(fin);
+      $("#interim").textContent = inter;
+    };
+    rec.onerror = function (e) { if (e.error === "not-allowed") T.toast("The microphone is blocked. Allow it in your browser's site settings."); else if (e.error !== "no-speech" && e.error !== "aborted") T.toast("Speech typing stopped: " + e.error); };
+    rec.onend = function () { if (on) { try { rec.start(); } catch (x) { stop(); } } };
+    rec.start(); on = true; t0 = Date.now(); tick = setInterval(function () { var sec = Math.floor((Date.now() - t0) / 1000); $("#clock").textContent = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }, 500); meter(); $("#go").textContent = "Stop Listening"; $("#go").classList.remove("suggested"); $("#go").classList.add("destructive");
+  }
+  function stop() { on = false; clearInterval(tick); stopMeter(); if (rec) rec.stop(); $("#interim").textContent = ""; $("#go").textContent = "Start Listening"; $("#go").classList.add("suggested"); $("#go").classList.remove("destructive"); }
+  $("#go").addEventListener("click", function () { on ? stop() : start(); });
+  $("#lang").addEventListener("change", function () { T.store("lang", $("#lang").value); if (on) { stop(); start(); } });
+  $("#save").addEventListener("click", function () { T.download(T.textBlob($("#text").value), "speech.txt"); });
+  $("#clear").addEventListener("click", function () { $("#text").value = ""; changed(); });
+  T.onInput($("#text"), changed, 200); changed();
+})();
+</script>
+</body>
+</html>

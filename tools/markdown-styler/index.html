@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Markdown Styler · Peti</title>
+<meta name="description" content="Write Markdown with a formatting bar, pick a style and paper size, and save it as a PDF or web page.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="markdown-styler">
+<style>
+.md-frame { width: 100%; height: 640px; border: 1px solid var(--card-border); border-radius: var(--radius-card); background: #fff; display: block; }
+.md-tools { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.md-tools .btn { min-width: 36px; font-weight: 600; }
+#md { min-height: 520px; }
+</style>
+<main class="page"><div class="clamp xl">
+<div class="toggle-wrap"><div class="toggle-group" id="style" aria-label="Style">
+  <button data-value="plain" aria-pressed="true">Plain</button>
+  <button data-value="book">Book</button>
+  <button data-value="report">Report</button>
+  <button data-value="academic">Academic</button>
+  <button data-value="notes">Notes</button>
+</div></div>
+<div class="split">
+  <div class="pane-in">
+    <div class="md-tools" role="toolbar" aria-label="Formatting">
+      <button class="btn small" data-fmt="bold" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button>
+      <button class="btn small" data-fmt="italic" title="Italic (Ctrl+I)" aria-label="Italic"><i>I</i></button>
+      <button class="btn small" data-fmt="h2" title="Heading" aria-label="Heading">H</button>
+      <button class="btn small" data-fmt="ul" title="Bullet list" aria-label="Bullet list">•</button>
+      <button class="btn small" data-fmt="ol" title="Numbered list" aria-label="Numbered list">1.</button>
+      <button class="btn small" data-fmt="quote" title="Quote" aria-label="Quote">“</button>
+      <button class="btn small" data-fmt="link" title="Link (Ctrl+K)" aria-label="Link">Link</button>
+      <button class="btn small" data-fmt="code" title="Code" aria-label="Code">&lt;/&gt;</button>
+      <button class="btn small" data-fmt="table" title="Table" aria-label="Table">Table</button>
+      <button class="btn small" data-fmt="break" title="Start a new page when printed" aria-label="Page break">Page Break</button>
+    </div>
+    <textarea class="view mono" id="md" aria-label="Markdown" rows="24" spellcheck="false"># Project update
+
+Here is a **short** update on the *garden shed* project.
+
+## Done
+- Poured the base
+- Bought the timber
+
+## Next
+1. Build the frame
+2. Fit the roof
+
+> Remember to check the weather first.
+
+| Item | Cost |
+|------|-----:|
+| Timber | $420 |
+| Screws | $35 |
+
+`Measure twice, cut once.`
+</textarea>
+    <p class="caption dim-label" id="stats"></p>
+    <section class="group"><div class="group-header"><h2 class="heading">Page</h2></div><div class="boxed-list">
+      <label class="row"><span class="row-text"><span class="row-title">Paper size</span></span><span class="row-suffix grow"><select id="paper" aria-label="Paper size"><option value="a4">A4</option><option value="letter">US Letter</option><option value="legal">US Legal</option><option value="a5">A5</option></select></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Margins</span></span><span class="row-suffix grow"><select id="margin" aria-label="Margins"><option value="12">Narrow</option><option value="20" selected>Normal</option><option value="28">Wide</option></select></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Text size</span></span><span class="row-suffix grow"><select id="size" aria-label="Text size"><option value="0.9">Small</option><option value="1" selected>Medium</option><option value="1.12">Large</option></select></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Table of contents</span><span class="row-subtitle">A list of the headings at the top.</span></span><span class="switch"><input type="checkbox" id="toc"><span></span></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Number the headings</span><span class="row-subtitle">1, 1.1, 1.2 and so on.</span></span><span class="switch"><input type="checkbox" id="num"><span></span></span></label>
+    </div></section>
+    <div class="button-row" style="margin-top:8px"><button class="btn" id="open">Open File…</button><button class="btn flat" id="savemd">Download .md</button></div>
+  </div>
+  <div class="pane-out">
+    <iframe class="md-frame" id="preview" sandbox="allow-modals allow-same-origin" title="Preview"></iframe>
+    <div class="button-row center" style="margin-top:14px"><button class="btn pill suggested" id="print">Print or Save as PDF</button><button class="btn pill" id="html">Download HTML</button></div>
+    <p class="caption dim-label" style="text-align:center">To get a PDF, pick "Save as PDF" in the print window. A line with only \pagebreak starts a new page.</p>
+  </div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  var BASE = "body{margin:0;padding:40px 48px;color:#222;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}img{max-width:100%}table{border-collapse:collapse;margin:1em 0}th,td{border:1px solid #ccc;padding:6px 10px}pre{padding:12px;overflow:auto;border-radius:6px;white-space:pre-wrap}code{font-family:'JetBrains Mono',Menlo,Consolas,monospace;font-size:.9em}blockquote{margin:1em 0;padding:.2em 1em}h1,h2,h3,h4{break-after:avoid}tr,img,pre,blockquote{break-inside:avoid}.pb{break-after:page;height:0;border-top:1px dashed #bbb;margin:2em 0}.toc{border:1px solid #ddd;border-radius:6px;padding:.6em 1.2em;margin:1em 0 2em}.toc p{margin:.2em 0;font-weight:bold}.toc ol{margin:.2em 0;padding-left:1.2em}.toc a{color:inherit;text-decoration:none}.toc ol ol{padding-left:1.2em}@media print{body{padding:0!important;max-width:none!important;background-image:none!important}.pb{border:0;margin:0}}";
+  var NUM = "body{counter-reset:n2}h2{counter-reset:n3}h2::before{counter-increment:n2;content:counter(n2) '. '}h3::before{counter-increment:n3;content:counter(n2) '.' counter(n3) ' '}";
+  var STYLES = {
+
+    plain: "body{font:16px/1.6 Inter,system-ui,sans-serif;max-width:760px;margin:auto}h1,h2,h3{line-height:1.25}code{background:#f3f3f5;padding:.1em .3em;border-radius:4px}pre{background:#f3f3f5}blockquote{border-left:4px solid #ccc;color:#555}th{background:#f3f3f5}",
+    book: "body{font:18px/1.7 Georgia,'Times New Roman',serif;max-width:680px;margin:auto;color:#2b2b2b}h1{font-size:2.2em;text-align:center;font-weight:normal;margin-bottom:1em}h2{font-weight:normal;font-style:italic;border-bottom:1px solid #ddd}p{text-align:justify;hyphens:auto}blockquote{font-style:italic;color:#555;border-left:3px solid #b5835a}code{background:#f6f1ea}pre{background:#f6f1ea}th{background:#f6f1ea}",
+    report: "body{font:15px/1.55 Inter,system-ui,sans-serif;max-width:800px;margin:auto}h1{color:#1a5fb4;border-bottom:3px solid #1a5fb4;padding-bottom:.2em}h2{color:#1a5fb4}h3{color:#333}th{background:#1a5fb4;color:#fff;border-color:#1a5fb4}tr:nth-child(even) td{background:#f2f6fc}blockquote{background:#f2f6fc;border-left:4px solid #1a5fb4}code{background:#eef2f8;padding:.1em .3em;border-radius:4px}pre{background:#eef2f8}",
+    notes: "body{font:15px/1.6 Inter,system-ui,sans-serif;max-width:760px;margin:auto;background:#fffbea!important;background-image:repeating-linear-gradient(#fffbea 0 23px,#e8e2c8 23px 24px)!important}h1,h2{color:#9c6b00}blockquote{border-left:4px solid #e5a50a;background:#fff3c4}code{background:#f5edcc;padding:.1em .3em;border-radius:4px}pre{background:#f5edcc}th{background:#f5edcc}",
+    academic: "body{font:16px/1.65 'Times New Roman',Georgia,serif;max-width:700px;margin:auto;color:#111;counter-reset:h2}h1{text-align:center;font-size:1.9em;font-weight:bold;margin-bottom:.2em}h1+p{text-align:center;color:#444}h2{font-size:1.25em;counter-reset:h3;margin-top:1.6em}h3{font-size:1.05em}p{text-align:justify;hyphens:auto}blockquote{border-left:2px solid #999;color:#333;font-size:.95em}table{margin:1em auto}th,td{border:0;border-bottom:1px solid #999}th{border-bottom:2px solid #111}code{background:#f2f2f2;padding:.1em .3em}pre{background:#f2f2f2}"
+  };
+  var PAGES = { a4: "A4", letter: "letter", legal: "legal", a5: "A5" };
+  var opts = T.store("opts") || {}, style = T.store("style") || "plain";
+  if (!STYLES[style]) style = "plain";
+  $("#paper").value = opts.paper || T.PAPER; $("#margin").value = opts.margin || "20"; $("#size").value = opts.size || "1";
+  $("#toc").checked = !!opts.toc; $("#num").checked = !!opts.num;
+  var saved = T.store("md"); if (saved) $("#md").value = saved;
+  function slug(t, used) { var s = t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "section", k = s, n = 2; while (used[k]) k = s + "-" + n++; used[k] = 1; return k; }
+  function bodyHTML() {
+    var src = $("#md").value.replace(/^[ \t]*\\pagebreak[ \t]*$/gm, '\n<div class="pb"></div>\n');
+    var doc = new DOMParser().parseFromString("<div>" + window.marked.parse(src) + "</div>", "text/html"), root = doc.body.firstChild, used = {};
+    var heads = root.querySelectorAll("h1,h2,h3");
+    heads.forEach(function (h) { h.id = slug(h.textContent, used); });
+    if ($("#toc").checked) {
+      var list = [].filter.call(heads, function (h) { return h.tagName !== "H1"; });
+      if (list.length) {
+        var toc = doc.createElement("nav"), html = "<p>Contents</p><ol>", inSub = false;
+        toc.className = "toc";
+        list.forEach(function (h, i) {
+          var a = '<a href="#' + h.id + '">' + T.esc(h.textContent) + "</a>";
+          if (h.tagName === "H3" && i > 0) { html += (inSub ? "</li>" : "<ol>") + "<li>" + a; inSub = true; }
+          else { html += (inSub ? "</li></ol>" : "") + (i ? "</li>" : "") + "<li>" + a; inSub = false; }
+        });
+        toc.innerHTML = html + (inSub ? "</li></ol>" : "") + "</li></ol>";
+        var h1 = root.querySelector("h1"), after = h1 && h1.nextElementSibling && h1.nextElementSibling.tagName === "P" ? h1.nextElementSibling : h1;
+        if (after) after.after(toc); else root.prepend(toc);
+      }
+    }
+    return root.innerHTML;
+  }
+  function css() {
+    var m = $("#margin").value, size = PAGES[$("#paper").value] || "A4";
+    return BASE + STYLES[style] + ($("#num").checked ? NUM : "") + "html{font-size:" + (+$("#size").value * 100) + "%}body{font-size:" + $("#size").value + "em}@page{size:" + size + ";margin:" + m + "mm}";
+  }
+  function html() {
+    var title = ($("#md").value.match(/^#\s+(.+)$/m) || [0, "Document"])[1];
+    return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>" + T.esc(title) + "</title><style>" + css() + "</style></head><body>" + bodyHTML() + "</body></html>";
+  }
+  function stats() {
+    var t = $("#md").value.replace(/[#*_`>|\-\[\]()!]/g, " "), n = (t.match(/[\p{L}\p{N}]+/gu) || []).length;
+    $("#stats").textContent = T.fmt(n, 0) + (n === 1 ? " word" : " words") + ", about " + Math.max(1, Math.round(n / 230)) + " min to read";
+  }
+  var scrollY = 0;
+  function render() {
+    if (!window.marked) return;
+    var f = $("#preview"); try { scrollY = f.contentWindow.scrollY || 0; } catch (e) {}
+    f.onload = function () { try { f.contentWindow.scrollTo(0, scrollY); } catch (e) {} };
+    f.srcdoc = html(); stats();
+    T.store("md", $("#md").value); T.store("style", style);
+    T.store("opts", { paper: $("#paper").value, margin: $("#margin").value, size: $("#size").value, toc: $("#toc").checked, num: $("#num").checked });
+  }
+  window.__mds = { html: html };
+  /* Formatting buttons. */
+  function wrap(a, b, ph) {
+    var el = $("#md"), s = el.selectionStart, e = el.selectionEnd, v = el.value, sel = v.slice(s, e) || ph;
+    el.setRangeText(a + sel + b, s, e, "end"); el.focus(); el.setSelectionRange(s + a.length, s + a.length + sel.length); render();
+  }
+  function lines(fn) {
+    var el = $("#md"), v = el.value, s = v.lastIndexOf("\n", el.selectionStart - 1) + 1, e = v.indexOf("\n", el.selectionEnd); if (e < 0) e = v.length;
+    var out = v.slice(s, e).split("\n").map(fn).join("\n"); el.setRangeText(out, s, e, "select"); el.focus(); render();
+  }
+  function block(text) { var el = $("#md"), s = el.selectionStart, v = el.value, pre = s && v[s - 1] !== "\n" ? "\n\n" : ""; el.setRangeText(pre + text + "\n", s, el.selectionEnd, "end"); el.focus(); render(); }
+  var FMT = {
+    bold: function () { wrap("**", "**", "bold text"); }, italic: function () { wrap("*", "*", "italic text"); },
+    h2: function () { lines(function (l) { var m = l.match(/^(#{1,5})\s/); return m ? (m[1].length >= 3 ? l.replace(/^#+\s/, "") : "#" + l) : "## " + l; }); },
+    ul: function () { lines(function (l) { return /^- /.test(l) ? l.slice(2) : "- " + l; }); },
+    ol: function () { var i = 0; lines(function (l) { return /^\d+\. /.test(l) ? l.replace(/^\d+\. /, "") : ++i + ". " + l; }); },
+    quote: function () { lines(function (l) { return /^> /.test(l) ? l.slice(2) : "> " + l; }); },
+    link: function () { wrap("[", "](https://)", "link text"); },
+    code: function () { var el = $("#md"); if (el.value.slice(el.selectionStart, el.selectionEnd).indexOf("\n") >= 0) wrap("```\n", "\n```", ""); else wrap("`", "`", "code"); },
+    table: function () { block("| Column 1 | Column 2 | Column 3 |\n|---|---|---|\n| | | |\n| | | |"); },
+    "break": function () { block("\\pagebreak\n"); }
+  };
+  document.querySelector(".md-tools").addEventListener("click", function (e) { var b = e.target.closest("[data-fmt]"); if (b) FMT[b.getAttribute("data-fmt")](); });
+  $("#md").addEventListener("keydown", function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    var k = e.key.toLowerCase(), f = k === "b" ? "bold" : k === "i" ? "italic" : k === "k" ? "link" : null;
+    if (f) { e.preventDefault(); FMT[f](); }
+  });
+  T.toggleGroup($("#style"), function (v) { style = v; render(); }, style);
+  T.loadScript("vendor/marked.umd.js").then(render, function () { T.toast("The Markdown reader could not load"); });
+  T.onInput($("#md"), render, 250);
+  T.onInput(document.querySelector(".pane-in .group"), render, 50);
+  var dz = T.dropzone($("#md"), { accept: ".md,.markdown,.txt", onFiles: function (f) { T.readText(f[0]).then(function (t) { $("#md").value = t; render(); }); } });
+  $("#open").addEventListener("click", dz.open);
+  function name(ext) { var t = ($("#md").value.match(/^#\s+(.+)$/m) || [0, "document"])[1]; return T.safeName ? T.safeName(t) + ext : "document" + ext; }
+  $("#print").addEventListener("click", function () { var w = $("#preview").contentWindow; if (w) { w.focus(); w.print(); } });
+  $("#html").addEventListener("click", function () { if (window.marked) T.download(T.textBlob(html(), "text/html"), name(".html")); });
+  $("#savemd").addEventListener("click", function () { T.download(T.textBlob($("#md").value, "text/markdown"), name(".md")); });
+})();
+</script>
+</body>
+</html>

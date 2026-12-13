@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Investment Calculator · Peti</title>
+<meta name="description" content="Compare a one-time investment with monthly investing.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="investment-calculator">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Currency</span></span><span class="row-suffix"><select id="cur"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Total to invest</span><span class="row-subtitle">Put in at once, or spread over the same time as equal monthly amounts</span></span><span class="row-suffix"><input type="number" id="amt" value="12000" min="0" style="width:140px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Expected return</span><span class="row-subtitle">Yearly percent. Returns are not guaranteed.</span></span><span class="row-suffix"><input type="number" id="r" value="8" step="0.1" style="width:90px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Years</span></span><span class="row-suffix"><input type="number" id="y" value="10" min="1" max="60" style="width:70px"></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="grid-2">
+  <div class="card big-result"><div class="heading">All at once</div><div class="value" id="lump">–</div><div class="caption dim-label" id="lump-sub"></div></div>
+  <div class="card big-result"><div class="heading">Every month</div><div class="value" id="sip">–</div><div class="caption dim-label" id="sip-sub"></div></div>
+</div>
+<div class="chart"><div class="caption dim-label" style="margin-bottom:6px">Value year by year: all at once, then every month</div><div id="cmp"></div></div>
+<p class="caption dim-label" style="margin-top:12px">Putting money in sooner gives it more time to grow if returns are steady. Monthly investing spreads out the risk of buying at a high price. This page cannot tell you which will do better.</p>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  $("#cur").innerHTML = T.currencyOptions(T.store("cur"));
+  function run() {
+    var cur = $("#cur").value; T.store("cur", cur);
+    var A = T.num($("#amt").value, 0), r = T.num($("#r").value, 0) / 100, y = Math.max(1, Math.round(T.num($("#y").value, 1)));
+    var lump = A * Math.pow(1 + r, y), n = y * 12, m = A / n, i = Math.pow(1 + r, 1 / 12) - 1, v = 0;
+    var yl = [];
+    for (var k = 0; k < n; k++) { v = (v + m) * (1 + i); if ((k + 1) % 12 === 0) yl.push({ y: (k + 1) / 12, s: v, l: A * Math.pow(1 + r, (k + 1) / 12) }); }
+    $("#lump").textContent = T.money(lump, cur); $("#lump-sub").textContent = "Growth " + T.money(lump - A, cur);
+    var cmp = []; yl.forEach(function (x) { cmp.push({ label: "Y" + x.y, values: [x.l, 0] }); cmp.push({ label: "Y" + x.y, values: [0, x.s] }); });
+    T.bars($("#cmp"), cmp, ["All at once", "Every month"], function (x) { return T.money(x, cur); });
+    $("#sip").textContent = T.money(v, cur); $("#sip-sub").textContent = T.money(m, cur, 2) + " a month · growth " + T.money(v - A, cur);
+  }
+  T.onInput(document.querySelector("main"), run); run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Images to PDF · Peti</title>
+<meta name="description" content="Put JPG and PNG pictures into one PDF.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="images-to-pdf">
+<main class="page"><div class="clamp xl">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Add Pictures</h2><p>Each picture becomes a page. Drop them here, paste them, or choose files.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Pictures…</button></div></div>
+<div id="work" class="split no-stick" hidden>
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Page size</span></span><span class="row-suffix"><select id="size"><option value="fit">Same as each picture</option><option value="letter">Letter (8.5 × 11 in)</option><option value="a4">A4</option><option value="legal">Legal (8.5 × 14 in)</option><option value="a5">A5</option></select></span></label>
+  <label class="row" id="orient-row"><span class="row-text"><span class="row-title">Direction</span></span><span class="row-suffix"><select id="orient"><option value="auto">Turn to suit each picture</option><option value="portrait">Upright</option><option value="landscape">Sideways</option></select></span></label>
+  <label class="row" id="fit-row"><span class="row-text"><span class="row-title">Picture on the page</span></span><span class="row-suffix"><select id="fit"><option value="contain">Show the whole picture</option><option value="cover">Fill the page, cut edges</option></select></span></label>
+  <label class="row" id="margin-row"><span class="row-text"><span class="row-title">Margin</span></span><span class="row-suffix"><select id="margin"><option value="0">None</option><option value="18" selected>Small</option><option value="36">Normal</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Picture quality</span><span class="row-subtitle">Lower makes a smaller file</span></span><span class="row-suffix"><select id="q"><option value="1">Original</option><option value="0.85" selected>High</option><option value="0.7">Medium</option></select></span></label>
+</div></section>
+<div class="preview-area pdf-stage" style="margin-top:12px"><canvas role="img" aria-label="Preview" id="cv"></canvas></div>
+<p class="caption" id="pv-note" style="text-align:center"></p>
+</div>
+<div class="pane-out">
+<section class="group"><div class="group-header"><h2 class="heading">Pages</h2></div><div class="boxed-list" id="list"></div></section>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill" id="more">Add More…</button><button class="btn pill suggested" id="go">Make PDF</button></div>
+</div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, items = [], sel = 0;
+  var SIZES = { letter: [612, 792], a4: [595.28, 841.89], legal: [612, 1008], a5: [419.53, 595.28] };
+  /* Where a picture lands on its page, in PDF points. The preview and the saved file both use this. */
+  function layout(w, h) {
+    var size = $("#size").value, m = +$("#margin").value;
+    if (size === "fit") return { pw: w * 0.75, ph: h * 0.75, x: 0, y: 0, dw: w * 0.75, dh: h * 0.75, m: 0 };
+    var base = SIZES[size].slice(), o = $("#orient").value;
+    if (o === "landscape" || (o === "auto" && w > h)) base = [base[1], base[0]];
+    var pw = base[0], ph = base[1], k = ($("#fit").value === "cover" ? Math.max : Math.min)((pw - m * 2) / w, (ph - m * 2) / h), dw = w * k, dh = h * k;
+    return { pw: pw, ph: ph, x: (pw - dw) / 2, y: (ph - dh) / 2, dw: dw, dh: dh, m: m, clip: $("#fit").value === "cover" };
+  }
+  function preview() {
+    var it = items[sel] || items[0], cv = $("#cv"); if (!it || !it.img) return;
+    var w = it.img.naturalWidth || it.img.width, h = it.img.naturalHeight || it.img.height, L = layout(w, h), s = 420 / Math.max(L.pw, L.ph);
+    cv.width = Math.round(L.pw * s); cv.height = Math.round(L.ph * s); var x = cv.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.save();
+    if (L.clip) { x.beginPath(); x.rect(L.m * s, L.m * s, cv.width - L.m * 2 * s, cv.height - L.m * 2 * s); x.clip(); }
+    x.drawImage(it.img, L.x * s, (L.ph - L.y - L.dh) * s, L.dw * s, L.dh * s); x.restore();
+    var n = items.indexOf(it) + 1, inch = function (v) { return (v / 72).toFixed(1); };
+    $("#pv-note").textContent = "Page " + n + " of " + items.length + " · " + (T.PAPER === "letter" ? inch(L.pw) + " × " + inch(L.ph) + " in" : Math.round(L.pw / 72 * 25.4) + " × " + Math.round(L.ph / 72 * 25.4) + " mm");
+  }
+  $("#drop-icon").innerHTML = T.icon("image", "status-icon");
+  function draw() {
+    $("#drop").hidden = items.length > 0; $("#work").hidden = !items.length; $("#margin-row").hidden = $("#orient-row").hidden = $("#fit-row").hidden = $("#size").value === "fit"; preview();
+    $("#list").innerHTML = items.map(function (it, i) {
+      return '<div class="row"><span class="row-icon" style="width:48px;height:48px;display:grid;place-items:center;overflow:hidden">' + (it.thumb ? '<img src="' + it.thumb + '" alt="" style="max-width:48px;max-height:48px">' : "") + '</span><span class="row-text"><span class="row-title">' + (i + 1) + ". " + T.esc(it.file.name) + '</span><span class="row-subtitle">' + (it.err || (it.img ? it.img.naturalWidth + " × " + it.img.naturalHeight : "Opening…")) + "</span></span>" +
+        '<button class="btn flat icon-only small" data-up="' + i + '" title="Move Up" aria-label="Move Up">' + T.icon("up") + '</button><button class="btn flat icon-only small" data-down="' + i + '" title="Move Down" aria-label="Move Down">' + T.icon("down") + '</button><button class="btn flat icon-only small" data-del="' + i + '" title="Remove" aria-label="Remove">' + T.icon("close") + "</button></div>";
+    }).join("");
+  }
+  function add(list) {
+    list.forEach(function (f) {
+      var it = { file: f }; items.push(it);
+      it.ready = T.decodeImage(f).then(function (img) { it.img = img; it.thumb = img.src; draw(); }, function () { it.err = "Cannot open this file"; draw(); });
+    }); draw();
+  }
+  $("#list").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return; var i = +(b.getAttribute("data-up") || b.getAttribute("data-down") || b.getAttribute("data-del"));
+    if (b.hasAttribute("data-up") && i > 0) items.splice(i - 1, 0, items.splice(i, 1)[0]);
+    if (b.hasAttribute("data-down") && i < items.length - 1) items.splice(i + 1, 0, items.splice(i, 1)[0]);
+    if (b.hasAttribute("data-del")) items.splice(i, 1); draw();
+  });
+  T.onInput(document.querySelector(".pane-in"), draw);
+  $("#list").addEventListener("click", function (e) { var r = e.target.closest(".row"); if (!r || e.target.closest("button")) return; sel = T.$$(".row", $("#list")).indexOf(r); preview(); });
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", multiple: true, paste: true, onFiles: add });
+  $("#pick").addEventListener("click", dz.open); $("#more").addEventListener("click", dz.open);
+  $("#go").addEventListener("click", function () {
+    $("#go").disabled = true;
+    Promise.all([T.loadScript("vendor/pdf-lib.min.js")].concat(items.map(function (i) { return i.ready; }))).then(function () {
+      var Lb = window.PDFLib, q = +$("#q").value;
+      return Lb.PDFDocument.create().then(function (doc) {
+        return items.filter(function (i) { return i.img; }).reduce(function (p, it) {
+          return p.then(function () {
+            var img = it.img, w = img.naturalWidth, h = img.naturalHeight, isJpg = /jpe?g/i.test(it.file.type), isPng = /png/i.test(it.file.type);
+            var bytesP;
+            if (q === 1 && (isJpg || isPng)) bytesP = T.readArrayBuffer(it.file).then(function (b) { return isJpg ? doc.embedJpg(b) : doc.embedPng(b); });
+            else { var c = document.createElement("canvas"); c.width = w; c.height = h; var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0); bytesP = T.canvasBlob(c, "image/jpeg", q === 1 ? 0.95 : q).then(function (b) { return T.readArrayBuffer(b); }).then(function (b) { return doc.embedJpg(b); }); }
+            return bytesP.then(function (emb) {
+              var Lo = layout(w, h), pg = doc.addPage([Lo.pw, Lo.ph]);
+              if (Lo.clip) { pg.pushOperators(Lb.pushGraphicsState(), Lb.rectangle(Lo.m, Lo.m, Lo.pw - Lo.m * 2, Lo.ph - Lo.m * 2), Lb.clip(), Lb.endPath()); }
+              pg.drawImage(emb, { x: Lo.x, y: Lo.y, width: Lo.dw, height: Lo.dh });
+              if (Lo.clip) pg.pushOperators(Lb.popGraphicsState());
+            });
+          });
+        }, Promise.resolve()).then(function () { return doc.save(); });
+      });
+    }).then(function (bytes) { T.download(new Blob([bytes], { type: "application/pdf" }), "pictures.pdf"); }, function () { T.toast("The PDF could not be made"); })
+      .then(function () { $("#go").disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

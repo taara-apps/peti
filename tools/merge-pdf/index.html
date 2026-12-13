@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Merge PDF · Peti</title>
+<meta name="description" content="Join several PDF files into one, in the order you choose.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="merge-pdf">
+<main class="page"><div class="clamp">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Add PDF Files</h2><p>Drop two or more PDF files here, or choose them. They stay on your device.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Files…</button></div></div>
+</div>
+<div class="clamp xl" id="work" hidden>
+<section class="group"><div class="group-header"><h2 class="heading">Files</h2><p>The files are joined from top to bottom.</p></div><div class="boxed-list" id="list"></div></section>
+<div class="button-row center" style="margin:12px 0 24px"><button class="btn pill" id="more">Add More…</button></div>
+<section class="group"><div class="group-header"><h2 class="heading">Pages in the New PDF</h2><p id="pages-note">Drag a page to move it. Use the buttons under a page to turn it or leave it out.</p></div><div id="grid"></div></section>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill flat" id="reset" hidden>Put Pages Back in File Order</button><button class="btn pill suggested" id="go">Merge and Download</button></div>
+</div></main>
+<script src="../../assets/js/pdfpages.js"></script>
+<script>
+(function () {
+  var $ = T.$, edited = false;
+  $("#drop-icon").innerHTML = T.icon("pdf", "status-icon");
+  var grid = new PdfPages($("#grid"), { edit: true, numberBy: "file", onChange: function () { edited = true; $("#reset").hidden = false; note(); }, onRender: note });
+  function note() {
+    var n = grid.pages.length, f = grid.files.length;
+    $("#pages-note").textContent = n + " page" + (n === 1 ? "" : "s") + (f > 1 ? " from " + f + " files" : "") + ". Drag a page to move it. Use the buttons under a page to turn it or leave it out.";
+  }
+  var pending = [];
+  function draw() {
+    var any = grid.files.length + pending.length > 0;
+    $("#drop").hidden = any; $("#work").hidden = !any;
+    $("#list").innerHTML = grid.files.map(function (f, i) {
+      var used = grid.pages.filter(function (p) { return p.file === f; }).length;
+      return '<div class="row"><span class="row-icon"><i class="pg-dot" style="background:' + f.color + ';width:12px;height:12px"></i></span><span class="row-text"><span class="row-title">' + T.esc(f.name) + '</span><span class="row-subtitle">' +
+        (used === f.count ? f.count + " page" + (f.count === 1 ? "" : "s") : used + " of " + f.count + " pages") + " · " + T.fmtBytes(f.size) + (f.locked ? " · locked with a password, may not merge" : "") + "</span></span>" +
+        '<button class="btn flat icon-only small" data-up="' + i + '" title="Move Up" aria-label="Move Up">' + T.icon("up") + '</button><button class="btn flat icon-only small" data-down="' + i + '" title="Move Down" aria-label="Move Down">' + T.icon("down") + '</button><button class="btn flat icon-only small" data-del="' + i + '" title="Remove" aria-label="Remove">' + T.icon("close") + "</button></div>";
+    }).join("") + pending.map(function (n) { return '<div class="row"><span class="row-icon">' + T.icon("pdf") + '</span><span class="row-text"><span class="row-title">' + T.esc(n) + '</span><span class="row-subtitle">Opening…</span></span></div>'; }).join("");
+  }
+  grid.opts.onRender = function () { note(); draw(); };
+  function add(list) {
+    /* Files open in the order they were chosen, so pages land in that order too. */
+    list.reduce(function (pr, file) {
+      pending.push(file.name); draw();
+      return pr.then(function () {
+        return grid.addFile(file).catch(function () { T.toast(file.name + " is not a readable PDF"); }).then(function () { pending.splice(pending.indexOf(file.name), 1); draw(); });
+      });
+    }, Promise.resolve());
+  }
+  $("#list").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var i = +(b.getAttribute("data-up") || b.getAttribute("data-down") || b.getAttribute("data-del")), F = grid.files;
+    if (b.hasAttribute("data-del")) { grid.removeFile(F[i]); draw(); return; }
+    if (b.hasAttribute("data-up") && i > 0) F.splice(i - 1, 0, F.splice(i, 1)[0]);
+    else if (b.hasAttribute("data-down") && i < F.length - 1) F.splice(i + 1, 0, F.splice(i, 1)[0]);
+    else return;
+    grid.sortByFiles(); draw();
+  });
+  $("#reset").addEventListener("click", function () {
+    var keep = grid.files.slice(); grid.pages = []; keep.forEach(function (f) { for (var i = 0; i < f.count; i++) { var pg = f.lib.getPage(i), s = pg.getSize(); grid.pages.push({ file: f, index: i, rot: 0, base: pg.getRotation().angle || 0, w: s.width, h: s.height }); } });
+    grid.render(); edited = false; $("#reset").hidden = true;
+  });
+  var dz = T.dropzone(document.querySelector("main"), { accept: ".pdf,application/pdf", multiple: true, onFiles: add });
+  $("#pick").addEventListener("click", dz.open); $("#more").addEventListener("click", dz.open);
+  $("#go").addEventListener("click", function () {
+    if (!grid.pages.length) { T.toast("Add PDF files first"); return; }
+    $("#go").disabled = true;
+    grid.build().then(function (b) { T.download(b, "merged.pdf"); T.toast("Merged " + grid.files.length + " file" + (grid.files.length === 1 ? "" : "s") + " into " + grid.pages.length + " pages"); }, function () { T.toast("These files could not be merged. A locked PDF may be the cause."); })
+      .then(function () { $("#go").disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

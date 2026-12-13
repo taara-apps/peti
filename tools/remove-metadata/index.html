@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Remove Photo Metadata · Peti</title>
+<meta name="description" content="Remove location, camera and other hidden details from photos and PDFs.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="remove-metadata">
+<main class="page"><div class="clamp">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Add Photos</h2><p>Photos often carry hidden details, like where and when they were taken and the camera used. This tool removes them on your device.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Photos…</button></div></div>
+<div id="work" hidden>
+<div class="boxed-list" id="list"></div>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill" id="more">Add More…</button><button class="btn pill suggested" id="go">Download Clean Copies</button></div>
+<p class="caption dim-label" style="text-align:center">JPG and PNG files are cleaned without changing a single pixel. Other kinds, and photos that are stored turned on their side, are saved again, which can change quality slightly.</p>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, items = [];
+  $("#drop-icon").innerHTML = T.icon("image", "status-icon");
+  function u16(d, o, le) { return le ? d[o] | d[o + 1] << 8 : d[o] << 8 | d[o + 1]; }
+  function u32(d, o, le) { return le ? (d[o] | d[o + 1] << 8 | d[o + 2] << 16 | d[o + 3] << 24) >>> 0 : (d[o] << 24 | d[o + 1] << 16 | d[o + 2] << 8 | d[o + 3]) >>> 0; }
+  function readExif(d, start, len) {
+    var info = {}, t = start + 6, le = d[t] === 0x49, end = start + len;
+    if (u16(d, t + 2, le) !== 42) return info;
+    function ascii(o, n) { var s = ""; for (var i = 0; i < n && o + i < end && d[o + i]; i++) s += String.fromCharCode(d[o + i]); return s.trim(); }
+    function ifd(off, fn) {
+      var p = t + off; if (p + 2 > end) return; var n = u16(d, p, le);
+      for (var i = 0; i < n && p + 2 + i * 12 + 12 <= end; i++) { var e = p + 2 + i * 12; fn(u16(d, e, le), u16(d, e + 2, le), u32(d, e + 4, le), e + 8); }
+    }
+    function val(type, count, vo) { var size = { 2: 1, 3: 2, 4: 4, 5: 8 }[type] || 1; return size * count > 4 ? t + u32(d, vo, le) : vo; }
+    function rational3(o) { var r = []; for (var i = 0; i < 3; i++) { var a = u32(d, o + i * 8, le), b = u32(d, o + i * 8 + 4, le); r.push(b ? a / b : 0); } return r[0] + r[1] / 60 + r[2] / 3600; }
+    ifd(u32(d, t + 4, le), function (tag, type, count, vo) {
+      if (tag === 0x0112) info.orientation = u16(d, vo, le);
+      if (tag === 0x010F) info.make = ascii(val(type, count, vo), count);
+      if (tag === 0x0110) info.model = ascii(val(type, count, vo), count);
+      if (tag === 0x0131) info.software = ascii(val(type, count, vo), count);
+      if (tag === 0x0132) info.date = ascii(val(type, count, vo), count);
+      if (tag === 0x8769) ifd(u32(d, vo, le), function (tg, ty, c, v) { if (tg === 0x9003) info.date = ascii(val(ty, c, v), c); });
+      if (tag === 0x8825) { info.gps = true; var g = {}; ifd(u32(d, vo, le), function (tg, ty, c, v) { if (tg === 1 || tg === 3) g[tg] = String.fromCharCode(d[v]); if ((tg === 2 || tg === 4) && ty === 5 && c === 3) g[tg] = rational3(t + u32(d, v, le)); }); if (g[2] != null && g[4] != null) info.where = (g[1] === "S" ? -g[2] : g[2]).toFixed(5) + ", " + (g[3] === "W" ? -g[4] : g[4]).toFixed(5); }
+    });
+    return info;
+  }
+  function cleanJpeg(d) {
+    var out = [d.subarray(0, 2)], p = 2, info = { removed: [] };
+    while (p + 4 <= d.length) {
+      if (d[p] !== 0xFF) return null;
+      var m = d[p + 1];
+      if (m === 0xFF) { p++; continue; }
+      if (m === 0xD8 || (m >= 0xD0 && m <= 0xD7) || m === 0x01) { out.push(d.subarray(p, p + 2)); p += 2; continue; }
+      if (m === 0xDA || m === 0xD9) { out.push(d.subarray(p)); break; }
+      var len = u16(d, p + 2), seg = d.subarray(p, p + 2 + len);
+      var isExif = m === 0xE1 && d[p + 4] === 0x45 && d[p + 5] === 0x78 && d[p + 6] === 0x69 && d[p + 7] === 0x66;
+      if (isExif) Object.assign(info, readExif(d, p + 4, len - 2));
+      if (m === 0xE1 || (m >= 0xE3 && m <= 0xED) || m === 0xEF || m === 0xFE) info.removed.push(isExif ? "camera details" : m === 0xE1 ? "XMP" : m === 0xED ? "IPTC" : m === 0xFE ? "comment" : "app data");
+      else out.push(seg);
+      p += 2 + len;
+    }
+    return { parts: out, info: info };
+  }
+  function cleanPng(d) {
+    var out = [d.subarray(0, 8)], p = 8, removed = [];
+    while (p + 12 <= d.length) {
+      var len = u32(d, p), type = String.fromCharCode(d[p + 4], d[p + 5], d[p + 6], d[p + 7]), all = d.subarray(p, p + 12 + len);
+      if (["tEXt", "zTXt", "iTXt", "eXIf", "tIME"].indexOf(type) >= 0) removed.push(type === "eXIf" ? "camera details" : type === "tIME" ? "date" : "text notes"); else out.push(all);
+      p += 12 + len; if (type === "IEND") break;
+    }
+    return { parts: out, info: { removed: removed } };
+  }
+  function describe(info) {
+    var l = [];
+    if (info.where) l.push("Location: " + info.where); else if (info.gps) l.push("Location data");
+    if (info.make || info.model) l.push("Camera: " + [info.make, info.model].filter(Boolean).join(" "));
+    if (info.date) l.push("Taken: " + info.date);
+    var other = (info.removed || []).filter(function (x, i, a) { return a.indexOf(x) === i && x !== "camera details"; });
+    if (other.length) l.push("Also: " + other.join(", "));
+    return l.length ? l.join(" · ") : (info.removed && info.removed.length ? "Some hidden details" : "No hidden details found");
+  }
+  function process(f) {
+    return T.readArrayBuffer(f).then(function (buf) {
+      var d = new Uint8Array(buf), r = null, name = f.name;
+      if (d[0] === 0xFF && d[1] === 0xD8) r = cleanJpeg(d);
+      else if (d[0] === 0x89 && d[1] === 0x50) r = cleanPng(d);
+      if (r && !(r.info.orientation > 1)) return { name: name, blob: new Blob(r.parts, { type: f.type || "image/jpeg" }), text: describe(r.info) };
+      var info = r ? r.info : {};
+      return T.decodeImage(f).then(function (img) {
+        var c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d").drawImage(img, 0, 0);
+        var type = /png/.test(f.type) ? "image/png" : /webp/.test(f.type) ? "image/webp" : "image/jpeg";
+        return T.canvasBlob(c, type, 0.95).then(function (b) { return { name: T.baseName(name) + "." + { "image/png": "png", "image/webp": "webp", "image/jpeg": "jpg" }[type], blob: b, text: (r ? describe(info) : "Saved again without hidden details") + (info.orientation > 1 ? " · saved again so it stays the right way up" : "") }; });
+      });
+    });
+  }
+  function add(list) {
+    list.forEach(function (f) {
+      var row = T.h('<div class="row"><span class="row-text"><span class="row-title"></span><span class="row-subtitle">Checking…</span></span></div>');
+      row.querySelector(".row-title").textContent = f.name; $("#list").appendChild(row);
+      var it = { p: process(f).then(function (r) { row.querySelector(".row-subtitle").textContent = r.text; return r; }, function () { row.querySelector(".row-subtitle").textContent = "This file could not be read"; return null; }) };
+      items.push(it);
+    });
+    $("#drop").hidden = true; $("#work").hidden = false;
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", multiple: true, onFiles: add });
+  $("#pick").addEventListener("click", dz.open); $("#more").addEventListener("click", dz.open);
+  $("#go").addEventListener("click", function () {
+    Promise.all(items.map(function (i) { return i.p; })).then(function (rs) {
+      rs = rs.filter(Boolean).map(function (r) { return { name: r.name.replace(/(\.[^.]+)$/, "-clean$1"), blob: r.blob }; });
+      if (!rs.length) return; if (rs.length === 1) T.download(rs[0].blob, rs[0].name); else T.zipAndDownload(rs, "clean-photos.zip");
+    });
+  });
+})();
+</script>
+</body>
+</html>

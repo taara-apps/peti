@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<meta name="description" content="Small tools that run in your browser. Your files stay on your device.">
+<title>Peti: Small tools, right in your browser</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/registry.js"></script>
+<script src="assets/js/core.js"></script>
+</head>
+<body data-home>
+<main class="home-shell">
+  <aside class="sidebar" aria-label="Categories">
+    <div class="sidebar-brand"><img src="assets/icon.svg" width="28" height="28" alt=""><span>Peti</span></div>
+    <div class="sidebar-label">Tools</div>
+    <nav id="nav"></nav>
+    <div class="sidebar-label">More</div>
+    <a class="nav-row" href="tools/widget-maker/index.html"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h5v5H2zm7 0h5v5H9zM2 9h5v5H2zm7 0h5v5H9z"/></svg><span>Website Widgets</span></a>
+    <a class="nav-row" href="credits.html"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm-.75 6v5h1.5V7zM8 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg><span>Credits</span></a>
+    <a class="sidebar-taara" href="taara.html"><img src="assets/taara/taara-mark.svg" width="28" height="28" alt=""><span><b>A Taara app</b><small>See the other apps</small></span></a>
+  </aside>
+  <div class="home-content">
+    <div class="home-top">
+      <div class="home-hero narrow-only">
+        <img class="brand-light" src="assets/brand/peti-lockup.svg" width="270" height="112" alt="Peti">
+        <img class="brand-dark" src="assets/brand/peti-lockup-on-dark.svg" width="270" height="112" alt="Peti">
+      </div>
+      <div class="home-search" id="search-bar">
+        <label class="search-entry">
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 1a5.5 5.5 0 0 1 4.38 8.82l3.65 3.65-1.06 1.06-3.65-3.65A5.5 5.5 0 1 1 6.5 1zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>
+          <input type="search" id="search" placeholder="Search tools" autocomplete="off" aria-label="Search tools">
+        </label>
+      </div>
+      <div class="toggle-wrap home-filters narrow-only"><div class="toggle-group" id="filters" aria-label="Show"></div></div>
+    </div>
+    <section class="feature" id="feature" aria-label="Featured tool" hidden></section>
+    <div id="list"></div>
+    <div class="status-page" id="empty" hidden>
+      <svg class="status-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 1a5.5 5.5 0 0 1 4.38 8.82l3.65 3.65-1.06 1.06-3.65-3.65A5.5 5.5 0 1 1 6.5 1zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>
+      <h2 class="title-1">No Results Found</h2>
+      <p>Try a different search.</p>
+    </div>
+  </div>
+</main>
+<script src="assets/js/home.js"></script>
+</body>
+</html>

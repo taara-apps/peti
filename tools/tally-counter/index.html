@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Tally Counter · Peti</title>
+<meta name="description" content="Count anything with big buttons, several counters and goals.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="tally-counter">
+<style>
+.tc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+.tc { position: relative; border-radius: 16px; background: var(--card-bg); border: 1px solid var(--card-border); padding: 14px; display: flex; flex-direction: column; gap: 10px; animation: rise .35s var(--ease-out) both; overflow: hidden; }
+.tc::before { content: ""; position: absolute; left: -26px; bottom: -26px; width: 64px; height: 64px; border-radius: 50%; background: var(--c); opacity: .9; }
+.tc input.name { border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--label); padding: 2px 0; min-width: 0; }
+.tc .n { font-size: 52px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.tc .n.bump { animation: pop .25s var(--ease-spring); }
+.tc .plus { height: 64px; border-radius: 14px; border: 0; background: var(--c); color: #fff; font-size: 30px; font-weight: 800; cursor: pointer; transition: transform .15s var(--ease-spring), filter .2s; }
+.tc .plus:active { transform: scale(.96); }
+.tc .plus:hover { filter: brightness(1.06); }
+.tc .row2 { display: flex; gap: 6px; justify-content: space-between; align-items: center; position: relative; }
+.tc .bar { height: 6px; border-radius: 3px; background: var(--entry-bg); overflow: hidden; }
+.tc .bar i { display: block; height: 100%; background: var(--c); width: 0; transition: width .3s var(--ease-out); }
+.tc .goal { width: 74px; }
+</style>
+<main class="page"><div class="clamp wide">
+<div class="button-row" style="margin-bottom:14px"><button class="btn pill suggested" id="add">Add Counter</button><button class="btn pill" id="zero">Set All to 0</button><button class="btn pill flat" id="csv">Download CSV</button></div>
+<div class="tc-grid" id="grid"></div>
+<p class="caption dim-label" style="margin-top:14px">Keys: Space or + adds to the first counter, − takes one off. Counts stay on this device.</p>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, COLORS = ["#3584e4", "#e01b24", "#2ec27e", "#ff7800", "#9141ac", "#c88800"];
+  var cs = T.store("counters"); if (!Array.isArray(cs) || !cs.length) cs = [{ name: "Count", n: 0, goal: 0 }];
+  function save() { T.store("counters", cs); }
+  function card(c, i) {
+    var pct = c.goal > 0 ? Math.min(100, c.n / c.goal * 100) : 0;
+    return '<div class="tc" data-i="' + i + '" style="--c:' + COLORS[i % COLORS.length] + '">' +
+      '<div class="row2"><input class="name" value="' + T.esc(c.name) + '" aria-label="Counter name" maxlength="40"><button class="btn flat icon-only small del" title="Remove" aria-label="Remove counter">' + T.icon("close") + "</button></div>" +
+      '<div class="n" aria-live="polite">' + c.n + "</div>" +
+      '<button class="plus" aria-label="Add one to ' + T.esc(c.name) + '">+1</button>' +
+      '<div class="row2"><button class="btn pill small minus" aria-label="Take one off">−1</button><label class="caption dim-label">Goal <input type="number" class="goal" min="0" value="' + (c.goal || "") + '" placeholder="none"></label><button class="btn pill small flat reset">Reset</button></div>' +
+      '<div class="bar"' + (c.goal > 0 ? "" : " hidden") + '><i style="width:' + pct + '%"></i></div></div>';
+  }
+  function render() { $("#grid").innerHTML = cs.map(card).join(""); }
+  function upd(i, delta) {
+    var c = cs[i]; c.n = Math.max(0, c.n + delta); save();
+    var el = $('.tc[data-i="' + i + '"]'), n = el.querySelector(".n");
+    n.textContent = c.n; n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump");
+    el.querySelector(".bar i").style.width = (c.goal > 0 ? Math.min(100, c.n / c.goal * 100) : 0) + "%";
+    if (delta > 0 && c.goal > 0 && c.n === c.goal) T.toast(c.name + " reached " + c.goal);
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+  }
+  $("#grid").addEventListener("click", function (e) {
+    var el = e.target.closest(".tc"); if (!el) return; var i = +el.getAttribute("data-i");
+    if (e.target.closest(".plus")) upd(i, 1);
+    else if (e.target.closest(".minus")) upd(i, -1);
+    else if (e.target.closest(".reset")) upd(i, -cs[i].n);
+    else if (e.target.closest(".del")) { cs.splice(i, 1); if (!cs.length) cs.push({ name: "Count", n: 0, goal: 0 }); save(); render(); }
+  });
+  $("#grid").addEventListener("input", function (e) {
+    var el = e.target.closest(".tc"); if (!el) return; var i = +el.getAttribute("data-i");
+    if (e.target.classList.contains("name")) cs[i].name = e.target.value;
+    if (e.target.classList.contains("goal")) { cs[i].goal = Math.max(0, Math.round(T.num(e.target.value, 0))); el.querySelector(".bar").hidden = !(cs[i].goal > 0); upd(i, 0); }
+    save();
+  });
+  $("#add").addEventListener("click", function () { if (cs.length >= 24) return T.toast("24 counters at most"); cs.push({ name: "Count " + (cs.length + 1), n: 0, goal: 0 }); save(); render(); });
+  $("#zero").addEventListener("click", function () { cs.forEach(function (c) { c.n = 0; }); save(); render(); });
+  $("#csv").addEventListener("click", function () { T.download(T.textBlob(T.toCSV([["Counter", "Count", "Goal"]].concat(cs.map(function (c) { return [c.name, c.n, c.goal || ""]; }))), "text/csv"), "tally.csv"); });
+  document.addEventListener("keydown", function (e) {
+    if (/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return;
+    if (e.key === " " || e.key === "+" || e.key === "=") { e.preventDefault(); upd(0, 1); }
+    else if (e.key === "-" || e.key === "_") upd(0, -1);
+  });
+  render();
+  window.__tc = { cs: function () { return cs; } };
+})();
+</script>
+</body>
+</html>

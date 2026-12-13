@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Social Image Maker · Peti</title>
+<meta name="description" content="Fit a picture to 18 social media sizes, see what the app covers, add a title and save one size or all of them.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="social-image">
+<style>
+.out-wrap { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+.out-wrap canvas { max-width: 100%; height: auto; display: block; }
+.out-wrap #zones { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.zone-key { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--label-secondary); margin-top: 8px; }
+.zone-key i { width: 14px; height: 14px; border-radius: 3px; background: rgba(224, 27, 36, .35); border: 1px dashed #e01b24; display: inline-block; }
+</style>
+<main class="page"><div class="clamp xl">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Size</span></span><span class="row-suffix grow"><select id="preset" aria-label="Size">
+    <optgroup label="Instagram">
+      <option value="ig-profile">Profile picture · 320 × 320, round</option>
+      <option value="ig-square">Square post · 1080 × 1080</option>
+      <option value="ig-portrait">Portrait post · 1080 × 1350</option>
+      <option value="ig-landscape">Landscape post · 1080 × 566</option>
+      <option value="ig-story">Story or Reel · 1080 × 1920</option>
+    </optgroup>
+    <optgroup label="YouTube">
+      <option value="yt-thumb">Thumbnail · 1280 × 720</option>
+      <option value="yt-banner">Channel banner · 2560 × 1440</option>
+    </optgroup>
+    <optgroup label="X, Bluesky and Threads">
+      <option value="x-banner">X header · 1500 × 500</option>
+      <option value="x-post">X post picture · 1600 × 900</option>
+      <option value="bsky-banner">Bluesky banner · 3000 × 1000</option>
+      <option value="round-400">Profile picture · 400 × 400, round</option>
+    </optgroup>
+    <optgroup label="Facebook and LinkedIn">
+      <option value="fb-cover">Facebook cover · 1640 × 924</option>
+      <option value="fb-post">Facebook post · 1200 × 630</option>
+      <option value="li-banner">LinkedIn banner · 1584 × 396</option>
+      <option value="li-post">LinkedIn post · 1200 × 627</option>
+    </optgroup>
+    <optgroup label="Other">
+      <option value="tiktok">TikTok cover · 1080 × 1920</option>
+      <option value="pin">Pinterest pin · 1000 × 1500</option>
+      <option value="og">Link preview · 1200 × 630</option>
+      <option value="custom">Custom size</option>
+    </optgroup>
+  </select></span></label>
+  <label class="row" id="custom-row" hidden><span class="row-text"><span class="row-title">Width and height</span></span><span class="row-suffix"><input type="number" id="cw" value="1200" min="16" max="8000" style="width:90px" aria-label="Width"> × <input type="number" id="ch" value="800" min="16" max="8000" style="width:90px" aria-label="Height"></span></label>
+</div></section>
+<p class="caption dim-label">Sites change their sizes from time to time. These are common sizes, not official rules.</p>
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a Picture</h2><p>Drop a picture here, paste it, or choose a file.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Picture…</button><button class="btn pill" id="sample">Try a Sample</button></div></div>
+<div id="work" hidden>
+<div class="split">
+  <div class="pane-in">
+    <div class="toggle-wrap"><div class="toggle-group" id="fill" aria-label="How to fit the picture">
+      <button data-value="crop" aria-pressed="true">Crop</button>
+      <button data-value="blur">Fit, Blurred Edges</button>
+      <button data-value="color">Fit, Colour Edges</button>
+    </div></div>
+    <div class="crop-stage" id="stage"><div id="crop"></div></div>
+    <p class="caption dim-label" id="fit-note" hidden style="text-align:center">The whole picture is used. The empty space is filled.</p>
+    <section class="group"><div class="group-header"><h2 class="heading">Text on the picture</h2></div><div class="boxed-list">
+      <label class="row"><span class="row-text"><span class="row-title">Title</span></span><span class="row-suffix grow"><input type="text" id="title" placeholder="Optional" aria-label="Title"></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Style</span></span><span class="row-suffix"><select id="tfont" aria-label="Text style"><option value="sans">Bold</option><option value="serif">Serif</option><option value="hand">Handwriting</option></select></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Size</span></span><span class="row-suffix"><input type="range" id="tsize" min="3" max="18" value="9" style="width:120px" aria-label="Text size"></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Position</span></span><span class="row-suffix"><select id="tpos" aria-label="Text position"><option value="bottom">Bottom</option><option value="middle">Middle</option><option value="top">Top</option></select></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Text colour</span></span><span class="row-suffix"><input type="color" id="tcolor" value="#ffffff" aria-label="Text colour"></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Darken behind the text</span></span><span class="switch"><input type="checkbox" id="shade" checked><span></span></span></label>
+      <label class="row" id="bg-row" hidden><span class="row-text"><span class="row-title">Edge colour</span></span><span class="row-suffix"><input type="color" id="bg" value="#1e1e1e" aria-label="Edge colour"></span></label>
+    </div></section>
+  </div>
+  <div class="pane-out">
+    <div class="preview-area checker" style="text-align:center"><div class="out-wrap"><canvas role="img" aria-label="Preview of the picture" id="out"></canvas><canvas id="zones" aria-hidden="true"></canvas></div></div>
+    <div class="zone-key" id="zone-key" hidden><i></i><span id="zone-text"></span></div>
+    <section class="group"><div class="boxed-list">
+      <label class="row"><span class="row-text"><span class="row-title">Show the parts the app may cover</span><span class="row-subtitle">Only in this preview. The download has no marks.</span></span><span class="switch"><input type="checkbox" id="showzones" checked><span></span></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">File type</span></span><span class="row-suffix"><select id="fmt" aria-label="File type"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></span></label>
+    </div></section>
+    <p class="caption dim-label" id="fileinfo" style="text-align:center"></p>
+    <div class="button-row center" style="margin-top:12px"><button class="btn pill flat" id="other">Open Another…</button><button class="btn pill" id="all">All Sizes as ZIP</button><button class="btn pill suggested" id="save">Download</button></div>
+  </div>
+</div>
+</div>
+</div></main>
+<script src="../../assets/js/cropper.js"></script>
+<script>
+(function () {
+  var $ = T.$, img = null, fill = "crop";
+  /* width, height, round, page title, parts the app may cover */
+  var P = {
+    "ig-profile": [320, 320, 1, "Instagram Profile Picture"], "ig-square": [1080, 1080], "ig-portrait": [1080, 1350, 0, "Instagram Post Size"], "ig-landscape": [1080, 566],
+    "ig-story": [1080, 1920, 0, 0, { boxes: [[0, 0, 1, 0.13], [0, 0.8, 1, 0.2]], text: "Buttons and captions cover the top and bottom." }],
+    "yt-thumb": [1280, 720, 0, "YouTube Thumbnail Maker", { boxes: [[0.84, 0.86, 0.16, 0.14]], text: "The video length shows in the bottom corner." }],
+    "yt-banner": [2560, 1440, 0, 0, { outside: [0.198, 0.353, 0.604, 0.294], text: "Only the middle band shows on every screen." }],
+    "x-banner": [1500, 500, 0, "X Banner Maker", { circles: [[0.13, 1.02, 0.4]], text: "Your profile picture covers the lower left." }],
+    "x-post": [1600, 900], "bsky-banner": [3000, 1000, 0, 0, { circles: [[0.09, 1.0, 0.33]], text: "Your profile picture covers the lower left." }],
+    "round-400": [400, 400, 1],
+    "fb-cover": [1640, 924, 0, 0, { boxes: [[0, 0, 1, 0.16], [0, 0.84, 1, 0.16]], text: "Computers cut the top and bottom." }],
+    "fb-post": [1200, 630], "li-banner": [1584, 396, 0, 0, { circles: [[0.14, 1.0, 0.55]], text: "Your profile picture covers the lower left." }], "li-post": [1200, 627],
+    "tiktok": [1080, 1920, 0, 0, { boxes: [[0, 0, 1, 0.12], [0, 0.74, 1, 0.26], [0.86, 0.35, 0.14, 0.4]], text: "Buttons and captions cover these parts." }],
+    "pin": [1000, 1500], "og": [1200, 630], "custom": [1200, 800]
+  };
+  $("#drop-icon").innerHTML = T.icon("image", "status-icon");
+  if (window.FontFace && document.fonts) { var hf = new FontFace("Caveat", "url(../../assets/fonts/hand/caveat.woff2)"); document.fonts.add(hf); hf.load().then(function () { draw(); }, function () {}); }
+  var crop = new T.Cropper($("#crop"), { onChange: T.debounce(draw, 60) });
+  function size(key) {
+    var p = P[key || $("#preset").value];
+    if ((key || $("#preset").value) === "custom") return [Math.min(8000, Math.max(16, T.num($("#cw").value, 1200))), Math.min(8000, Math.max(16, T.num($("#ch").value, 800))), 0];
+    return p;
+  }
+  /* Draw the picture into W × H with the chosen fit. rel is the crop as fractions of the source, for other sizes. */
+  function paint(x, W, H, rel, round) {
+    var src = crop.source(), sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight;
+    if (round) { x.save(); x.beginPath(); x.arc(W / 2, H / 2, Math.min(W, H) / 2, 0, 7); x.clip(); }
+    if (fill === "crop") {
+      var r = rel ? (function () { var a = W / H, cx = (rel.x + rel.w / 2) * sw, cy = (rel.y + rel.h / 2) * sh, h = Math.min(sh, sw / a, Math.max(rel.h * sh, rel.w * sw / a)), w = h * a; return { x: Math.min(sw - w, Math.max(0, cx - w / 2)), y: Math.min(sh - h, Math.max(0, cy - h / 2)), w: w, h: h }; })() : crop.rect();
+      x.imageSmoothingQuality = "high"; x.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, W, H);
+    } else {
+      if (fill === "blur") {
+        var k = Math.max(W / sw, H / sh), small = document.createElement("canvas"); small.width = Math.max(1, Math.round(W / 16)); small.height = Math.max(1, Math.round(H / 16));
+        small.getContext("2d").drawImage(src, (W - sw * k) / 2 / 16, (H - sh * k) / 2 / 16, sw * k / 16, sh * k / 16);
+        x.imageSmoothingQuality = "high"; x.drawImage(small, 0, 0, W, H); x.fillStyle = "rgba(0,0,0,.25)"; x.fillRect(0, 0, W, H);
+      } else { x.fillStyle = $("#bg").value; x.fillRect(0, 0, W, H); }
+      var f = Math.min(W / sw, H / sh); x.drawImage(src, (W - sw * f) / 2, (H - sh * f) / 2, sw * f, sh * f);
+    }
+    if (round) x.restore();
+    var t = $("#title").value.trim();
+    if (t) {
+      var fs = Math.round(Math.min(W, H * 1.8) * +$("#tsize").value / 100), pos = $("#tpos").value, pad = fs * 0.6;
+      var fam = { sans: "800 " + fs + "px Inter, system-ui, sans-serif", serif: "700 " + fs + "px Georgia, 'Times New Roman', serif", hand: Math.round(fs * 1.25) + "px Caveat, cursive" }[$("#tfont").value];
+      x.font = fam; x.textAlign = "center"; x.textBaseline = "middle";
+      var words = t.split(/\s+/), lines = [], line = "";
+      words.forEach(function (w) { var s = line ? line + " " + w : w; if (x.measureText(s).width > W - pad * 2 && line) { lines.push(line); line = w; } else line = s; }); lines.push(line);
+      var bh = lines.length * fs * 1.15 + pad * 2, by = pos === "top" ? 0 : pos === "middle" ? (H - bh) / 2 : H - bh;
+      if ($("#shade").checked) {
+        var g = x.createLinearGradient(0, by, 0, by + bh), a = "rgba(0,0,0,.6)", z = "rgba(0,0,0,0)";
+        if (pos === "bottom") { g.addColorStop(0, z); g.addColorStop(0.35, a); g.addColorStop(1, a); } else if (pos === "top") { g.addColorStop(0, a); g.addColorStop(0.65, a); g.addColorStop(1, z); } else { g.addColorStop(0, z); g.addColorStop(0.25, a); g.addColorStop(0.75, a); g.addColorStop(1, z); }
+        x.fillStyle = g; x.fillRect(0, by, W, bh);
+      }
+      x.fillStyle = $("#tcolor").value; x.shadowColor = "rgba(0,0,0,.4)"; x.shadowBlur = fs / 8;
+      lines.forEach(function (l, i) { x.fillText(l, W / 2, by + pad + fs * 0.575 + i * fs * 1.15); }); x.shadowBlur = 0;
+    }
+  }
+  function zones(W, H) {
+    var z = $("#zones"), x = z.getContext("2d"), p = P[$("#preset").value], info = p[4]; z.width = W; z.height = H; x.clearRect(0, 0, W, H);
+    $("#zone-key").hidden = !info || !$("#showzones").checked; if (!info || !$("#showzones").checked) return;
+    $("#zone-text").textContent = info.text;
+    x.fillStyle = "rgba(224,27,36,.32)"; x.strokeStyle = "#e01b24"; x.lineWidth = Math.max(2, W / 400); x.setLineDash([W / 100, W / 160]);
+    (info.boxes || []).forEach(function (b) { x.fillRect(b[0] * W, b[1] * H, b[2] * W, b[3] * H); x.strokeRect(b[0] * W, b[1] * H, b[2] * W, b[3] * H); });
+    (info.circles || []).forEach(function (c) { x.beginPath(); x.arc(c[0] * W, c[1] * H, c[2] * H, 0, 7); x.fill(); x.stroke(); });
+    if (info.outside) { var o = info.outside; x.beginPath(); x.rect(0, 0, W, H); x.rect(o[0] * W + o[2] * W, o[1] * H, -o[2] * W, o[3] * H); x.fill("evenodd"); x.strokeRect(o[0] * W, o[1] * H, o[2] * W, o[3] * H); }
+  }
+  var infoTimer = 0;
+  function draw() {
+    if (!img) return;
+    var s = size(), W = s[0], H = s[1], c = $("#out"); c.width = W; c.height = H;
+    var x = c.getContext("2d"); x.clearRect(0, 0, W, H); paint(x, W, H, null, s[2]); zones(W, H);
+    clearTimeout(infoTimer); infoTimer = setTimeout(function () { T.canvasBlob(c, outType(), 0.9).then(function (b) { $("#fileinfo").textContent = W + " × " + H + " pixels · " + T.fmtBytes(b.size); }); }, 300);
+  }
+  function outType() { return size()[2] && $("#fmt").value === "image/jpeg" ? "image/png" : $("#fmt").value; }
+  function ext(t) { return { "image/png": ".png", "image/webp": ".webp" }[t] || ".jpg"; }
+  function setup() {
+    var key = $("#preset").value, s = size(); $("#custom-row").hidden = key !== "custom";
+    crop.setAspect(s[0] / s[1]); $("#crop").classList.toggle("round", !!s[2]); draw();
+  }
+  function show(i) { img = i; $("#drop").hidden = true; $("#work").hidden = false; crop.setSource(i); setup(); }
+  function open(f) { T.decodeImage(f[0]).then(show, function () { T.toast("This picture could not be opened"); }); }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", paste: true, onFiles: open });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+  $("#sample").addEventListener("click", function () {
+    var c = document.createElement("canvas"); c.width = 1600; c.height = 1067; var x = c.getContext("2d");
+    var g = x.createLinearGradient(0, 0, 0, 1067); g.addColorStop(0, "#f6c177"); g.addColorStop(0.55, "#eb6f92"); g.addColorStop(1, "#31748f"); x.fillStyle = g; x.fillRect(0, 0, 1600, 1067);
+    x.fillStyle = "#fbe7c6"; x.beginPath(); x.arc(1100, 520, 140, 0, 7); x.fill();
+    x.fillStyle = "#1f1d2e"; x.beginPath(); x.moveTo(0, 820); x.lineTo(380, 520); x.lineTo(700, 760); x.lineTo(1050, 480); x.lineTo(1600, 860); x.lineTo(1600, 1067); x.lineTo(0, 1067); x.fill();
+    show(c);
+  });
+  $("#preset").addEventListener("change", function () { var p = P[$("#preset").value]; T.setTitle(p[3] || "Social Image Maker"); setup(); });
+  $("#cw").addEventListener("change", setup); $("#ch").addEventListener("change", setup);
+  T.toggleGroup($("#fill"), function (v) { fill = v; $("#stage").hidden = v !== "crop"; $("#fit-note").hidden = v === "crop"; $("#bg-row").hidden = v !== "color"; draw(); }, "crop");
+  T.onInput($("#work"), T.debounce(draw, 60));
+  $("#save").addEventListener("click", function () { var t = outType(); T.canvasBlob($("#out"), t, 0.92).then(function (b) { T.download(b, $("#preset").value + ext(t)); }); });
+  $("#all").addEventListener("click", function () {
+    if (!img) return;
+    var src = crop.source(), sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight, r = crop.rect(), rel = { x: r.x / sw, y: r.y / sh, w: r.w / sw, h: r.h / sh };
+    var keys = Object.keys(P).filter(function (k) { return k !== "custom"; }), files = [];
+    T.toast("Making " + keys.length + " pictures…");
+    keys.reduce(function (pr, k) {
+      return pr.then(function () {
+        var p = P[k], c = document.createElement("canvas"); c.width = p[0]; c.height = p[1]; paint(c.getContext("2d"), p[0], p[1], rel, p[2]);
+        var t = p[2] && $("#fmt").value === "image/jpeg" ? "image/png" : $("#fmt").value;
+        return T.canvasBlob(c, t, 0.9).then(function (b) { window.__siN = files.length + 1; files.push({ name: k + "-" + p[0] + "x" + p[1] + ext(t), blob: b }); });
+      });
+    }, Promise.resolve()).then(function () { return T.zipAndDownload(files, "social-images.zip"); }).catch(function (e) { window.__siErr = String(e && e.stack || e); T.toast("The pictures could not be made"); });
+  });
+  window.__si = { size: size, P: P };
+  var pre = T.params().get("preset"); if (pre && P[pre]) { $("#preset").value = pre; if (P[pre][3]) T.setTitle(P[pre][3]); }
+  setup();
+})();
+</script>
+</body>
+</html>

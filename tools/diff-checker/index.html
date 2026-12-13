@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Diff Checker · Peti</title>
+<meta name="description" content="Compare two texts and see which lines were added, removed or changed.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="diff-checker">
+<style>
+.diff { font-family: var(--font-mono); font-size: 13px; line-height: 20px; overflow-x: auto; }
+.diff .l { display: grid; grid-template-columns: 3.2em 1.2em 1fr; padding: 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff.side .pair { display: grid; grid-template-columns: 1fr 1fr; }
+.diff.side .pair > .l + .l { border-left: 1px solid var(--card-border); }
+.diff .ln { color: var(--label-secondary); user-select: none; text-align: right; padding-right: 8px; }
+.diff .sg { user-select: none; color: var(--label-secondary); }
+.diff .add { background: color-mix(in srgb, var(--success) 18%, transparent); }
+.diff .del { background: color-mix(in srgb, var(--error) 16%, transparent); }
+.diff .gap { background: var(--fill-neutral); }
+.diff ins { background: color-mix(in srgb, var(--success) 42%, transparent); text-decoration: none; border-radius: 2px; }
+.diff del { background: color-mix(in srgb, var(--error) 38%, transparent); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--error) 70%, transparent); border-radius: 2px; }
+.diff .fold { display: block; width: 100%; text-align: center; padding: 4px; border: 0; background: var(--fill-neutral); color: var(--label-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.diff .fold:hover { background: var(--fill-neutral-hover); }
+.diff-stats { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.diff-stats .pill { padding: 3px 10px; border-radius: var(--radius-pill); font-weight: 700; font-size: 13px; background: var(--fill-neutral); }
+.diff-stats .pill.a { color: var(--success-text); } .diff-stats .pill.d { color: var(--error); }
+.diff-box.drop-target.dragging textarea { outline: 2px dashed var(--accent-text); }
+</style>
+<main class="page"><div class="clamp xl">
+<div class="grid-2">
+  <div class="diff-box" id="box-a"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 class="heading">Original</h2><button class="btn flat small" id="open-a">Open File…</button></div><textarea class="view mono" id="a" aria-label="Original text" rows="10" spellcheck="false">The meeting is on Monday.
+Bring your laptop.
+Lunch will be served at noon.</textarea></div>
+  <div class="diff-box" id="box-b"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 class="heading">Changed</h2><button class="btn flat small" id="open-b">Open File…</button></div><textarea class="view mono" id="b" aria-label="Changed text" rows="10" spellcheck="false">The meeting is on Tuesday.
+Bring your laptop.
+Lunch will be served at noon.
+Parking is free.</textarea></div>
+</div>
+<div class="button-row" style="margin-top:10px"><button class="btn" id="swap">Swap Sides</button><button class="btn flat" id="clear">Clear Both</button></div>
+<section class="group"><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Show</span></span><span class="row-suffix grow"><div class="toggle-group" id="view" aria-label="Layout"><button data-value="side" aria-pressed="true">Side by side</button><button data-value="unified">One column</button></div></span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Mark changes in a line by</span></span><span class="row-suffix grow"><div class="toggle-group" id="gran" aria-label="Change detail"><button data-value="word" aria-pressed="true">Word</button><button data-value="char">Letter</button></div></span></div>
+  <label class="row"><span class="row-text"><span class="row-title">Hide lines that did not change</span><span class="row-subtitle">Keeps 3 lines around each change</span></span><span class="switch"><input type="checkbox" id="only"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Ignore spaces</span><span class="row-subtitle">At line ends, and runs of spaces inside a line</span></span><span class="switch"><input type="checkbox" id="ws"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Ignore blank lines</span></span><span class="switch"><input type="checkbox" id="blank"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Ignore upper and lower case</span></span><span class="switch"><input type="checkbox" id="case"><span></span></span></label>
+</div></section>
+<div class="diff-stats" id="stats" aria-live="polite"></div>
+<div class="view-box diff side" id="out"></div>
+<div class="button-row" style="margin-top:12px"><button class="btn" id="copy-patch">Copy as Patch</button><button class="btn" id="dl-patch">Download .diff</button></div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, view = "side", gran = "word", last = null;
+  /* Longest common subsequence on the part between the common start and end, so long files with small edits stay fast. */
+  function diff(a, b, eq) {
+    var s = 0, ea = a.length, eb = b.length;
+    while (s < ea && s < eb && eq(a[s], b[s])) s++;
+    while (ea > s && eb > s && eq(a[ea - 1], b[eb - 1])) { ea--; eb--; }
+    var A = a.slice(s, ea), B = b.slice(s, eb), n = A.length, m = B.length, out = [], i, j;
+    for (i = 0; i < s; i++) out.push(["=", a[i], b[i]]);
+    if (n * m > 9e6) return null;
+    var dp = []; for (i = 0; i <= n; i++) dp.push(new Uint32Array(m + 1));
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) dp[i][j] = eq(A[i], B[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    i = 0; j = 0;
+    while (i < n && j < m) { if (eq(A[i], B[j])) { out.push(["=", A[i], B[j]]); i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push(["-", A[i]]); i++; } else { out.push(["+", B[j]]); j++; } }
+    while (i < n) out.push(["-", A[i++]]); while (j < m) out.push(["+", B[j++]]);
+    for (i = ea; i < a.length; i++) out.push(["=", a[i], b[eb + i - ea]]);
+    return out;
+  }
+  function inline(x, y) {
+    var a = gran === "char" ? Array.from(x) : x.split(/(\s+|[.,;:!?()"'])/).filter(function (p) { return p !== ""; });
+    var b = gran === "char" ? Array.from(y) : y.split(/(\s+|[.,;:!?()"'])/).filter(function (p) { return p !== ""; });
+    var d = diff(a, b, function (p, q) { return p === q; });
+    if (!d) return [T.esc(x), T.esc(y)];
+    var l = "", r = "", dl = "", ir = "";
+    function flush() { if (dl) { l += "<del>" + T.esc(dl) + "</del>"; dl = ""; } if (ir) { r += "<ins>" + T.esc(ir) + "</ins>"; ir = ""; } }
+    d.forEach(function (p) { if (p[0] === "=") { flush(); l += T.esc(p[1]); r += T.esc(p[1]); } else if (p[0] === "-") dl += p[1]; else ir += p[1]; });
+    flush(); return [l, r];
+  }
+  function normFn() {
+    var ws = $("#ws").checked, lc = $("#case").checked;
+    return function (s) { if (ws) s = s.replace(/[ \t]+/g, " ").replace(/\s+$/, "").replace(/^\s+/, ""); if (lc) s = s.toLowerCase(); return s; };
+  }
+  /* Rows: each is [kind, leftNo, leftHtml, rightNo, rightHtml], kind = same | change | del | add */
+  function rows() {
+    var A = $("#a").value.split("\n"), B = $("#b").value.split("\n");
+    var norm = normFn();
+    var ia = A.map(function (x, i) { return { t: x, n: i + 1, k: norm(x) }; }), ib = B.map(function (x, i) { return { t: x, n: i + 1, k: norm(x) }; });
+    if ($("#blank").checked) { ia = ia.filter(function (x) { return x.t.trim(); }); ib = ib.filter(function (x) { return x.t.trim(); }); }
+    var d = diff(ia, ib, function (p, q) { return p.k === q.k; });
+    if (!d) return null;
+    var out = [];
+    for (var k = 0; k < d.length;) {
+      if (d[k][0] === "=") { out.push(["same", d[k][1].n, T.esc(d[k][1].t), d[k][2].n, T.esc(d[k][2].t), d[k][1].t, d[k][2].t]); k++; continue; }
+      var dels = [], adds = [];
+      while (k < d.length && d[k][0] === "-") dels.push(d[k++][1]);
+      while (k < d.length && d[k][0] === "+") adds.push(d[k++][1]);
+      while (k < d.length && d[k][0] === "-") dels.push(d[k++][1]);
+      for (var i = 0; i < Math.max(dels.length, adds.length); i++) {
+        var x = dels[i], y = adds[i];
+        if (x && y) { var w = inline(x.t, y.t); out.push(["change", x.n, w[0], y.n, w[1], x.t, y.t]); }
+        else if (x) out.push(["del", x.n, T.esc(x.t), null, "", x.t, null]);
+        else out.push(["add", null, "", y.n, T.esc(y.t), null, y.t]);
+      }
+    }
+    return out;
+  }
+  function line(cls, no, sign, html) { return '<div class="l ' + cls + '"><span class="ln">' + (no == null ? "" : no) + '</span><span class="sg">' + sign + "</span><span>" + (html || "") + "</span></div>"; }
+  function render(r, openAll) {
+    var keep = r.map(function () { return !$("#only").checked || openAll; });
+    if ($("#only").checked && !openAll) r.forEach(function (x, i) { if (x[0] !== "same") for (var k = Math.max(0, i - 3); k <= Math.min(r.length - 1, i + 3); k++) keep[k] = true; });
+    var html = "", hidden = 0;
+    function fold() { if (hidden) { html += '<button class="fold" type="button" data-fold="1">' + hidden + " unchanged line" + (hidden === 1 ? "" : "s") + " · show</button>"; hidden = 0; } }
+    r.forEach(function (x, i) {
+      if (!keep[i]) { hidden++; return; }
+      fold();
+      if (view === "side") {
+        var L = x[0] === "same" ? line("", x[1], "", x[2]) : x[0] === "add" ? line("gap", "", "", "") : line("del", x[1], "−", x[2]);
+        var R = x[0] === "same" ? line("", x[3], "", x[4]) : x[0] === "del" ? line("gap", "", "", "") : line("add", x[3], "+", x[4]);
+        html += '<div class="pair">' + L + R + "</div>";
+      } else {
+        if (x[0] === "same") html += line("", x[3], "", x[4]);
+        else { if (x[0] !== "add") html += line("del", x[1], "−", x[2]); if (x[0] !== "del") html += line("add", x[3], "+", x[4]); }
+      }
+    });
+    fold();
+    $("#out").innerHTML = html || '<p class="dim-label" style="padding:12px;text-align:center">Both boxes are empty.</p>';
+  }
+  function run() {
+    var r = rows(); last = r;
+    $("#out").className = "view-box diff " + view;
+    if (!r) { $("#out").textContent = "These texts are too long to compare here. Try a smaller part."; $("#stats").innerHTML = ""; return; }
+    var add = 0, del = 0, ch = 0, same = 0;
+    r.forEach(function (x) { if (x[0] === "add") add++; else if (x[0] === "del") del++; else if (x[0] === "change") ch++; else same++; });
+    var total = Math.max(1, same + ch + Math.max(add, del) + Math.min(add, del));
+    $("#stats").innerHTML = add + del + ch === 0 ? '<span class="pill">The texts are the same</span>'
+      : '<span class="pill a">+' + add + " added</span>" + '<span class="pill d">−' + del + " removed</span>" + '<span class="pill">' + ch + " changed</span>" + '<span class="caption dim-label">' + Math.round(same / total * 100) + "% of lines are the same</span>";
+    render(r, false);
+  }
+  /* A unified patch, the format that git and the patch command read. */
+  function patch() {
+    if (!last) return "";
+    var r = last, out = ["--- original", "+++ changed"], i = 0;
+    while (i < r.length) {
+      while (i < r.length && r[i][0] === "same") i++;
+      if (i >= r.length) break;
+      var s = Math.max(0, i - 3), e = i;
+      for (;;) {
+        while (e < r.length && r[e][0] !== "same") e++;
+        var run = 0; while (e + run < r.length && r[e + run][0] === "same") run++;
+        if (e + run >= r.length || run > 6) { e = Math.min(r.length, e + 3); break; }
+        e += run;
+      }
+      var body = [], la = null, lb = null, prevA = 0, prevB = 0;
+      for (var k = s; k < e; k++) {
+        var x = r[k];
+        if (x[0] === "same") { body.push(" " + x[5]); if (la == null) la = x[1]; if (lb == null) lb = x[3]; prevA = x[1]; prevB = x[3]; continue; }
+        var dl = [], ad = [];
+        while (k < e && r[k][0] !== "same") { x = r[k]; if (x[5] != null) { dl.push("-" + x[5]); if (la == null) la = x[1]; prevA = x[1]; } if (x[6] != null) { ad.push("+" + x[6]); if (lb == null) lb = x[3]; prevB = x[3]; } k++; }
+        k--; body = body.concat(dl, ad);
+      }
+      var ca = body.filter(function (b) { return b[0] !== "+"; }).length, cb = body.filter(function (b) { return b[0] !== "-"; }).length;
+      out.push("@@ -" + (ca ? la : prevA) + "," + ca + " +" + (cb ? lb : prevB) + "," + cb + " @@");
+      out = out.concat(body); i = e;
+    }
+    return out.length > 2 ? out.join("\n") + "\n" : "";
+  }
+  window.__diffPatch = patch;
+  $("#out").addEventListener("click", function (e) { if (e.target.closest("[data-fold]")) render(last, true); });
+  T.toggleGroup($("#view"), function (v) { view = v; T.store("view", v); run(); }, T.store("view") || "side"); view = T.store("view") || "side";
+  T.toggleGroup($("#gran"), function (v) { gran = v; run(); });
+  $("#swap").addEventListener("click", function () { var a = $("#a").value; $("#a").value = $("#b").value; $("#b").value = a; run(); });
+  $("#clear").addEventListener("click", function () { $("#a").value = ""; $("#b").value = ""; run(); $("#a").focus(); });
+  $("#copy-patch").addEventListener("click", function () { var p = patch(); if (p) T.copy(p); else T.toast("There are no changes"); });
+  $("#dl-patch").addEventListener("click", function () { var p = patch(); if (p) T.download(T.textBlob(p, "text/x-diff"), "changes.diff"); else T.toast("There are no changes"); });
+  ["a", "b"].forEach(function (k) {
+    var dz = T.dropzone($("#box-" + k), { accept: ".txt,.md,.csv,.json,.xml,.html,.css,.js,.ts,.py,.java,.c,.cpp,.h,.go,.rs,.rb,.php,.yml,.yaml,.ini,.log,.sql,.sh,text/*", onFiles: function (f) {
+      if (f[0].size > 5e6) { T.toast("That file is too big to compare here"); return; }
+      T.readText(f[0]).then(function (t) { $("#" + k).value = t.replace(/\r\n?/g, "\n"); run(); T.toast("Opened " + f[0].name); });
+    } });
+    $("#open-" + k).addEventListener("click", dz.open);
+  });
+  T.onInput(document.querySelector("main"), run, 200); run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Signature Pad · Peti</title>
+<meta name="description" content="Draw or type a signature and save it as a PNG or SVG with a clear background.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="signature-pad">
+<style>
+#pad { width: 100%; height: 260px; background: #fff; border: 1px solid var(--card-border); border-radius: var(--radius-card); touch-action: none; cursor: crosshair; display: block; }
+.pad-wrap { position: relative; }
+.pad-line { position: absolute; left: 8%; right: 8%; bottom: 64px; border-bottom: 1px dashed #c0bfbc; pointer-events: none; }
+.pad-x { position: absolute; left: 6%; bottom: 66px; color: #9a9996; font-size: 20px; pointer-events: none; }
+.pad-hint { position: absolute; inset: 0; display: grid; place-items: center; color: #9a9996; pointer-events: none; font-size: 15px; }
+.inks { display: flex; gap: 8px; align-items: center; }
+.ink { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; box-shadow: 0 0 0 1px var(--card-border) inset; cursor: pointer; padding: 0; }
+.ink[aria-pressed="true"] { border-color: var(--accent-text); }
+.fonts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; }
+.font-pick { background: #fff; color: #111; border: 2px solid var(--card-border); border-radius: 12px; padding: 10px 12px; font-size: 30px; line-height: 1.2; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
+.font-pick[aria-pressed="true"] { border-color: var(--accent-text); }
+.result-box { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 640px) { .result-box { grid-template-columns: 1fr; } }
+.checker { min-height: 120px; border-radius: 12px; display: grid; place-items: center; padding: 12px;
+  background: repeating-conic-gradient(#e6e6e6 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.paper { min-height: 120px; border-radius: 12px; background: #fff; color: #333; padding: 14px 18px; font-size: 13px; border: 1px solid var(--card-border); }
+.paper .sig-line { display: flex; align-items: flex-end; gap: 8px; margin-top: 6px; }
+.paper .sig-line span { white-space: nowrap; }
+.paper .sig-slot { flex: 1; border-bottom: 1px solid #333; min-height: 54px; display: flex; align-items: flex-end; }
+.checker img, .paper img { max-width: 100%; max-height: 90px; display: block; }
+.paper img { margin-bottom: -6px; max-height: 64px; }
+</style>
+<main class="page"><div class="clamp">
+<div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="How to sign">
+  <button data-value="draw" aria-pressed="true">Draw</button>
+  <button data-value="type">Type</button>
+</div></div>
+<div class="pad-wrap"><canvas role="img" aria-label="Signature area" id="pad"></canvas><span class="pad-x" aria-hidden="true">×</span><div class="pad-line"></div><div class="pad-hint" id="hint">Sign here with a mouse, finger or pen</div></div>
+<div id="type-box" hidden>
+  <div class="entry-row" style="margin-top:12px"><input class="entry" id="name" aria-label="Your name" placeholder="Type your name" autocomplete="name" maxlength="60"></div>
+  <div class="fonts" id="fonts" role="group" aria-label="Handwriting style"></div>
+</div>
+<div class="button-row center" style="margin-top:12px" id="draw-btns"><button class="btn" id="undo">Undo</button><button class="btn" id="redo">Redo</button><button class="btn" id="clear">Clear</button></div>
+<section class="group"><div class="group-header"><h2 class="heading">Ink</h2></div><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Colour</span></span><span class="row-suffix"><div class="inks" id="inks"><button class="ink" data-c="#111111" aria-label="Black" style="background:#111111"></button><button class="ink" data-c="#1a3c8f" aria-label="Blue" style="background:#1a3c8f"></button><button class="ink" data-c="#0b5d3b" aria-label="Green" style="background:#0b5d3b"></button><button class="ink" data-c="#8f1a1a" aria-label="Red" style="background:#8f1a1a"></button><input type="color" id="custom" aria-label="Other colour" value="#5a2d82"></div></span></div>
+  <label class="row" id="pen-row"><span class="row-text"><span class="row-title">Pen size</span></span><span class="row-suffix"><input type="range" id="pen" min="1" max="8" value="3" style="width:140px" aria-label="Pen size"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Pen feel</span><span class="row-subtitle">Lines get thinner when you move fast, like real ink.</span></span><span class="switch"><input type="checkbox" id="smooth" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Clear background</span><span class="row-subtitle">So the signature can go on top of a document.</span></span><span class="switch"><input type="checkbox" id="transparent" checked><span></span></span></label>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Result</h2><p>Trimmed to the signature. This is what you download.</p></div>
+  <div class="result-box">
+    <div class="checker" id="out-a"><span class="dim-label">Nothing yet</span></div>
+    <div class="paper" aria-hidden="true"><div>I agree to the terms above.</div><div class="sig-line"><span>Signed</span><div class="sig-slot" id="out-b"></div><span id="today"></span></div></div>
+  </div>
+  <p class="caption dim-label" id="out-size" style="margin-top:6px"></p>
+</section>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill suggested" id="png">Download PNG</button><button class="btn pill" id="svg">Download SVG</button><button class="btn pill" id="copyimg">Copy Image</button></div>
+<p class="caption dim-label" style="text-align:center">Nothing leaves your device. To clean up a photo of a signature on paper, use <a href="../signature-cleaner/index.html">Signature Cleaner</a>.</p>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, cv = $("#pad"), ctx = cv.getContext("2d"), strokes = [], undone = [], cur = null, ratio = 1, mode = "draw";
+  var FONTS = [["Caveat", "caveat"], ["Dancing Script", "dancing-script"], ["Great Vibes", "great-vibes"]], font = T.store("font") || "Dancing Script", ink = T.store("ink") || "#111111";
+  var fontData = {};
+  FONTS.forEach(function (f) {
+    if (!window.FontFace || !document.fonts) return;
+    var ff = new FontFace(f[0], "url(../../assets/fonts/hand/" + f[1] + ".woff2)"); document.fonts.add(ff); ff.load().then(function () { redraw(); }, function () {});
+  });
+  $("#fonts").innerHTML = FONTS.map(function (f) { return '<button class="font-pick" data-f="' + f[0] + '" aria-pressed="' + (f[0] === font) + '" style="font-family:\'' + f[0] + '\'" aria-label="' + f[0] + '">Your Name</button>'; }).join("");
+  $("#today").textContent = new Date().toLocaleDateString(T.LOCALE, { year: "numeric", month: "short", day: "numeric" });
+
+  /* Drawing: smooth curves through the midpoints, with a width for each point. */
+  function strokeOn(c, s, k) {
+    var p = s.pts, n = p.length; c.strokeStyle = c.fillStyle = s.color; c.lineCap = c.lineJoin = "round";
+    if (n === 1) { c.beginPath(); c.arc(p[0][0] * k, p[0][1] * k, s.w * k * p[0][2] / 2 + 0.5, 0, 7); c.fill(); return; }
+    var ax = p[0][0], ay = p[0][1];
+    for (var i = 1; i < n; i++) {
+      var mx = i < n - 1 ? (p[i][0] + p[i + 1][0]) / 2 : p[i][0], my = i < n - 1 ? (p[i][1] + p[i + 1][1]) / 2 : p[i][1];
+      c.lineWidth = Math.max(0.6, s.w * k * p[i][2]);
+      c.beginPath(); c.moveTo(ax * k, ay * k); c.quadraticCurveTo(p[i][0] * k, p[i][1] * k, mx * k, my * k); c.stroke();
+      ax = mx; ay = my;
+    }
+  }
+  function nameSize(c, w, h, text) {
+    var size = h * 0.42; c.font = size + "px '" + font + "', cursive";
+    var tw = c.measureText(text).width; if (tw > w * 0.84) size *= w * 0.84 / tw;
+    return size;
+  }
+  function typeOn(c, w, h) {
+    var text = $("#name").value.trim(); if (!text) return;
+    var size = nameSize(c, w, h, text); c.font = size + "px '" + font + "', cursive"; c.fillStyle = ink; c.textAlign = "center"; c.textBaseline = "alphabetic";
+    c.fillText(text, w / 2, h - 70);
+  }
+  function redraw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    if (mode === "draw") strokes.forEach(function (s) { strokeOn(ctx, s, ratio); });
+    else { ctx.scale(ratio, ratio); typeOn(ctx, cv.width / ratio, cv.height / ratio); }
+    $("#hint").hidden = mode === "draw" ? strokes.length > 0 : !!$("#name").value.trim();
+    $("#hint").textContent = mode === "draw" ? "Sign here with a mouse, finger or pen" : "Type your name below";
+    $("#undo").disabled = !strokes.length; $("#redo").disabled = !undone.length;
+    later();
+  }
+  function size() { ratio = window.devicePixelRatio || 1; cv.width = Math.max(1, cv.clientWidth * ratio); cv.height = Math.max(1, cv.clientHeight * ratio); redraw(); }
+  var last = null;
+  function pt(e) {
+    var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = e.timeStamp || Date.now(), f;
+    if (e.pointerType === "pen" && e.pressure) f = 0.4 + e.pressure * 1.1;
+    else if (!$("#smooth").checked || !last) f = 1;
+    else { var v = Math.hypot(x - last[0], y - last[1]) / Math.max(1, t - last[3]); f = Math.min(1.45, Math.max(0.45, 1.5 - v * 0.45)); f = last[2] * 0.65 + f * 0.35; }
+    last = [x, y, f, t]; return [x, y, f];
+  }
+  cv.addEventListener("pointerdown", function (e) {
+    if (mode !== "draw") return;
+    cv.setPointerCapture && cv.setPointerCapture(e.pointerId); last = null;
+    cur = { color: ink, w: +$("#pen").value, pts: [pt(e)] }; strokes.push(cur); undone = []; redraw();
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!cur) return; var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    evs.forEach(function (x) { var p = pt(x), q = cur.pts[cur.pts.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.8) cur.pts.push(p); });
+    redraw();
+  });
+  function end() { cur = null; } cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  function undo() { if (strokes.length) { undone.push(strokes.pop()); redraw(); } }
+  function redo() { if (undone.length) { strokes.push(undone.pop()); redraw(); } }
+  $("#undo").addEventListener("click", undo); $("#redo").addEventListener("click", redo);
+  $("#clear").addEventListener("click", function () { if (!strokes.length) return; undone = strokes.reverse(); strokes = []; redraw(); T.toast("Cleared. Press Redo to bring it back."); });
+  document.addEventListener("keydown", function (e) {
+    if (mode !== "draw" || !(e.ctrlKey || e.metaKey) || e.target.matches("input,textarea")) return;
+    var k = e.key.toLowerCase(); if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redo(); }
+  });
+
+  /* Export: the box around the ink, then a canvas or an SVG of just that part. */
+  function box(c) {
+    var pad = 10;
+    if (mode === "draw") {
+      if (!strokes.length) return null;
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      strokes.forEach(function (s) { s.pts.forEach(function (p) { var r = s.w * p[2] / 2 + 1; x0 = Math.min(x0, p[0] - r); y0 = Math.min(y0, p[1] - r); x1 = Math.max(x1, p[0] + r); y1 = Math.max(y1, p[1] + r); }); });
+      return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2 };
+    }
+    var text = $("#name").value.trim(); if (!text) return null;
+    var w = cv.clientWidth, h = cv.clientHeight, size = nameSize(c, w, h, text); c.font = size + "px '" + font + "', cursive"; c.textAlign = "center"; c.textBaseline = "alphabetic";
+    var m = c.measureText(text), l = m.actualBoundingBoxLeft != null ? m.actualBoundingBoxLeft : m.width / 2, r = m.actualBoundingBoxRight != null ? m.actualBoundingBoxRight : m.width / 2;
+    var up = m.actualBoundingBoxAscent || size * 0.8, down = m.actualBoundingBoxDescent || size * 0.3;
+    return { x: w / 2 - l - pad, y: h - 70 - up - pad, w: l + r + pad * 2, h: up + down + pad * 2, size: size, text: text };
+  }
+  function render(scale, bg) {
+    var c = document.createElement("canvas"), x = c.getContext("2d"), b = box(x); if (!b) return null;
+    c.width = Math.max(1, Math.ceil(b.w * scale)); c.height = Math.max(1, Math.ceil(b.h * scale));
+    if (bg) { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); }
+    if (mode === "draw") { x.translate(-b.x * scale, -b.y * scale); strokes.forEach(function (s) { strokeOn(x, s, scale); }); }
+    else { x.scale(scale, scale); x.translate(-b.x, -b.y); typeOn(x, cv.clientWidth, cv.clientHeight); }
+    return c;
+  }
+  var timer = 0, url = null;
+  function later() { clearTimeout(timer); timer = setTimeout(preview, 150); }
+  function preview() {
+    var c = render(2, !$("#transparent").checked);
+    if (url) { URL.revokeObjectURL(url); url = null; }
+    if (!c) { $("#out-a").innerHTML = '<span class="dim-label">Nothing yet</span>'; $("#out-b").innerHTML = ""; $("#out-size").textContent = ""; return; }
+    T.canvasBlob(c).then(function (bl) {
+      url = URL.createObjectURL(bl);
+      $("#out-a").innerHTML = '<img alt="Your signature" src="' + url + '">'; $("#out-b").innerHTML = '<img alt="" src="' + url + '">';
+      $("#out-size").textContent = "PNG " + Math.round(c.width * 1.5) + " × " + Math.round(c.height * 1.5) + " pixels" + ($("#transparent").checked ? ", clear background" : ", white background");
+    });
+  }
+  function need() { if (box(document.createElement("canvas").getContext("2d"))) return true; T.toast(mode === "draw" ? "Draw your signature first" : "Type your name first"); return false; }
+  $("#png").addEventListener("click", function () {
+    if (!need()) return; T.canvasBlob(render(3, !$("#transparent").checked)).then(function (bl) { T.download(bl, "signature.png"); });
+  });
+  $("#copyimg").addEventListener("click", function () {
+    if (!need()) return;
+    if (!navigator.clipboard || !window.ClipboardItem) { T.toast("This browser cannot copy pictures. Download the PNG instead."); return; }
+    T.canvasBlob(render(3, !$("#transparent").checked)).then(function (bl) { return navigator.clipboard.write([new ClipboardItem({ "image/png": bl })]); })
+      .then(function () { T.toast("Copied. Paste it into your document."); }, function () { T.toast("Could not copy. Download the PNG instead."); });
+  });
+  function fontURL(file) { return fetch("../../assets/fonts/hand/" + file + ".woff2").then(function (r) { return r.blob(); }).then(T.readDataURL); }
+  $("#svg").addEventListener("click", function () {
+    if (!need()) return;
+    var b = box(document.createElement("canvas").getContext("2d")), bg = $("#transparent").checked ? "" : '<rect width="100%" height="100%" fill="#fff"/>';
+    function save(body, defs) {
+      T.download(T.textBlob('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + b.w.toFixed(1) + " " + b.h.toFixed(1) + '" width="' + Math.round(b.w) + '" height="' + Math.round(b.h) + '">' + (defs || "") + bg + body + "</svg>", "image/svg+xml"), "signature.svg");
+    }
+    if (mode === "draw") {
+      save(strokes.map(function (s) {
+        var p = s.pts, X = function (q) { return (q[0] - b.x).toFixed(1); }, Y = function (q) { return (q[1] - b.y).toFixed(1); };
+        var avg = p.reduce(function (a, q) { return a + q[2]; }, 0) / p.length;
+        if (p.length === 1) return '<circle cx="' + X(p[0]) + '" cy="' + Y(p[0]) + '" r="' + (s.w * avg / 2 + 0.5).toFixed(1) + '" fill="' + s.color + '"/>';
+        var d = "M" + X(p[0]) + " " + Y(p[0]);
+        for (var i = 1; i < p.length; i++) { var e = i < p.length - 1 ? [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2] : p[i]; d += "Q" + X(p[i]) + " " + Y(p[i]) + " " + X(e) + " " + Y(e); }
+        return '<path d="' + d + '" stroke="' + s.color + '" stroke-width="' + (s.w * avg).toFixed(2) + '" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+      }).join(""));
+    } else {
+      var f = FONTS.filter(function (x) { return x[0] === font; })[0];
+      var text = '<text x="' + (cv.clientWidth / 2 - b.x).toFixed(1) + '" y="' + (cv.clientHeight - 70 - b.y).toFixed(1) + '" text-anchor="middle" font-family="\'' + font + '\', cursive" font-size="' + b.size.toFixed(1) + '" fill="' + ink + '">' + T.esc(b.text) + "</text>";
+      fontURL(f[1]).then(function (data) { save(text, "<defs><style>@font-face{font-family:'" + font + "';src:url(" + data + ") format('woff2')}</style></defs>"); }, function () { save(text); });
+    }
+  });
+
+  /* Controls. */
+  function setInk(c) {
+    ink = c; T.store("ink", c);
+    [].forEach.call(document.querySelectorAll(".ink"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-c") === c); });
+    if (mode === "draw" && strokes.length && !cur) { /* new strokes use the new colour; keep old ones */ }
+    redraw();
+  }
+  $("#inks").addEventListener("click", function (e) { var b = e.target.closest(".ink"); if (b) setInk(b.getAttribute("data-c")); });
+  $("#custom").addEventListener("input", function () { setInk($("#custom").value); });
+  $("#fonts").addEventListener("click", function (e) {
+    var b = e.target.closest(".font-pick"); if (!b) return; font = b.getAttribute("data-f"); T.store("font", font);
+    [].forEach.call(document.querySelectorAll(".font-pick"), function (x) { x.setAttribute("aria-pressed", x === b); }); redraw();
+  });
+  $("#name").addEventListener("input", function () {
+    var t = $("#name").value.trim() || "Your Name";
+    [].forEach.call(document.querySelectorAll(".font-pick"), function (x) { x.textContent = t; }); redraw();
+  });
+  $("#transparent").addEventListener("change", later);
+  T.toggleGroup($("#mode"), function (v) {
+    mode = v; $("#type-box").hidden = v !== "type"; $("#draw-btns").hidden = v !== "draw"; $("#pen-row").hidden = $("#smooth").closest(".row").hidden = v !== "draw";
+    cv.style.cursor = v === "draw" ? "crosshair" : "default"; redraw(); if (v === "type") $("#name").focus();
+  }, "draw");
+  window.__sig = { strokes: function () { return strokes; }, box: function () { return box(document.createElement("canvas").getContext("2d")); }, render: render };
+  setInk(ink);
+  window.addEventListener("resize", size); size();
+})();
+</script>
+</body>
+</html>

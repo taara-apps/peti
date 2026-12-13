@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Compound Interest Calculator · Peti</title>
+<meta name="description" content="See how savings grow with interest and monthly additions, year by year.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="compound-interest">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Currency</span></span><span class="row-suffix"><select id="cur"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Starting amount</span></span><span class="row-suffix"><input type="number" id="p" value="5000" min="0" style="width:140px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Add each month</span></span><span class="row-suffix"><input type="number" id="m" value="200" min="0" style="width:140px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Interest rate</span><span class="row-subtitle">Yearly percent</span></span><span class="row-suffix"><input type="number" id="r" value="5" step="0.01" style="width:90px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Years</span></span><span class="row-suffix"><input type="number" id="y" value="20" min="1" max="100" style="width:70px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Interest added</span></span><span class="row-suffix"><select id="k"><option value="365">Every day</option><option value="12" selected>Every month</option><option value="4">Every quarter</option><option value="2">Every half year</option><option value="1">Every year</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Inflation</span><span class="row-subtitle">Yearly percent, to see the value in today's money. Leave 0 to skip.</span></span><span class="row-suffix"><input type="number" id="inf" value="0" min="0" step="0.1" style="width:90px"></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="caption dim-label">Balance after <span id="yy">20</span> years</div><div class="value" id="fv">–</div><div class="caption dim-label" id="real"></div></div>
+<div class="chart"><div class="caption dim-label" style="margin-bottom:6px">Balance year by year</div><div id="bars"></div></div>
+<div class="chart" id="donut"></div>
+</div>
+<section class="group"><div class="group-header"><h2 class="heading">Year by year</h2></div>
+<div class="table-wrap card"><table class="data"><thead><tr><th>Year</th><th class="num">Put in</th><th class="num">Interest</th><th class="num">Balance</th></tr></thead><tbody id="tbl"></tbody></table></div>
+<div class="button-row" style="margin-top:12px"><button class="btn" id="csv">Download Table (CSV)</button></div></section>
+<p class="caption dim-label">Monthly amounts go in at the end of each month. Before tax and fees.</p>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, rows = [];
+  $("#cur").innerHTML = T.currencyOptions(T.store("cur"));
+  function run() {
+    var cur = $("#cur").value; T.store("cur", cur);
+    var P = T.num($("#p").value, 0), m = T.num($("#m").value, 0), r = T.num($("#r").value, 0) / 100, Y = Math.min(100, Math.max(1, Math.round(T.num($("#y").value, 1)))), k = +$("#k").value, inf = T.num($("#inf").value, 0) / 100;
+    /* Works month by month: each month earns the rate that the chosen compounding gives over one twelfth of a year. */
+    var monthly = Math.pow(1 + r / k, k / 12) - 1, bal = P, put = P;
+    rows = [];
+    for (var y = 1; y <= Y; y++) {
+      for (var i = 0; i < 12; i++) { bal = bal * (1 + monthly) + m; put += m; }
+      rows.push([y, put, bal - put, bal]);
+    }
+    $("#yy").textContent = Y;
+    $("#fv").textContent = T.money(bal, cur);
+    $("#real").textContent = inf ? "About " + T.money(bal / Math.pow(1 + inf, Y), cur) + " in today's money" : "";
+    T.bars($("#bars"), rows.map(function (x) { return { label: "Y" + x[0], values: [x[1], Math.max(0, x[2])] }; }), ["Put in", "Interest"], function (v) { return T.money(v, cur); });
+    T.donut($("#donut"), [{ label: "Starting amount", value: P, text: T.money(P, cur) }, { label: "Monthly additions", value: put - P, text: T.money(put - P, cur) }, { label: "Interest", value: Math.max(0, bal - put), text: T.money(bal - put, cur) }]);
+    $("#tbl").innerHTML = rows.map(function (x) { return "<tr><td>" + x[0] + '</td><td class="num">' + T.money(x[1], cur) + '</td><td class="num">' + T.money(x[2], cur) + '</td><td class="num">' + T.money(x[3], cur) + "</td></tr>"; }).join("");
+  }
+  $("#csv").addEventListener("click", function () {
+    T.download(T.textBlob(T.toCSV([["Year", "Put in", "Interest", "Balance"]].concat(rows.map(function (x) { return [x[0], x[1].toFixed(2), x[2].toFixed(2), x[3].toFixed(2)]; }))), "text/csv"), "compound-interest.csv");
+  });
+  T.onInput(document.querySelector("main"), run); run();
+})();
+</script>
+</body>
+</html>

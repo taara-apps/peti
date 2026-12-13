@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Rotate and Flip · Peti</title>
+<meta name="description" content="Turn or mirror pictures, and straighten a tilted horizon.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="rotate-flip">
+<main class="page"><div class="clamp wide">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Add Pictures</h2><p>Drop pictures here, paste them, or choose files. Every picture you add turns the same way.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Pictures…</button></div></div>
+</div>
+<div class="clamp xl split" id="work" hidden>
+<div class="pane-out">
+  <div class="preview-area checker photo-stage"><canvas role="img" aria-label="Preview" id="cv"></canvas></div>
+  <div class="compare-bar"><span id="info">–</span></div>
+  <div class="thumb-grid" id="grid" style="margin-top:12px"></div>
+  <div class="button-row center" style="margin-top:12px"><button class="btn" id="more">Add More…</button><button class="btn flat" id="clear">Clear</button></div>
+</div>
+<div class="pane-in">
+<section class="group"><div class="group-header"><h2 class="heading">Turn</h2></div><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Quarter turns</span></span><span class="row-suffix"><div class="button-row"><button class="btn" id="left" title="Turn left"></button><button class="btn" id="right" title="Turn right"></button><button class="btn" id="half">Turn 180°</button></div></span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Mirror</span></span><span class="row-suffix"><div class="button-row"><button class="btn" id="fh" aria-pressed="false">Left to right</button><button class="btn" id="fv" aria-pressed="false">Top to bottom</button></div></span></div>
+  <label class="row"><span class="row-text"><span class="row-title">Straighten</span><span class="row-subtitle">Small turn for a tilted horizon</span></span><span class="row-suffix"><input type="range" id="tilt" min="-45" max="45" step="0.5" value="0"> <span id="tilt-v" class="mono slider-v">0°</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Cut off the empty corners</span><span class="row-subtitle">After a small turn, crops so no edge shows</span></span><span class="switch"><input type="checkbox" id="trim" checked><span></span></span></label>
+  <label class="row" id="fill-row" hidden><span class="row-text"><span class="row-title">Corner colour</span><span class="row-subtitle">Used when the corners are kept</span></span><span class="row-suffix"><input type="color" id="fill" value="#ffffff"></span></label>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Save</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Save as</span></span><span class="row-suffix"><select id="type"><option value="same">Same as each picture</option><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></span></label>
+</div></section>
+<div class="button-row center"><button class="btn flat" id="reset">Start Over</button><button class="btn pill suggested" id="save">Download</button></div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, files = [], sel = 0, cv = $("#cv"), rot = 0, fh = false, fv = false;
+  $("#drop-icon").innerHTML = T.icon("image", "status-icon");
+  $("#left").innerHTML = T.icon("go-previous") + " Left"; $("#right").innerHTML = "Right " + T.icon("go-next");
+  /* Largest upright rectangle that fits inside a w×h picture turned by angle a. */
+  function inner(w, h, a) {
+    a = Math.abs(a) % Math.PI; if (a > Math.PI / 2) a = Math.PI - a;
+    var s = Math.sin(a), c = Math.cos(a), long = Math.max(w, h), short = Math.min(w, h), wide = w >= h;
+    if (short <= 2 * s * c * long || Math.abs(s - c) < 1e-10) { var x = 0.5 * short; return wide ? { w: x / s, h: x / c } : { w: x / c, h: x / s }; }
+    var c2 = c * c - s * s; return { w: (w * c - h * s) / c2, h: (h * c - w * s) / c2 };
+  }
+  function dims(w, h) {
+    var q = ((rot % 4) + 4) % 4, tilt = +$("#tilt").value * Math.PI / 180;
+    var bw = q % 2 ? h : w, bh = q % 2 ? w : h, a = Math.abs(tilt);
+    var W = Math.round(bw * Math.cos(a) + bh * Math.sin(a)), H = Math.round(bw * Math.sin(a) + bh * Math.cos(a));
+    if (tilt && $("#trim").checked) { var r = inner(bw, bh, tilt); W = Math.max(1, Math.floor(r.w)); H = Math.max(1, Math.floor(r.h)); }
+    return { W: W, H: H, q: q, tilt: tilt };
+  }
+  /* Mirror is done first in screen terms, so "left to right" always means the picture as you see it. */
+  function render(src, type) {
+    var d = dims(src.width, src.height), c = document.createElement("canvas"); c.width = d.W; c.height = d.H; var x = c.getContext("2d");
+    if (d.tilt && !$("#trim").checked && type !== "image/png" && type !== "image/webp") { x.fillStyle = $("#fill").value; x.fillRect(0, 0, d.W, d.H); }
+    x.translate(d.W / 2, d.H / 2); x.scale(fh ? -1 : 1, fv ? -1 : 1); x.rotate(d.q * Math.PI / 2 + d.tilt);
+    x.drawImage(src, -src.width / 2, -src.height / 2); return c;
+  }
+  function typeFor(item) { var t = $("#type").value; if (t !== "same") return t; return /png|webp/.test(item.file.type) ? item.file.type : (/gif|svg/.test(item.file.type) ? "image/png" : "image/jpeg"); }
+  function small(img) { var s = Math.min(1, 1000 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s)); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c; }
+  var queued = false;
+  function draw() {
+    $("#tilt-v").textContent = (+$("#tilt").value).toFixed(1).replace(/\.0$/, "") + "°"; $("#fill-row").hidden = !+$("#tilt").value || $("#trim").checked;
+    $("#fh").setAttribute("aria-pressed", fh); $("#fv").setAttribute("aria-pressed", fv);
+    var item = files[sel]; if (!item || !item.small || queued) return; queued = true;
+    requestAnimationFrame(function () {
+      queued = false; var c = render(item.small, typeFor(item)); cv.width = c.width; cv.height = c.height; cv.getContext("2d").drawImage(c, 0, 0);
+      var full = dims(item.img.width, item.img.height);
+      $("#info").textContent = item.img.width + " × " + item.img.height + " → " + full.W + " × " + full.H;
+    });
+  }
+  function add(list) {
+    list.forEach(function (f) {
+      var item = { file: f, el: T.h('<button type="button" class="thumb"><div class="thumb-img"></div><div class="thumb-name"></div></button>') };
+      item.el.querySelector(".thumb-name").textContent = f.name; $("#grid").appendChild(item.el); files.push(item);
+      item.ready = T.decodeImage(f).then(function (img) { item.img = img; item.small = small(img); item.el.querySelector(".thumb-img").appendChild(small(img)); draw(); },
+        function () { item.el.classList.add("error"); item.el.querySelector(".thumb-name").textContent = "Cannot open " + f.name; });
+    });
+    $("#drop").hidden = files.length > 0; $("#work").hidden = !files.length; mark();
+  }
+  function mark() { T.$$(".thumb", $("#grid")).forEach(function (t, i) { t.classList.toggle("selected", i === sel); }); }
+  $("#grid").addEventListener("click", function (e) { var t = e.target.closest(".thumb"); if (!t) return; sel = T.$$(".thumb", $("#grid")).indexOf(t); mark(); draw(); });
+  $("#left").addEventListener("click", function () { rot--; draw(); }); $("#right").addEventListener("click", function () { rot++; draw(); }); $("#half").addEventListener("click", function () { rot += 2; draw(); });
+  $("#fh").addEventListener("click", function () { fh = !fh; draw(); }); $("#fv").addEventListener("click", function () { fv = !fv; draw(); });
+  $("#reset").addEventListener("click", function () { rot = 0; fh = fv = false; $("#tilt").value = 0; draw(); });
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", multiple: true, paste: true, onFiles: add });
+  $("#pick").addEventListener("click", dz.open); $("#more").addEventListener("click", dz.open);
+  $("#clear").addEventListener("click", function () { files = []; sel = 0; $("#grid").innerHTML = ""; $("#drop").hidden = false; $("#work").hidden = true; });
+  T.onInput($("#work"), draw);
+  var EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+  $("#save").addEventListener("click", function () {
+    Promise.all(files.map(function (f) { return f.ready; })).then(function () {
+      var good = files.filter(function (f) { return f.img; });
+      return Promise.all(good.map(function (f) { var t = typeFor(f); return T.canvasBlob(render(f.img, t), t, 0.92).then(function (b) { return { name: T.baseName(f.file.name) + "-turned." + EXT[t], blob: b }; }); }));
+    }).then(function (out) { if (out.length === 1) T.download(out[0].blob, out[0].name); else if (out.length) T.zipAndDownload(out, "turned-pictures.zip"); });
+  });
+})();
+</script>
+</body>
+</html>

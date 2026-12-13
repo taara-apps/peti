@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Fixed Deposit Calculator · Peti</title>
+<meta name="description" content="See what a fixed deposit, term deposit, CD or GIC is worth when it matures.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="fd-calculator">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Currency</span></span><span class="row-suffix"><select id="cur"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Amount deposited</span></span><span class="row-suffix"><input type="number" id="p" value="10000" min="0" style="width:140px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Interest rate</span><span class="row-subtitle">Yearly percent</span></span><span class="row-suffix"><input type="number" id="rate" value="4" min="0" step="0.01" style="width:90px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Length</span></span><span class="row-suffix"><input type="number" id="len" value="3" min="0" style="width:70px"> <select id="unit"><option value="12">years</option><option value="1">months</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Interest added</span><span class="row-subtitle">Check your bank. Some add it once a year.</span></span><span class="row-suffix"><select id="freq"><option value="4">Every quarter</option><option value="12">Every month</option><option value="2">Every half year</option><option value="1">Every year</option><option value="0">Simple interest</option></select></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="caption dim-label">Value at maturity</div><div class="value" id="mat">–</div></div>
+<section class="group"><div class="boxed-list">
+  <div class="row result"><span class="row-text"><span class="row-title">Interest earned</span></span><span class="value" id="int">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Effective yearly rate</span></span><span class="value" id="eff">–</span></div>
+</div></section>
+<div class="chart" id="donut"></div>
+<p class="caption dim-label">Before tax. Banks may round differently, so treat the result as an estimate.</p>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  $("#cur").innerHTML = T.currencyOptions(T.store("cur"));
+  function run() {
+    var cur = $("#cur").value; T.store("cur", cur);
+    var P = T.num($("#p").value, 0), r = T.num($("#rate").value, 0) / 100, months = T.num($("#len").value, 0) * +$("#unit").value, t = months / 12, k = +$("#freq").value;
+    var A = k === 0 ? P * (1 + r * t) : P * Math.pow(1 + r / k, k * t);
+    $("#mat").textContent = T.money(A, cur, 2);
+    $("#int").textContent = T.money(A - P, cur, 2);
+    T.donut($("#donut"), [{ label: "Amount deposited", value: P, text: T.money(P, cur) }, { label: "Interest earned", value: Math.max(0, A - P), text: T.money(A - P, cur) }]);
+    $("#eff").textContent = k === 0 ? T.fmt(r * 100, 3) + "%" : T.fmt((Math.pow(1 + r / k, k) - 1) * 100, 3) + "%";
+  }
+  T.onInput(document.querySelector("main"), run); run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Roman Numerals · Peti</title>
+<meta name="description" content="Turn numbers into Roman numerals and back, one symbol at a time.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="roman-numerals">
+<style>
+.rn-big { font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 800; letter-spacing: .04em; text-align: center; padding: 18px 8px; overflow-wrap: anywhere; }
+.rn-parts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.rn-parts span { display: inline-flex; flex-direction: column; align-items: center; padding: 6px 10px; border-radius: 10px; background: var(--card-bg); border: 1px solid var(--card-border); animation: pop .35s var(--ease-spring) both; }
+.rn-parts b { font-size: 18px; }
+.rn-parts small { font-size: 12px; color: var(--row-subtitle); }
+</style>
+<main class="page"><div class="clamp">
+<section class="group"><div class="group-header"><h2 class="heading">Convert</h2><p>Type a number from 1 to 3999, or Roman numerals such as MMXXVI.</p></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Number or numerals</span></span><span class="row-suffix grow"><input type="text" id="in" value="2026" style="width:100%" aria-label="Number or Roman numerals" spellcheck="false" autocomplete="off"></span></label>
+</div></section>
+<section class="group"><div class="view-box"><div class="rn-big" id="out" aria-live="polite">MMXXVI</div><div class="rn-parts" id="parts"></div></div></section>
+<p class="banner" id="err" hidden></p>
+<section class="group"><div class="group-header"><h2 class="heading">Quick picks</h2></div><div class="boxed-list">
+  <div class="row"><div class="button-row" id="picks"></div></div>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Symbols</h2></div><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000</span><span class="row-subtitle">A smaller symbol before a larger one is taken away: IV is 4, XC is 90, CM is 900.</span></span></div>
+</div></section>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, V = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+  function toRoman(n) { var out = [], r = n; V.forEach(function (p) { while (r >= p[0]) { out.push(p); r -= p[0]; } }); return out; }
+  function fromRoman(s) {
+    s = s.toUpperCase(); var i = 0, n = 0, out = [];
+    V.forEach(function (p) { while (s.substr(i, p[1].length) === p[1]) { n += p[0]; i += p[1].length; out.push(p); } });
+    if (i !== s.length || !n) return null;
+    if (toRoman(n).map(function (p) { return p[1]; }).join("") !== s) return { n: n, odd: true, parts: out };
+    return { n: n, parts: out };
+  }
+  function draw() {
+    var s = $("#in").value.trim(), parts = null, big = "";
+    $("#err").hidden = true;
+    if (!s) { $("#out").textContent = "–"; $("#parts").innerHTML = ""; return; }
+    if (/^\d[\d,\s]*$/.test(s)) {
+      var n = parseInt(s.replace(/[,\s]/g, ""), 10);
+      if (n < 1 || n > 3999) { $("#err").textContent = "Roman numerals cover 1 to 3999."; $("#err").hidden = false; $("#out").textContent = "–"; $("#parts").innerHTML = ""; return; }
+      parts = toRoman(n); big = parts.map(function (p) { return p[1]; }).join("");
+    } else if (/^[ivxlcdm]+$/i.test(s)) {
+      var r = fromRoman(s);
+      if (!r) { $("#err").textContent = "That is not a valid Roman numeral."; $("#err").hidden = false; $("#out").textContent = "–"; $("#parts").innerHTML = ""; return; }
+      parts = r.parts; big = String(r.n);
+      if (r.odd) { $("#err").textContent = "This reads as " + r.n + ", but the usual way to write it is " + toRoman(r.n).map(function (p) { return p[1]; }).join("") + "."; $("#err").hidden = false; }
+    } else { $("#err").textContent = "Use digits, or the letters I, V, X, L, C, D and M."; $("#err").hidden = false; $("#out").textContent = "–"; $("#parts").innerHTML = ""; return; }
+    $("#out").textContent = big;
+    $("#parts").innerHTML = parts.map(function (p, i) { return '<span style="animation-delay:' + i * 40 + 'ms"><b>' + p[1] + "</b><small>" + p[0] + "</small></span>"; }).join("");
+  }
+  var y = new Date().getFullYear();
+  $("#picks").innerHTML = [y, 1999, 2000, 3999, "XLII", "MCMLXXXIV"].map(function (v) { return '<button class="btn pill small">' + v + "</button>"; }).join("");
+  $("#picks").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { $("#in").value = b.textContent; draw(); } });
+  $("#in").value = y; T.onInput($("#in").closest("section"), draw, 60); draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Average Calculator · Peti</title>
+<meta name="description" content="Paste numbers to get the mean, median, mode, spread and a picture of them.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="average-calculator">
+<style>
+.st-plot { width: 100%; height: auto; display: block; }
+.st-plot .dot { fill: var(--accent-bg); opacity: .75; }
+.st-plot .axis { stroke: var(--card-border); }
+.st-plot text { fill: var(--label-secondary); font-size: 11px; }
+.st-plot .mean { stroke: #e01b24; stroke-width: 2; }
+.st-plot .median { stroke: #f6d32d; stroke-width: 3; }
+.st-plot .box { fill: color-mix(in srgb, var(--accent-bg) 14%, transparent); stroke: var(--accent-bg); }
+.st-key { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--label-secondary); margin-top: 6px; }
+.st-key i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+</style>
+<main class="page"><div class="clamp wide">
+<div class="split">
+<div class="pane-in">
+<section class="group"><div class="group-header"><h2 class="heading">Numbers</h2><p>Paste or type numbers, split by commas, spaces or new lines. You can paste a column from a spreadsheet.</p></div>
+<textarea class="view mono" id="in" rows="7" aria-label="Numbers" spellcheck="false">12, 15, 15, 18, 21, 22, 22, 22, 25, 31, 47</textarea></section>
+<section class="group"><div class="group-header"><h2 class="heading">Options</h2></div><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Spread</span><span class="row-subtitle">Sample if the numbers are part of a bigger group</span></span><span class="row-suffix"><div class="toggle-group" id="kind"><button data-value="sample">Sample</button><button data-value="pop">Whole Group</button></div></span></div>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Picture</h2></div>
+<div class="view-box"><svg class="st-plot" id="plot" viewBox="0 0 600 170" role="img" aria-label="Dot plot and box plot of the numbers"></svg>
+<div class="st-key"><span><i style="background:#e01b24"></i>Mean</span><span><i style="background:#f6d32d"></i>Median</span><span><i style="background:var(--accent-bg)"></i>Middle half of the numbers</span></div></div></section>
+</div>
+<div class="pane-out">
+<section class="group"><div class="group-header"><h2 class="heading">Results</h2></div><div class="boxed-list">
+  <div class="row result"><span class="row-text"><span class="row-title">Mean</span><span class="row-subtitle">The average</span></span><span class="value" id="mean">–</span><button class="btn flat icon-only small" data-copy="mean" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">Median</span><span class="row-subtitle">The middle value</span></span><span class="value" id="median">–</span><button class="btn flat icon-only small" data-copy="median" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">Mode</span><span class="row-subtitle">The most common value</span></span><span class="value" id="mode">–</span><button class="btn flat icon-only small" data-copy="mode" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">Range</span></span><span class="value" id="range">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Standard deviation</span></span><span class="value" id="sd">–</span><button class="btn flat icon-only small" data-copy="sd" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">Count</span></span><span class="value" id="count">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Sum</span></span><span class="value" id="sum">–</span><button class="btn flat icon-only small" data-copy="sum" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">Smallest</span></span><span class="value" id="min">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Largest</span></span><span class="value" id="max">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Lower and upper quartile</span></span><span class="value" id="q">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Geometric mean</span></span><span class="value" id="gmean">–</span></div>
+</div></section>
+<p class="caption dim-label" id="skipped"></p>
+</div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, kind = T.toggleGroup($("#kind"), draw, "sample");
+  function nums() {
+    var bad = 0, out = [];
+    $("#in").value.split(/[\s,;\t]+/).forEach(function (s) { if (!s) return; var n = Number(s.replace(/[^\d.eE+\-]/g, "")); if (s.replace(/[^\d]/g, "") === "" || !isFinite(n)) bad++; else out.push(n); });
+    return { n: out, bad: bad };
+  }
+  function q(sorted, p) { var i = (sorted.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo); }
+  function f(n) { return T.fmt(n, 6); }
+  var ids = ["mean", "median", "mode", "range", "sd", "count", "sum", "min", "max", "q", "gmean"];
+  function draw() {
+    var r = nums(), a = r.n;
+    $("#skipped").textContent = r.bad ? r.bad + (r.bad === 1 ? " entry was" : " entries were") + " not a number and left out." : "";
+    if (!a.length) { ids.forEach(function (id) { $("#" + id).textContent = "–"; }); $("#plot").innerHTML = ""; return; }
+    var s = a.slice().sort(function (x, y) { return x - y; }), n = a.length, sum = a.reduce(function (x, y) { return x + y; }, 0), mean = sum / n;
+    var med = q(s, 0.5), counts = {}, best = 0;
+    a.forEach(function (x) { counts[x] = (counts[x] || 0) + 1; best = Math.max(best, counts[x]); });
+    var modes = Object.keys(counts).filter(function (k) { return counts[k] === best; }).map(Number);
+    var ss = a.reduce(function (x, y) { return x + (y - mean) * (y - mean); }, 0), div = kind.value() === "pop" ? n : n - 1;
+    $("#mean").textContent = f(mean); $("#median").textContent = f(med);
+    $("#mode").textContent = best === 1 ? "No value repeats" : modes.length > 5 ? modes.length + " values tie" : modes.map(f).join(", ") + " (" + best + " times)";
+    $("#range").textContent = f(s[n - 1] - s[0]);
+    $("#sd").textContent = div > 0 ? f(Math.sqrt(ss / div)) : "Needs 2 numbers";
+    $("#count").textContent = n; $("#sum").textContent = f(sum); $("#min").textContent = f(s[0]); $("#max").textContent = f(s[n - 1]);
+    $("#q").textContent = f(q(s, 0.25)) + " and " + f(q(s, 0.75));
+    $("#gmean").textContent = s[0] > 0 ? f(Math.exp(a.reduce(function (x, y) { return x + Math.log(y); }, 0) / n)) : "Only for numbers above 0";
+    // plot
+    var lo = s[0], hi = s[n - 1]; if (lo === hi) { lo -= 1; hi += 1; }
+    var X = function (v) { return 30 + (v - lo) / (hi - lo) * 540; }, stacks = {}, dots = "";
+    s.forEach(function (v) { var k = Math.round(X(v) / 9); stacks[k] = (stacks[k] || 0) + 1; if (stacks[k] <= 9) dots += '<circle class="dot" cx="' + X(v).toFixed(1) + '" cy="' + (96 - (stacks[k] - 1) * 9) + '" r="4"/>'; });
+    var q1 = X(q(s, 0.25)), q3 = X(q(s, 0.75));
+    $("#plot").innerHTML = '<line class="axis" x1="30" x2="570" y1="104" y2="104"/>' + dots +
+      '<rect class="box" x="' + q1.toFixed(1) + '" y="118" width="' + Math.max(1, q3 - q1).toFixed(1) + '" height="22" rx="4"/>' +
+      '<line class="axis" x1="' + X(s[0]) + '" x2="' + q1 + '" y1="129" y2="129"/><line class="axis" x1="' + q3 + '" x2="' + X(s[n - 1]) + '" y1="129" y2="129"/>' +
+      '<line class="median" x1="' + X(med) + '" x2="' + X(med) + '" y1="114" y2="144"/><line class="mean" x1="' + X(mean) + '" x2="' + X(mean) + '" y1="20" y2="104" stroke-dasharray="4 3"/>' +
+      '<text x="30" y="162">' + T.esc(f(s[0])) + '</text><text x="570" y="162" text-anchor="end">' + T.esc(f(s[n - 1])) + "</text>";
+  }
+  T.onInput($("#in").closest("section"), draw, 150); draw();
+})();
+</script>
+</body>
+</html>

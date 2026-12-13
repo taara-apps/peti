@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Tip and Bill Splitter · Peti</title>
+<meta name="description" content="Add a tip and split the bill between friends.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="tip-calculator">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Currency</span></span><span class="row-suffix"><select id="cur"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Bill</span></span><span class="row-suffix"><input type="number" id="bill" value="86.40" min="0" step="0.01" style="width:140px"></span></label>
+  <div class="row"><span class="row-text"><span class="row-title">Tip</span></span><span class="row-suffix"><span class="chip-row" id="tips"><button class="chip" type="button" data-v="10">10%</button><button class="chip" type="button" data-v="15">15%</button><button class="chip" type="button" data-v="18" aria-pressed="true">18%</button><button class="chip" type="button" data-v="20">20%</button><button class="chip" type="button" data-v="25">25%</button></span></span></div>
+  <label class="row"><span class="row-text"><span class="row-title">Custom tip</span><span class="row-subtitle">Percent</span></span><span class="row-suffix"><input type="number" id="tip" value="18" min="0" step="0.5" style="width:80px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Tip on the amount before tax</span><span class="row-subtitle">Then enter the tax that is on the bill</span></span><span class="switch"><input type="checkbox" id="pretax"><span></span></span></label>
+  <label class="row" id="tax-row" hidden><span class="row-text"><span class="row-title">Tax on the bill</span></span><span class="row-suffix"><input type="number" id="tax" value="0" min="0" step="0.01" style="width:120px"></span></label>
+  <div class="row"><span class="row-text"><span class="row-title">People</span></span><span class="row-suffix"><button class="btn icon-only" id="minus" aria-label="One fewer person">−</button><input type="number" id="people" aria-label="Number of people" value="2" min="1" max="99" style="width:64px;text-align:center"><button class="btn icon-only" id="plus" aria-label="One more person">+</button></span></div>
+  <label class="row"><span class="row-text"><span class="row-title">Round up</span><span class="row-subtitle">So each person pays an even amount</span></span><span class="row-suffix"><select id="round"><option value="0">No</option><option value="1">To a whole amount</option><option value="5">To the nearest 5</option></select></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="caption dim-label">Each person pays</div><div class="value" id="each">–</div><div class="caption dim-label" id="each-sub"></div></div>
+<div class="chart" id="donut"></div>
+<section class="group"><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Tip</span></span><span class="value" id="tipv">–</span></div>
+  <div class="row result"><span class="row-text"><span class="row-title">Total with tip</span></span><span class="value" id="total">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Tip each person pays</span></span><span class="value" id="tipeach">–</span></div>
+</div></section>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  $("#cur").innerHTML = T.currencyOptions(T.store("cur"));
+  function mark() { T.$$("#tips .chip").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-v") === T.num($("#tip").value, -1))); }); }
+  function run() {
+    var cur = $("#cur").value; T.store("cur", cur);
+    var bill = T.num($("#bill").value, 0), pct = T.num($("#tip").value, 0) / 100, n = Math.max(1, Math.round(T.num($("#people").value, 1)));
+    var pre = $("#pretax").checked, tax = pre ? T.num($("#tax").value, 0) : 0;
+    $("#tax-row").hidden = !pre;
+    var tip = (pre ? Math.max(0, bill - tax) : bill) * pct, total = bill + tip, each = total / n, step = +$("#round").value;
+    if (step) { each = Math.ceil(each / step - 1e-9) * step; tip = each * n - bill; total = each * n; }
+    $("#each").textContent = T.money(each, cur, 2);
+    $("#each-sub").textContent = n === 1 ? "1 person" : n + " people";
+    $("#tipv").textContent = T.money(tip, cur, 2) + (bill ? " · " + T.fmt(tip / (pre ? Math.max(1e-9, bill - tax) : bill) * 100, 1) + "%" : "");
+    $("#total").textContent = T.money(total, cur, 2);
+    $("#tipeach").textContent = T.money(tip / n, cur, 2);
+    T.donut($("#donut"), [{ label: "Bill", value: bill, text: T.money(bill, cur, 2) }, { label: "Tip", value: Math.max(0, tip), text: T.money(tip, cur, 2) }]);
+    mark();
+  }
+  $("#tips").addEventListener("click", function (e) { var b = e.target.closest(".chip"); if (!b) return; $("#tip").value = b.getAttribute("data-v"); run(); });
+  $("#minus").addEventListener("click", function () { $("#people").value = Math.max(1, T.num($("#people").value, 1) - 1); run(); });
+  $("#plus").addEventListener("click", function () { $("#people").value = Math.min(99, T.num($("#people").value, 1) + 1); run(); });
+  T.onInput(document.querySelector("main"), run); run();
+})();
+</script>
+</body>
+</html>

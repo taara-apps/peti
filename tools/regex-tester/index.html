@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Regex Tester · Peti</title>
+<meta name="description" content="Write a regular expression and see every match light up.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="regex-tester">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+  <section class="group"><div class="boxed-list">
+    <label class="row"><span class="row-text"><span class="row-title">Pattern</span></span><span class="row-suffix grow"><div style="display:flex;align-items:center;gap:6px"><span class="mono dim-label">/</span><input type="text" id="re" class="mono" spellcheck="false" style="flex:1;min-width:0" value="(\w+)@(\w+)\.com"><span class="mono dim-label">/</span><input type="text" id="flags" class="mono" spellcheck="false" style="width:70px" value="gi"></div></span></label>
+    <div class="row"><span class="row-text"><span class="row-title">Check</span></span><span class="value" id="err">–</span></div>
+  </div></section>
+  <div class="chips" id="flag-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">
+    <button class="chip" data-f="g" title="Find every match, not only the first">g all</button><button class="chip" data-f="i" title="Ignore capitals">i case</button><button class="chip" data-f="m" title="^ and $ match at each line">m lines</button><button class="chip" data-f="s" title=". also matches new lines">s dot-all</button><button class="chip" data-f="u" title="Full Unicode">u unicode</button>
+  </div>
+  <h2 class="heading">Test text</h2>
+  <div style="position:relative;background:var(--card-bg);border-radius:var(--radius-card)">
+    <div id="hl" class="mono" aria-hidden="true" style="position:absolute;left:0;top:0;right:0;padding:var(--space-2);border:1px solid transparent;white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;color:transparent;pointer-events:none"></div>
+    <textarea class="view mono" id="text" aria-label="Test text" rows="10" spellcheck="false" style="position:relative;background:transparent">Write to anna@example.com or team@peti.com.
+Old address: bob@mail.org</textarea>
+  </div>
+  <section class="group" style="margin-top:14px"><div class="group-header"><h2 class="heading">Replace</h2></div><div class="boxed-list">
+    <label class="row"><span class="row-text"><span class="row-title">Replace with</span><span class="row-subtitle">Use $1, $2 for groups, $&amp; for the whole match</span></span><span class="row-suffix grow"><input type="text" id="rep" class="mono" value="$1 at $2"></span></label>
+  </div></section>
+  <textarea class="view mono" id="replaced" aria-label="Text after replace" rows="4" readonly></textarea>
+  <div class="button-row" style="margin-top:8px"><button class="btn" data-copy="replaced">Copy Result</button></div>
+</div>
+<div class="pane-out">
+  <section class="group" id="matches"><div class="group-header"><h2 class="heading">Matches</h2></div><div class="boxed-list"></div></section>
+  <section class="group"><div class="group-header"><h2 class="heading">Quick help</h2></div><div class="boxed-list">
+    <div class="row"><span class="row-text mono caption" style="line-height:1.9">\d digit · \w letter, digit or _ · \s space<br>. any sign · ^ start · $ end<br>* 0 or more · + 1 or more · ? 0 or 1 · {2,5}<br>[abc] one of · [^abc] none of · (a|b) a or b<br>( ) group · (?&lt;name&gt; ) named group · (?: ) no group</span></div>
+  </div></section>
+  <section class="group"><div class="group-header"><h2 class="heading">Common patterns</h2><p>Tap one to try it.</p></div><div class="boxed-list">
+    <div id="presets" style="display:flex;flex-wrap:wrap;gap:6px;padding:10px"></div>
+  </div></section>
+</div>
+</div></main>
+<style>#hl mark { background: color-mix(in srgb, var(--accent-bg) 30%, transparent); border-radius: 3px; color: transparent; } #hl mark.alt { background: color-mix(in srgb, #e5a50a 40%, transparent); }</style>
+<script>
+(function () {
+  var $ = T.$, $$ = T.$$;
+  var PRESETS = [["Email", "[\\w.+-]+@[\\w-]+\\.[\\w.-]+", "g"], ["Web link", "https?:\\/\\/[^\\s)]+", "g"], ["Phone (digits, spaces, +)", "\\+?\\d[\\d\\s().-]{6,}\\d", "g"], ["Date YYYY-MM-DD", "\\b(\\d{4})-(\\d{2})-(\\d{2})\\b", "g"], ["Number", "-?\\d+(?:[.,]\\d+)?", "g"], ["Hex colour", "#(?:[0-9a-fA-F]{3}){1,2}\\b", "g"], ["IPv4 address", "\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b", "g"], ["Repeated word", "\\b(\\w+)\\s+\\1\\b", "gi"], ["Blank lines", "^\\s*$", "gm"], ["Hashtag", "#\\w+", "g"]];
+  PRESETS.forEach(function (p) { var b = document.createElement("button"); b.className = "chip"; b.textContent = p[0]; b.addEventListener("click", function () { $("#re").value = p[1]; $("#flags").value = p[2]; run(); }); $("#presets").appendChild(b); });
+  function syncChips() { var f = $("#flags").value; $$("#flag-chips .chip").forEach(function (c) { c.setAttribute("aria-pressed", f.indexOf(c.dataset.f) >= 0 ? "true" : "false"); }); }
+  $("#flag-chips").addEventListener("click", function (e) {
+    var c = e.target.closest("[data-f]"); if (!c) return; var f = $("#flags").value, x = c.dataset.f;
+    $("#flags").value = f.indexOf(x) >= 0 ? f.replace(x, "") : f + x; run();
+  });
+  function sync() { var t = $("#text"), h = $("#hl"); h.style.height = t.offsetHeight + "px"; h.scrollTop = t.scrollTop; }
+  $("#text").addEventListener("scroll", sync);
+  function run() {
+    syncChips(); var src = $("#re").value, flags = $("#flags").value.replace(/[^dgimsuyv]/g, ""), text = $("#text").value, re, list = $("#matches").querySelector(".boxed-list");
+    try { re = new RegExp(src, flags); } catch (e) { $("#err").textContent = e.message.replace(/^Invalid regular expression: \/.*\/[a-z]*: /, "").replace(/^Invalid regular expression: /, ""); $("#err").classList.add("error"); $("#hl").textContent = text; list.innerHTML = ""; $("#replaced").value = ""; return; }
+    $("#err").classList.remove("error");
+    var found = [], g = new RegExp(src, flags.indexOf("g") >= 0 ? flags : flags + "g"), m, guard = 0;
+    if (src) while ((m = g.exec(text)) && guard++ < 5000) { found.push(m); if (m[0] === "") g.lastIndex++; if (flags.indexOf("g") < 0) break; }
+    $("#err").textContent = !src ? "Type a pattern" : found.length ? found.length + (found.length === 1 ? " match" : " matches") + (guard >= 5000 ? " (stopped at 5000)" : "") : "No matches";
+    var html = "", at = 0;
+    found.forEach(function (x, i) { html += T.esc(text.slice(at, x.index)) + '<mark class="' + (i % 2 ? "alt" : "") + '">' + T.esc(x[0]) + "</mark>"; at = x.index + x[0].length; });
+    $("#hl").innerHTML = html + T.esc(text.slice(at)) + "\n"; sync();
+    list.innerHTML = found.slice(0, 200).map(function (x, i) {
+      var groups = x.slice(1).map(function (v, j) { return "$" + (j + 1) + " = " + (v == null ? "(none)" : '"' + T.esc(v) + '"'); });
+      if (x.groups) Object.keys(x.groups).forEach(function (k) { groups.push(T.esc(k) + ' = "' + T.esc(x.groups[k] || "") + '"'); });
+      return '<div class="row"><span class="row-text"><span class="row-title mono">' + (i + 1) + '. "' + T.esc(x[0]) + '"</span><span class="row-subtitle mono">at ' + x.index + (groups.length ? " · " + groups.join(" · ") : "") + "</span></span></div>";
+    }).join("") || '<div class="row"><span class="row-text"><span class="row-subtitle">No matches yet.</span></span></div>';
+    try { $("#replaced").value = text.replace(re, $("#rep").value); } catch (e) { $("#replaced").value = ""; }
+    T.store("last", JSON.stringify([src, flags]));
+  }
+  var last = T.store("last"); if (last) try { last = JSON.parse(last); $("#re").value = last[0]; $("#flags").value = last[1]; } catch (e) {}
+  T.onInput(document.querySelector("main"), run, 120); window.addEventListener("resize", sync); run();
+})();
+</script>
+</body>
+</html>

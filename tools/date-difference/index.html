@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Date Difference · Peti</title>
+<meta name="description" content="Count the days, weeks and months between two dates, or add days to a date.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="date-difference">
+<main class="page"><div class="clamp xl">
+<div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="Mode">
+  <button data-value="between" aria-pressed="true">Between Dates</button>
+  <button data-value="add">Add or Subtract</button>
+</div></div>
+<div id="between" class="split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Start date</span></span><span class="row-suffix"><input type="date" id="d1"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">End date</span></span><span class="row-suffix"><input type="date" id="d2"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Count the end date</span><span class="row-subtitle">Adds one day</span></span><span class="switch"><input type="checkbox" id="incl"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Show working days</span><span class="row-subtitle">Monday to Friday, without holidays</span></span><span class="switch"><input type="checkbox" id="workdays" checked><span></span></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="value" id="total">–</div><div class="caption dim-label" id="ymd"></div></div>
+<section class="group"><div class="stat-grid">
+  <div class="stat"><span class="stat-value" id="weeks">–</span><span class="stat-label">Weeks</span></div>
+  <div class="stat" id="wd-box"><span class="stat-value" id="wd">–</span><span class="stat-label">Working days</span></div>
+  <div class="stat"><span class="stat-value" id="hours">–</span><span class="stat-label">Hours</span></div>
+</div></section>
+</div>
+</div>
+<div id="add" class="split" hidden>
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Start date</span></span><span class="row-suffix"><input type="date" id="s"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Years</span></span><span class="row-suffix"><input type="number" id="ay" value="0" style="width:90px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Months</span></span><span class="row-suffix"><input type="number" id="am" value="0" style="width:90px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Weeks</span></span><span class="row-suffix"><input type="number" id="aw" value="0" style="width:90px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Days</span></span><span class="row-suffix"><input type="number" id="ad" value="30" style="width:90px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Direction</span></span><span class="row-suffix"><select id="dir"><option value="1">Add</option><option value="-1">Subtract</option></select></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="value" id="result">–</div><div class="caption dim-label" id="result-day"></div></div>
+</div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function parse(v) { var p = (v || "").split("-"); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null; }
+  var today = new Date(), later = new Date(today.getFullYear(), 11, 31);
+  $("#d1").value = iso(today); $("#d2").value = iso(later); $("#s").value = iso(today);
+  T.toggleGroup($("#mode"), function (v) { $("#between").hidden = v !== "between"; $("#add").hidden = v !== "add"; });
+  function run() {
+    var a = parse($("#d1").value), b = parse($("#d2").value);
+    if (a && b) {
+      var sign = b < a ? -1 : 1; if (sign < 0) { var t = a; a = b; b = t; }
+      var days = Math.round((b - a) / 864e5) + ($("#incl").checked ? 1 : 0);
+      var y = b.getFullYear() - a.getFullYear(), m = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate();
+      if (d < 0) { m--; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); }
+      if (m < 0) { y--; m += 12; }
+      $("#total").textContent = T.fmt(days, 0) + (days === 1 ? " day" : " days");
+      $("#ymd").textContent = (sign < 0 ? "The end date is before the start date. " : "") + y + " years, " + m + " months and " + d + " days";
+      $("#weeks").textContent = T.fmt(days / 7, 1);
+      $("#hours").textContent = T.fmt(days * 24, 0);
+      var wd = 0, c = new Date(a), end = new Date(b); if ($("#incl").checked) end.setDate(end.getDate() + 1);
+      if (days <= 40000) { while (c < end) { var k = c.getDay(); if (k && k < 6) wd++; c.setDate(c.getDate() + 1); } }
+      $("#wd").textContent = T.fmt(wd, 0);
+      $("#wd-box").hidden = !$("#workdays").checked;
+    }
+    var s = parse($("#s").value);
+    if (s) {
+      var dir = +$("#dir").value, r = new Date(s);
+      var day = r.getDate();
+      r.setDate(1);
+      r.setFullYear(r.getFullYear() + dir * T.num($("#ay").value, 0));
+      r.setMonth(r.getMonth() + dir * T.num($("#am").value, 0));
+      r.setDate(Math.min(day, new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate()));
+      r.setDate(r.getDate() + dir * (T.num($("#aw").value, 0) * 7 + T.num($("#ad").value, 0)));
+      $("#result").textContent = r.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+      $("#result-day").textContent = r.toLocaleDateString(undefined, { weekday: "long" });
+    }
+  }
+  T.onInput(document.querySelector("main"), run); run();
+})();
+</script>
+</body>
+</html>

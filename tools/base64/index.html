@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Base64 Encoder · Peti</title>
+<meta name="description" content="Encode and decode Base64 text and files.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="base64">
+<main class="page"><div class="clamp wide">
+<div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="Mode">
+  <button data-value="encode" aria-pressed="true">Encode</button><button data-value="decode">Decode</button>
+</div></div>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">URL-safe</span><span class="row-subtitle">Uses - and _ instead of + and /, with no = padding</span></span><span class="switch"><input type="checkbox" id="url"><span></span></span></label>
+</div></section>
+<h2 class="heading" id="in-label">Text</h2>
+<textarea class="view mono" id="in" aria-label="Input" rows="8" spellcheck="false">Hello, world!</textarea>
+<div class="button-row" style="margin-top:8px"><button class="btn" id="file">Encode a File…</button></div>
+<h2 class="heading" id="out-label" style="margin-top:18px">Base64</h2>
+<textarea class="view mono" id="out" aria-label="Output" rows="8" readonly spellcheck="false"></textarea>
+<div class="button-row" style="margin-top:8px"><button class="btn" data-copy="out">Copy Result</button><button class="btn" id="dl" hidden>Download Decoded File</button></div>
+<div id="img-wrap" class="preview-area checker" style="margin-top:12px" hidden><img id="img" alt="Decoded picture" style="max-width:100%"></div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, mode = "encode", bytes = null;
+  function b64FromBytes(u8) { var s = "", CH = 0x8000; for (var i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH)); return btoa(s); }
+  function urlify(s) { return $("#url").checked ? s.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") : s; }
+  function sniff(u8) { if (u8[0] === 0x89 && u8[1] === 0x50) return "image/png"; if (u8[0] === 0xff && u8[1] === 0xd8) return "image/jpeg"; if (u8[0] === 0x47 && u8[1] === 0x49) return "image/gif"; if (u8[0] === 0x52 && u8[8] === 0x57) return "image/webp"; if (u8[0] === 0x25 && u8[1] === 0x50) return "application/pdf"; return ""; }
+  function run() {
+    $("#dl").hidden = true; $("#img-wrap").hidden = true;
+    var t = $("#in").value;
+    if (mode === "encode") { $("#out").value = urlify(b64FromBytes(new TextEncoder().encode(t))); return; }
+    var s = t.trim().replace(/^data:[^,]*,/, "").replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    try {
+      var bin = atob(s); bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var type = sniff(bytes);
+      if (type) { $("#out").value = "This is a file (" + type + "), " + T.fmtBytes(bytes.length) + "."; $("#dl").hidden = false; if (/^image/.test(type)) { $("#img").src = "data:" + type + ";base64," + s; $("#img-wrap").hidden = false; } }
+      else { try { $("#out").value = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch (e) { $("#out").value = "This is binary data, " + T.fmtBytes(bytes.length) + ". Use Download to save it."; $("#dl").hidden = false; } }
+    } catch (e) { $("#out").value = "This is not valid Base64."; }
+  }
+  T.toggleGroup($("#mode"), function (v) {
+    mode = v; $("#in").value = $("#out").value.indexOf("This ") === 0 ? "" : $("#out").value;
+    $("#in-label").textContent = v === "encode" ? "Text" : "Base64"; $("#out-label").textContent = v === "encode" ? "Base64" : "Text"; $("#file").hidden = v !== "encode"; run();
+  });
+  $("#dl").addEventListener("click", function () { if (!bytes) return; var type = sniff(bytes) || "application/octet-stream", ext = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "application/pdf": "pdf" }[type] || "bin"; T.download(new Blob([bytes], { type: type }), "decoded." + ext); });
+  var dz = T.dropzone($("#in"), { onFiles: function (f) { T.readDataURL(f[0]).then(function (d) { $("#out").value = $("#url").checked ? urlify(d.split(",")[1]) : d; T.toast("Encoded as a data URL. Remove the part before the comma if you need plain Base64."); }); } });
+  $("#file").addEventListener("click", dz.open);
+  T.onInput($("#in"), run, 150); $("#url").addEventListener("change", run); run();
+})();
+</script>
+</body>
+</html>

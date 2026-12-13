@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Lorem Ipsum · Peti</title>
+<meta name="description" content="Make filler text in paragraphs, sentences, words or list items.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="lorem-ipsum">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+  <div class="toggle-wrap"><div class="toggle-group" id="unit" aria-label="Make">
+    <button data-value="p" aria-pressed="true">Paragraphs</button><button data-value="s">Sentences</button><button data-value="w">Words</button><button data-value="l">List Items</button>
+  </div></div>
+  <section class="group"><div class="boxed-list">
+    <label class="row"><span class="row-text"><span class="row-title">How many</span></span><span class="row-suffix"><input type="range" id="n" min="1" max="20" value="3"> <span id="n-v" class="mono slider-v">3</span></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Kind of words</span></span><span class="row-suffix"><select id="kind"><option value="latin">Classic Latin filler</option><option value="plain">Plain English filler</option></select></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Start with “Lorem ipsum dolor sit amet”</span></span><span class="switch"><input type="checkbox" id="start" checked><span></span></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Format</span></span><span class="row-suffix"><select id="fmt"><option value="text">Plain text</option><option value="html">HTML tags</option><option value="md">Markdown</option></select></span></label>
+  </div></section>
+  <div class="button-row center"><button class="btn pill" id="again">Make New Text</button></div>
+</div>
+<div class="pane-out">
+  <section class="group"><div class="boxed-list"><div class="row"><span class="row-text"><span class="row-title">Size</span></span><span class="value" id="stats">–</span></div></div></section>
+  <div id="pv" style="padding:var(--space-3);border:1px solid var(--card-border);border-radius:var(--radius-card);background:var(--card-bg);line-height:1.65"></div>
+  <textarea class="view mono" id="out" aria-label="Generated text" rows="6" readonly hidden></textarea>
+  <div class="button-row"><button class="btn suggested" data-copy="out">Copy</button><button class="btn flat" id="show">Show Source</button></div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, unit = "p";
+  var LATIN = "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa qui officia deserunt mollit anim id est laborum curabitur pretium tincidunt lacus nunc gravida neque viverra at integer vitae justo eget magna fermentum iaculis morbi tristique senectus netus malesuada fames ac turpis egestas pellentesque habitant".split(" ");
+  var PLAIN = "the river bend morning light a small house near the hill old wooden table window open bright kitchen garden path quiet street long walk after rain warm bread fresh coffee green field blue door paper map simple plan friendly town busy market slow train evening breeze soft chair stone wall tall tree clear water late summer sharp pencil new notebook clean desk short note good idea".split(" ");
+  var r = Math.random;
+  function pick(a) { return a[Math.floor(r() * a.length)]; }
+  function sentence(words, first) {
+    var n = 6 + Math.floor(r() * 10), w = [];
+    for (var i = 0; i < n; i++) w.push(pick(words));
+    if (first) w = "lorem ipsum dolor sit amet consectetur adipiscing elit".split(" ").concat(w.slice(0, Math.max(2, n - 8)));
+    if (n > 9 && !first) w[Math.floor(n / 2)] += ",";
+    var s = w.join(" "); return s.charAt(0).toUpperCase() + s.slice(1) + ".";
+  }
+  function para(words, first) { var n = 3 + Math.floor(r() * 4), s = []; for (var i = 0; i < n; i++) s.push(sentence(words, first && i === 0)); return s.join(" "); }
+  var items = [];
+  function make() {
+    var n = +$("#n").value, words = $("#kind").value === "latin" ? LATIN : PLAIN, first = $("#start").checked && $("#kind").value === "latin";
+    items = [];
+    if (unit === "p") for (var i = 0; i < n; i++) items.push(para(words, first && i === 0));
+    else if (unit === "s") for (i = 0; i < n; i++) items.push(sentence(words, first && i === 0));
+    else if (unit === "l") for (i = 0; i < n; i++) { var s = sentence(words, false).split(" ").slice(0, 3 + Math.floor(r() * 4)).join(" ").replace(/[.,]$/, ""); items.push(s.replace(/,/g, "")); }
+    else { var w = first ? "lorem ipsum dolor sit amet".split(" ").slice(0, n) : []; while (w.length < n) w.push(pick(words)); var t = w.join(" "); items = [t.charAt(0).toUpperCase() + t.slice(1)]; }
+    show();
+  }
+  function show() {
+    var f = $("#fmt").value, out;
+    if (unit === "l") out = f === "html" ? "<ul>\n" + items.map(function (x) { return "  <li>" + x + "</li>"; }).join("\n") + "\n</ul>" : items.map(function (x) { return (f === "md" ? "- " : "") + x; }).join("\n");
+    else out = f === "html" ? items.map(function (x) { return "<p>" + x + "</p>"; }).join("\n\n") : items.join("\n\n");
+    $("#out").value = out;
+    $("#pv").innerHTML = unit === "l" ? "<ul style='margin:0;padding-left:1.3em'>" + items.map(function (x) { return "<li>" + T.esc(x) + "</li>"; }).join("") + "</ul>" : items.map(function (x) { return "<p style='margin:0 0 .8em'>" + T.esc(x) + "</p>"; }).join("");
+    var txt = items.join(" "), words = txt.split(/\s+/).filter(Boolean).length;
+    $("#stats").textContent = words + (words === 1 ? " word, " : " words, ") + txt.length + " characters";
+  }
+  T.toggleGroup($("#unit"), function (v) { unit = v; var max = { p: 20, s: 50, w: 500, l: 30 }[v]; $("#n").max = max; if (+$("#n").value > max) $("#n").value = max; if (v === "w" && +$("#n").value < 10) $("#n").value = 50; $("#n-v").textContent = $("#n").value; make(); });
+  $("#n").addEventListener("input", function () { $("#n-v").textContent = this.value; make(); });
+  ["kind", "start"].forEach(function (id) { $("#" + id).addEventListener("change", make); });
+  $("#fmt").addEventListener("change", show);
+  $("#again").addEventListener("click", make);
+  $("#show").addEventListener("click", function () { var o = $("#out"); o.hidden = !o.hidden; this.textContent = o.hidden ? "Show Source" : "Hide Source"; });
+  make();
+})();
+</script>
+</body>
+</html>
