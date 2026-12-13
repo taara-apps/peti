@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Markdown to HTML · Peti</title>
+<meta name="description" content="Turn Markdown into HTML with a live preview.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="markdown-to-html">
+<style>.md-frame { width: 100%; height: 420px; border: 1px solid var(--card-border); border-radius: var(--radius-card); background: #fff; }</style>
+<main class="page"><div class="clamp wide">
+<div class="grid-2">
+  <div><h2 class="heading">Markdown</h2><textarea class="view mono" id="md" aria-label="Markdown" rows="18" spellcheck="false"># Hello
+
+Write **Markdown** here and copy the *HTML*.
+
+- One
+- Two
+
+[A link](https://example.com)
+</textarea></div>
+  <div>
+    <div class="toggle-wrap" style="margin-top:0"><div class="toggle-group" id="view" aria-label="View">
+      <button data-value="preview" aria-pressed="true">Preview</button><button data-value="code">HTML Code</button>
+    </div></div>
+    <iframe class="md-frame" id="preview" sandbox="" title="Preview"></iframe>
+    <textarea class="view mono" id="out" aria-label="HTML output" rows="18" readonly hidden></textarea>
+  </div>
+</div>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill suggested" data-copy="out">Copy HTML</button><button class="btn pill" id="dl">Download HTML</button></div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  T.toggleGroup($("#view"), function (v) { $("#preview").hidden = v !== "preview"; $("#out").hidden = v !== "code"; });
+  function render() {
+    if (!window.marked) return;
+    var out = window.marked.parse($("#md").value);
+    $("#out").value = out;
+    $("#preview").srcdoc = "<!doctype html><meta charset='utf-8'><style>body{font:15px/1.6 system-ui,sans-serif;padding:12px 18px;color:#222}pre,code{background:#f3f3f5}</style>" + out;
+  }
+  T.loadScript("vendor/marked.umd.js").then(render);
+  T.onInput($("#md"), render, 200);
+  $("#dl").addEventListener("click", function () { T.download(T.textBlob("<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<title>Document</title>\n</head>\n<body>\n" + $("#out").value + "</body>\n</html>\n", "text/html"), "document.html"); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Peti, a Taara app. 128px canvas, 8px base. A tool box with two tool handles showing. Rising-star family trait in the corner. -->
+  <clipPath id="b"><rect x="12" y="16" width="104" height="92" rx="16"/></clipPath>
+  <rect x="12" y="24" width="104" height="92" rx="16" fill="#a51d2d"/>
+  <rect x="12" y="16" width="104" height="92" rx="16" fill="#e01b24"/>
+  <circle cx="12" cy="108" r="22" fill="#f6d32d" clip-path="url(#b)"/>
+  <rect x="42" y="30" width="7" height="24" rx="3.5" fill="#3584e4" transform="rotate(-10 45 42)"/>
+  <rect x="78" y="32" width="7" height="22" rx="3.5" fill="#ff7800" transform="rotate(12 81 43)"/>
+  <path d="M54 50V43a5 5 0 0 1 5-5h10a5 5 0 0 1 5 5v7" fill="none" stroke="#3d3846" stroke-width="6" stroke-linecap="round"/>
+  <rect x="34" y="50" width="60" height="44" rx="7" fill="#deddda"/>
+  <rect x="34" y="48" width="60" height="40" rx="7" fill="#ffffff"/>
+  <path d="M34 61h60" stroke="#c0bfbc" stroke-width="2"/>
+  <rect x="58" y="56" width="12" height="11" rx="2.5" fill="#3d3846"/>
+</svg>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>WhatsApp Link · Peti</title>
+<meta name="description" content="Make a link and QR code that open a WhatsApp chat with any number, with your message ready to send.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="whatsapp-link">
+<style>
+.wa-phone { max-width: 320px; margin: 0 auto; border-radius: 28px; border: 1px solid var(--card-border); background: var(--card-bg); overflow: hidden; box-shadow: var(--shadow-raised); }
+.wa-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #075e54; color: #fff; }
+.wa-avatar { width: 34px; height: 34px; border-radius: 50%; background: #dfe5e7; color: #075e54; display: grid; place-items: center; font-weight: 800; }
+.wa-name { font-weight: 700; font-size: 15px; } .wa-sub { font-size: 12px; opacity: .85; }
+.wa-chat { min-height: 150px; padding: 14px; background: #efeae2; display: flex; flex-direction: column; justify-content: flex-end; }
+.wa-bubble { align-self: flex-end; max-width: 85%; background: #d9fdd3; color: #111b21; border-radius: 10px 0 10px 10px; padding: 7px 10px 5px; font-size: 14px; line-height: 19px; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px .5px rgba(0,0,0,.13); }
+.wa-bubble .tm { display: block; text-align: right; font-size: 11px; color: #667781; margin-top: 2px; }
+.wa-empty { align-self: center; font-size: 13px; color: #54656f; background: #fff; border-radius: 8px; padding: 6px 10px; }
+.wa-input { display: flex; gap: 8px; padding: 8px 10px; background: #f0f2f5; align-items: center; }
+.wa-input span { flex: 1; background: #fff; border-radius: 18px; padding: 7px 12px; color: #667781; font-size: 13px; }
+.wa-qr { text-align: center; margin-top: var(--space-3); }
+.wa-qr canvas { width: 170px; height: 170px; image-rendering: pixelated; background: #fff; padding: 8px; border-radius: 10px; border: 1px solid var(--card-border); }
+</style>
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Country</span></span><span class="row-suffix grow"><select id="country" aria-label="Country"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Phone number</span><span class="row-subtitle">As you would dial it at home, or with + and the country code</span></span><span class="row-suffix"><input type="tel" id="num" placeholder="613 555 0123" autocomplete="tel" style="width:190px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Message</span><span class="row-subtitle">Optional. It is filled in for you to send.</span></span><span class="row-suffix grow"><textarea id="msg" class="view" rows="3" aria-label="Message" placeholder="Hi! I saw your listing."></textarea></span></label>
+</div></section>
+<p class="error caption" id="err" role="alert" hidden></p>
+<section class="group"><div class="boxed-list">
+  <div class="row result"><span class="row-text"><span class="row-title">Chat link</span></span><span class="value" id="link">–</span><button class="btn flat icon-only small" data-copy="link" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+<div class="button-row" style="margin-top:12px"><a class="btn suggested" id="open" target="_blank" rel="noopener">Open Chat</a><button class="btn" id="share">Share Link</button></div>
+<p class="caption dim-label">The link opens WhatsApp on a phone or computer. Nothing is sent until you press send there. Leave the number empty to pick the person inside WhatsApp.</p>
+</div>
+<div class="pane-out">
+<div class="wa-phone" aria-label="Preview of the chat" role="img">
+  <div class="wa-top"><div class="wa-avatar" id="av">?</div><div><div class="wa-name" id="pv-num">Phone number</div><div class="wa-sub">WhatsApp</div></div></div>
+  <div class="wa-chat" id="pv-chat"></div>
+  <div class="wa-input"><span>Message</span></div>
+</div>
+<div class="wa-qr"><canvas id="qr" width="1" height="1" role="img" aria-label="QR code of the chat link"></canvas>
+<p class="caption dim-label">Scan with a phone camera to open the chat.</p>
+<button class="btn small" id="dl-qr">Download QR Code</button></div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, ready = T.loadScript("vendor/qrcode.js");
+  /* Calling codes, by two-letter country code. */
+  var CODES = "AF93 AL355 DZ213 AD376 AO244 AG1 AR54 AM374 AW297 AU61 AT43 AZ994 BS1 BH973 BD880 BB1 BY375 BE32 BZ501 BJ229 BM1 BT975 BO591 BA387 BW267 BR55 BN673 BG359 BF226 BI257 KH855 CM237 CA1 CV238 KY1 CF236 TD235 CL56 CN86 CO57 KM269 CG242 CD243 CR506 CI225 HR385 CU53 CW599 CY357 CZ420 DK45 DJ253 DM1 DO1 EC593 EG20 SV503 GQ240 ER291 EE372 SZ268 ET251 FJ679 FI358 FR33 GF594 PF689 GA241 GM220 GE995 DE49 GH233 GI350 GR30 GL299 GD1 GP590 GU1 GT502 GN224 GW245 GY592 HT509 HN504 HK852 HU36 IS354 IN91 ID62 IR98 IQ964 IE353 IL972 IT39 JM1 JP81 JO962 KZ7 KE254 KI686 XK383 KW965 KG996 LA856 LV371 LB961 LS266 LR231 LY218 LI423 LT370 LU352 MO853 MG261 MW265 MY60 MV960 ML223 MT356 MH692 MQ596 MR222 MU230 YT262 MX52 FM691 MD373 MC377 MN976 ME382 MA212 MZ258 MM95 NA264 NR674 NP977 NL31 NC687 NZ64 NI505 NE227 NG234 KP850 MK389 NO47 OM968 PK92 PW680 PS970 PA507 PG675 PY595 PE51 PH63 PL48 PT351 PR1 QA974 RE262 RO40 RU7 RW250 KN1 LC1 VC1 WS685 SM378 ST239 SA966 SN221 RS381 SC248 SL232 SG65 SX1 SK421 SI386 SB677 SO252 ZA27 KR82 SS211 ES34 LK94 SD249 SR597 SE46 CH41 SY963 TW886 TJ992 TZ255 TH66 TL670 TG228 TO676 TT1 TN216 TR90 TM993 TC1 TV688 UG256 UA380 AE971 GB44 US1 UY598 UZ998 VU678 VA39 VE58 VN84 VG1 VI1 YE967 ZM260 ZW263";
+  var list = CODES.split(" ").map(function (x) { return [x.slice(0, 2), x.slice(2)]; });
+  var names; try { names = new Intl.DisplayNames([T.LOCALE, "en"], { type: "region" }); } catch (e) { names = { of: function (c) { return c; } }; }
+  list.forEach(function (c) { c.push(names.of(c[0]) || c[0]); });
+  list.sort(function (a, b) { return a[2].localeCompare(b[2]); });
+  list.forEach(function (c) { var o = document.createElement("option"); o.value = c[0]; o.textContent = c[2] + " (+" + c[1] + ")"; $("#country").appendChild(o); });
+  var start = T.store("country") || T.REGION; $("#country").value = list.some(function (c) { return c[0] === start; }) ? start : "US";
+  function code() { var c = $("#country").value; for (var i = 0; i < list.length; i++) if (list[i][0] === c) return list[i][1]; return "1"; }
+  /* The full number in international form, digits only. */
+  function full() {
+    var raw = $("#num").value.trim(); if (!raw) return { digits: "" };
+    var d = raw.replace(/[^\d+]/g, "");
+    if (/^\+/.test(d)) return { digits: d.replace(/\D/g, "") };
+    if (/^00/.test(d)) return { digits: d.replace(/\D/g, "").slice(2) };
+    var cc = code(); d = d.replace(/\D/g, "");
+    if (cc === "1" && d.length === 11 && d[0] === "1") return { digits: d };
+    if (d.length > 8 && d.indexOf(cc) === 0 && d.length - cc.length >= 7 && cc !== "1") return { digits: d, note: "The number already starts with " + cc + ", so it was used as is." };
+    if (cc !== "39") d = d.replace(/^0+/, "");
+    return { digits: cc + d };
+  }
+  function link() {
+    var f = full(), m = $("#msg").value;
+    if (f.digits && (f.digits.length < 8 || f.digits.length > 15)) return { err: "That number looks too " + (f.digits.length < 8 ? "short" : "long") + ". A full number with country code has 8 to 15 digits." };
+    return { url: "https://wa.me/" + f.digits + (m.trim() ? "?text=" + encodeURIComponent(m) : ""), digits: f.digits, note: f.note };
+  }
+  function pretty(d) { return d ? "+" + d.replace(/^(\d{1,3}?)(\d{3})(\d{3})(\d+)$/, "$1 $2 $3 $4") : "Choose in WhatsApp"; }
+  function drawQR(text) {
+    ready.then(function () {
+      var q = window.qrcode(0, "M"); q.addData(text, "Byte"); q.make();
+      var n = q.getModuleCount(), s = 6, pad = 3, cv = $("#qr"), size = (n + pad * 2) * s;
+      cv.width = size; cv.height = size; var x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, size, size); x.fillStyle = "#000";
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect((c + pad) * s, (r + pad) * s, s, s);
+    });
+  }
+  function run() {
+    var l = link();
+    $("#err").hidden = !l.err && !l.note; $("#err").textContent = l.err || l.note || ""; $("#err").className = l.err ? "error caption" : "caption dim-label";
+    $("#num").setAttribute("aria-invalid", l.err ? "true" : "false");
+    $("#link").textContent = l.url || "–"; $("#open").href = l.url || "#"; $("#open").classList.toggle("disabled", !l.url);
+    $("#pv-num").textContent = pretty(l.digits); $("#av").textContent = l.digits ? l.digits.slice(-2) : "?";
+    var m = $("#msg").value, chat = $("#pv-chat"); chat.textContent = "";
+    if (m.trim()) { var b = document.createElement("div"); b.className = "wa-bubble"; b.textContent = m; var tm = document.createElement("span"); tm.className = "tm"; tm.textContent = "ready to send"; b.appendChild(tm); chat.appendChild(b); }
+    else { var e = document.createElement("div"); e.className = "wa-empty"; e.textContent = "The chat opens with an empty message"; chat.appendChild(e); }
+    if (l.url) drawQR(l.url);
+    T.store("country", $("#country").value);
+  }
+  window.__wa = link;
+  $("#open").addEventListener("click", function (e) { if (!link().url) { e.preventDefault(); T.toast("Check the phone number first"); } });
+  $("#share").addEventListener("click", function () { var l = link(); if (!l.url) return T.toast("Check the phone number first"); if (navigator.share) navigator.share({ url: l.url }).catch(function () {}); else T.copy(l.url); });
+  $("#dl-qr").addEventListener("click", function () { var l = link(); if (!l.url) return T.toast("Check the phone number first"); T.canvasBlob($("#qr"), "image/png").then(function (b) { T.download(b, "whatsapp-chat-qr.png"); }); });
+  T.onInput(document.querySelector("main"), run, 120); run();
+})();
+</script>
+</body>
+</html>

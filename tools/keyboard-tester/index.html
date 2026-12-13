@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Keyboard Tester · Peti</title>
+<meta name="description" content="Press every key and see which ones work, with a live layout and key codes.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="keyboard-tester">
+<style>
+.kb { display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 16px; background: #241f31; overflow-x: auto; }
+.kb .r { display: flex; gap: 5px; }
+.kb .k { flex: 0 0 auto; width: 44px; height: 42px; border-radius: 8px; background: #3d3846; color: #deddda; font: 600 12px/1 Inter, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #1a1623; transition: background .25s, color .25s, transform .08s; user-select: none; white-space: nowrap; }
+.kb .k.w15 { width: 68px; } .kb .k.w175 { width: 80px; } .kb .k.w2 { width: 92px; } .kb .k.w225 { width: 104px; } .kb .k.w275 { width: 128px; } .kb .k.space { width: 280px; }
+.kb .k.seen { background: #f6d32d; color: #241f31; }
+.kb .k.down { background: #ffa348; color: #241f31; transform: translateY(2px); box-shadow: 0 1px 0 #1a1623; }
+.kb-wrap { overflow-x: auto; padding-bottom: 4px; }
+.kb-last { font: 700 clamp(1.6rem, 6vw, 2.4rem)/1.2 var(--font-mono, monospace); text-align: center; padding: 12px; }
+.kb-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+</style>
+<main class="page"><div class="clamp wide">
+<p class="caption dim-label" style="margin-bottom:12px">Press each key on your keyboard. Keys you have pressed turn gold, and a key held down turns orange. Some keys, such as the Windows key or Fn, are taken by your system and may not show.</p>
+<div class="kb-wrap"><div class="kb" id="kb" aria-hidden="true"></div></div>
+<section class="group"><div class="view-box"><div class="kb-last" id="last" aria-live="polite">Press any key</div>
+<div class="kb-meta">
+  <div><span class="caption dim-label">key</span><div class="mono" id="m-key">–</div></div>
+  <div><span class="caption dim-label">code</span><div class="mono" id="m-code">–</div></div>
+  <div><span class="caption dim-label">Keys tested</span><div id="m-count">0</div></div>
+  <div><span class="caption dim-label">Held down now</span><div class="mono" id="m-held">–</div></div>
+</div></div></section>
+<div class="button-row" style="margin-top:12px"><button class="btn pill" id="reset">Start Again</button></div>
+<section class="group" id="hist-g"><div class="group-header"><h2 class="heading">Keys pressed, newest first</h2></div><div class="boxed-list"></div></section>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  var ROWS = [
+    [["Escape", "Esc"], ["F1"], ["F2"], ["F3"], ["F4"], ["F5"], ["F6"], ["F7"], ["F8"], ["F9"], ["F10"], ["F11"], ["F12"]],
+    [["Backquote", "`"], ["Digit1", "1"], ["Digit2", "2"], ["Digit3", "3"], ["Digit4", "4"], ["Digit5", "5"], ["Digit6", "6"], ["Digit7", "7"], ["Digit8", "8"], ["Digit9", "9"], ["Digit0", "0"], ["Minus", "-"], ["Equal", "="], ["Backspace", "Back", "w2"]],
+    [["Tab", "Tab", "w15"], ["KeyQ", "Q"], ["KeyW", "W"], ["KeyE", "E"], ["KeyR", "R"], ["KeyT", "T"], ["KeyY", "Y"], ["KeyU", "U"], ["KeyI", "I"], ["KeyO", "O"], ["KeyP", "P"], ["BracketLeft", "["], ["BracketRight", "]"], ["Backslash", "\\", "w15"]],
+    [["CapsLock", "Caps", "w175"], ["KeyA", "A"], ["KeyS", "S"], ["KeyD", "D"], ["KeyF", "F"], ["KeyG", "G"], ["KeyH", "H"], ["KeyJ", "J"], ["KeyK", "K"], ["KeyL", "L"], ["Semicolon", ";"], ["Quote", "'"], ["Enter", "Enter", "w225"]],
+    [["ShiftLeft", "Shift", "w225"], ["KeyZ", "Z"], ["KeyX", "X"], ["KeyC", "C"], ["KeyV", "V"], ["KeyB", "B"], ["KeyN", "N"], ["KeyM", "M"], ["Comma", ","], ["Period", "."], ["Slash", "/"], ["ShiftRight", "Shift", "w275"]],
+    [["ControlLeft", "Ctrl", "w15"], ["MetaLeft", "Super", "w15"], ["AltLeft", "Alt", "w15"], ["Space", "", "space"], ["AltRight", "Alt", "w15"], ["ContextMenu", "Menu", "w15"], ["ControlRight", "Ctrl", "w15"], ["ArrowLeft", "←"], ["ArrowUp", "↑"], ["ArrowDown", "↓"], ["ArrowRight", "→"]]
+  ];
+  $("#kb").innerHTML = ROWS.map(function (r) { return '<div class="r">' + r.map(function (k) { return '<div class="k ' + (k[2] || "") + '" data-code="' + k[0] + '">' + T.esc(k[1] == null ? k[0] : k[1]) + "</div>"; }).join("") + "</div>"; }).join("");
+  var seen = {}, held = {}, hist = [];
+  function name(e) { return e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key; }
+  function draw() {
+    $("#m-count").textContent = Object.keys(seen).length;
+    $("#m-held").textContent = Object.keys(held).join(" + ") || "–";
+    $("#hist-g .boxed-list").innerHTML = hist.slice(0, 12).map(function (h) { return '<div class="row"><span class="row-text"><span class="row-title">' + T.esc(h.k) + '</span><span class="row-subtitle mono">' + T.esc(h.c) + "</span></span></div>"; }).join("");
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.target.closest && e.target.closest("button") && (e.key === "Enter" || e.key === " ")) return;
+    if (!(e.ctrlKey && /^[rlw]$/i.test(e.key)) && e.key !== "F5" && e.key !== "F12") e.preventDefault();
+    var code = e.code || e.key; seen[code] = 1; held[name(e)] = 1;
+    var el = $('.k[data-code="' + code + '"]'); if (el) el.classList.add("seen", "down");
+    $("#last").textContent = name(e); $("#m-key").textContent = JSON.stringify(e.key); $("#m-code").textContent = code || "–";
+    if (!e.repeat) { hist.unshift({ k: name(e), c: code }); hist = hist.slice(0, 50); }
+    draw();
+  });
+  document.addEventListener("keyup", function (e) {
+    delete held[name(e)]; var el = $('.k[data-code="' + (e.code || e.key) + '"]'); if (el) el.classList.remove("down"); draw();
+  });
+  window.addEventListener("blur", function () { held = {}; T.$$(".k.down").forEach(function (k) { k.classList.remove("down"); }); draw(); });
+  $("#reset").addEventListener("click", function () { seen = {}; held = {}; hist = []; T.$$(".k").forEach(function (k) { k.classList.remove("seen", "down"); }); $("#last").textContent = "Press any key"; draw(); this.blur(); });
+  window.__kb = { seen: function () { return Object.keys(seen); } };
+})();
+</script>
+</body>
+</html>

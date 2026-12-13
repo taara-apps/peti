@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Round Profile Picture · Peti</title>
+<meta name="description" content="Cut a photo into a circle with an optional coloured ring, ready for a profile or avatar.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="round-profile-picture">
+<main class="page"><div class="clamp wide">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a Photo</h2><p>Drop a photo here, paste it, or choose a file.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Photo…</button></div></div>
+</div>
+<div class="clamp xl split" id="work" hidden>
+<div class="pane-out">
+  <div class="crop-stage"><div id="crop"></div></div>
+  <div class="button-row center" style="margin-top:12px"><button class="btn" id="zoomin">Zoom In</button><button class="btn" id="zoomout">Zoom Out</button><button class="btn" id="rotr">Turn</button><button class="btn flat" id="other">Open Another…</button></div>
+</div>
+<div class="pane-in">
+<div class="card round-preview"><canvas role="img" aria-label="Large preview of the round picture" id="big" width="320" height="320"></canvas><canvas role="img" aria-label="Small preview of the round picture" id="small" class="small" width="96" height="96"></canvas></div>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Ring width</span></span><span class="row-suffix"><input type="range" id="ring" min="0" max="12" value="0" step="0.5"> <span class="mono slider-v" id="ring-v">0%</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Ring colour</span></span><span class="row-suffix"><input type="color" id="ringc" value="#3584e4"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Space inside the ring</span><span class="row-subtitle">A thin gap between the photo and the ring</span></span><span class="switch"><input type="checkbox" id="gapon"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Background</span><span class="row-subtitle">Shows outside the circle</span></span><span class="row-suffix"><select id="bg"><option value="clear">See-through</option><option value="white">White</option><option value="color">Ring colour</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Size</span></span><span class="row-suffix"><select id="size"><option value="256">256 × 256</option><option value="512" selected>512 × 512</option><option value="1024">1024 × 1024</option></select></span></label>
+</div></section>
+<div class="button-row center"><button class="btn pill suggested" id="save">Download PNG</button></div>
+</div>
+</div></main>
+<script src="../../assets/js/cropper.js"></script>
+<script>
+(function () {
+  var $ = T.$, img = null, turns = 0, name = "photo", scale = 0.9;
+  $("#drop-icon").innerHTML = T.icon("portrait", "status-icon");
+  var crop = new T.Cropper($("#crop"), { aspect: 1, round: true, onChange: draw, onMove: draw });
+  function render(c, size, rect) {
+    c.width = c.height = size;
+    var x = c.getContext("2d"), ring = size * +$("#ring").value / 100, gap = $("#gapon").checked && ring ? Math.max(1, size * 0.015) : 0;
+    var bg = $("#bg").value, col = $("#ringc").value, R = size / 2;
+    x.clearRect(0, 0, size, size);
+    if (bg !== "clear") { x.fillStyle = bg === "white" ? "#ffffff" : col; x.fillRect(0, 0, size, size); }
+    if (ring) { x.beginPath(); x.arc(R, R, R, 0, Math.PI * 2); x.fillStyle = col; x.fill(); }
+    if (gap) { x.beginPath(); x.arc(R, R, R - ring, 0, Math.PI * 2); x.fillStyle = "#ffffff"; x.fill(); }
+    var inner = R - ring - gap;
+    x.save(); x.beginPath(); x.arc(R, R, inner, 0, Math.PI * 2); x.clip();
+    x.imageSmoothingQuality = "high";
+    x.drawImage(crop.source(), rect.x, rect.y, rect.w, rect.h, R - inner, R - inner, inner * 2, inner * 2);
+    x.restore();
+    return c;
+  }
+  function draw() {
+    if (!img) return;
+    $("#ring-v").textContent = $("#ring").value + "%";
+    var r = crop.rect(); render($("#big"), 320, r); render($("#small"), 96, r);
+  }
+  function show() { crop.setSource(T.Cropper.transform(img, turns, false)); crop.setScale(scale); draw(); }
+  function open(f) {
+    T.decodeImage(f[0]).then(function (i) { img = i; turns = 0; scale = 0.9; name = T.baseName(f[0].name); $("#drop").hidden = true; $("#work").hidden = false; show(); },
+      function () { T.toast("This photo could not be opened"); });
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", paste: true, onFiles: open });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+  $("#zoomin").addEventListener("click", function () { scale = Math.max(0.1, scale * 0.8); crop.setScale(scale); });
+  $("#zoomout").addEventListener("click", function () { scale = Math.min(1, scale / 0.8); crop.setScale(scale); });
+  $("#rotr").addEventListener("click", function () { turns++; show(); });
+  T.onInput($("#work"), draw);
+  $("#save").addEventListener("click", function () {
+    if (!img) return;
+    var size = +$("#size").value;
+    T.canvasBlob(render(document.createElement("canvas"), size, crop.rect()), "image/png").then(function (b) { T.download(b, name + "-round.png"); });
+  });
+})();
+</script>
+</body>
+</html>

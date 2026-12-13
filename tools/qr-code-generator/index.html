@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>QR Code Generator · Peti</title>
+<meta name="description" content="Make QR codes for links, text, Wi-Fi and contacts, one at a time or in bulk.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="qr-code-generator">
+<main class="page"><div class="clamp xl split no-stick">
+<div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="Mode">
+  <button data-value="single" aria-pressed="true">Single</button><button data-value="bulk">Bulk</button>
+</div></div>
+<div class="pane-in">
+<div id="single">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Kind</span></span><span class="row-suffix"><select id="kind"><option value="text">Text or link</option><option value="wifi">Wi-Fi network</option><option value="vcard">Contact card</option><option value="email">Email</option><option value="sms">Text message</option><option value="tel">Phone call</option><option value="geo">Place on a map</option><option value="event">Calendar event</option></select></span></label>
+</div></section>
+<div data-kind="text"><textarea class="view" id="text" aria-label="Text or link for the QR code" rows="3" placeholder="https://example.com">https://example.com</textarea></div>
+<section class="group" data-kind="wifi"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Network name</span></span><span class="row-suffix grow"><input type="text" id="ssid" autocomplete="off"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Password</span></span><span class="row-suffix grow"><input type="text" id="wpass" autocomplete="off"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Security</span></span><span class="row-suffix"><select id="wsec"><option value="WPA">WPA or WPA2 or WPA3</option><option value="WEP">WEP</option><option value="nopass">None</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Hidden network</span></span><span class="switch"><input type="checkbox" id="whidden"><span></span></span></label>
+</div></section>
+<section class="group" data-kind="vcard"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">First name</span></span><span class="row-suffix grow"><input type="text" id="vfirst"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Last name</span></span><span class="row-suffix grow"><input type="text" id="vlast"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Phone</span></span><span class="row-suffix grow"><input type="tel" id="vtel"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Email</span></span><span class="row-suffix grow"><input type="email" id="vemail"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Company</span></span><span class="row-suffix grow"><input type="text" id="vorg"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Job title</span></span><span class="row-suffix grow"><input type="text" id="vtitle"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Website</span></span><span class="row-suffix grow"><input type="url" id="vurl"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Address</span></span><span class="row-suffix grow"><input type="text" id="vadr"></span></label>
+</div></section>
+<section class="group" data-kind="email"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">To</span></span><span class="row-suffix grow"><input type="email" id="eto"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Subject</span></span><span class="row-suffix grow"><input type="text" id="esub"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Message</span></span><span class="row-suffix grow"><input type="text" id="ebody"></span></label>
+</div></section>
+<section class="group" data-kind="sms"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Phone number</span></span><span class="row-suffix grow"><input type="tel" id="snum"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Message</span></span><span class="row-suffix grow"><input type="text" id="smsg"></span></label>
+</div></section>
+<section class="group" data-kind="tel"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Phone number</span></span><span class="row-suffix grow"><input type="tel" id="tnum"></span></label>
+</div></section>
+<section class="group" data-kind="geo"><div class="group-header"><p>Paste a latitude and longitude, such as 45.4215, -75.6972. Map apps show both when you press and hold a place.</p></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Latitude, longitude</span></span><span class="row-suffix grow"><input type="text" id="glatlng" placeholder="45.4215, -75.6972"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Name (optional)</span></span><span class="row-suffix grow"><input type="text" id="gname"></span></label>
+</div></section>
+<section class="group" data-kind="event"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Title</span></span><span class="row-suffix grow"><input type="text" id="etitle"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Starts</span></span><span class="row-suffix"><input type="datetime-local" id="estart"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Ends</span></span><span class="row-suffix"><input type="datetime-local" id="eend"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Place</span></span><span class="row-suffix grow"><input type="text" id="eloc"></span></label>
+</div></section>
+</div>
+<div id="bulk" hidden>
+<section class="group"><div class="group-header"><h2 class="heading">Values</h2><p>One QR code for each line.</p></div>
+<textarea class="view mono" id="bulk-values" aria-label="Values, one QR code per line" rows="8" spellcheck="false" placeholder="https://example.com/1&#10;https://example.com/2"></textarea>
+<div class="button-row" style="margin-top:12px"><button class="btn" id="open-list">Open File…</button></div></section>
+</div>
+<section class="group"><div class="group-header"><h2 class="heading">Appearance</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Error correction</span><span class="row-subtitle">Higher survives damage better but packs more dots</span></span><span class="row-suffix"><select id="ecl"><option value="L">Low (7%)</option><option value="M" selected>Medium (15%)</option><option value="Q">Quartile (25%)</option><option value="H">High (30%)</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Picture size</span><span class="row-subtitle">Width in pixels for PNG</span></span><span class="row-suffix"><select id="size"><option>256</option><option selected>512</option><option>1024</option><option>2048</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Quiet zone</span><span class="row-subtitle">Empty border, in dots. 4 is the standard.</span></span><span class="row-suffix"><input type="number" id="margin" value="4" min="0" max="10" style="width:70px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Dot colour</span></span><span class="row-suffix"><input type="color" id="fg" value="#000000"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Background</span></span><span class="row-suffix"><input type="color" id="bg" value="#ffffff"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Clear background</span></span><span class="switch"><input type="checkbox" id="transparent"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Dot shape</span></span><span class="row-suffix"><select id="dots"><option value="square">Squares</option><option value="round">Rounded</option><option value="dot">Circles</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Corner shape</span></span><span class="row-suffix"><select id="eyes"><option value="square">Square</option><option value="round">Rounded</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Words under the code</span><span class="row-subtitle">For example: Scan for the menu</span></span><span class="row-suffix grow"><input type="text" id="caption" maxlength="60"></span></label>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Logo in the middle</h2><p>A small logo still scans because the code repairs the covered dots. Error correction goes up to High while a logo is on.</p></div><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Logo</span></span><span class="row-suffix"><button class="btn" id="logo-btn">Choose Picture…</button><button class="btn flat" id="logo-clear" hidden>Remove</button></span></div>
+  <label class="row" id="logo-size-row" hidden><span class="row-text"><span class="row-title">Logo size</span></span><span class="row-suffix"><input type="range" id="logo-size" min="10" max="26" value="20"> <span id="logo-size-v" class="mono slider-v">20%</span></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div id="single-out">
+<div class="preview-area" style="margin-top:18px"><canvas role="img" aria-label="Preview" id="cv" style="max-width:280px;width:100%;height:auto;image-rendering:pixelated"></canvas></div>
+<p class="caption dim-label" id="info" style="text-align:center"></p>
+<p class="caption warning" id="warn" style="text-align:center" hidden></p>
+<div class="button-row center"><button class="btn pill suggested" id="png">Download PNG</button><button class="btn pill" id="svg">Download SVG</button><button class="btn pill" id="copyimg">Copy Image</button></div>
+</div>
+<div id="bulk-out" hidden>
+<p class="caption" id="bulk-info"></p>
+<progress id="prog" max="100" value="0" hidden style="width:100%"></progress>
+<div class="button-row center" style="margin-top:12px"><select id="bulk-type" aria-label="File type"><option value="png">PNG pictures</option><option value="svg">SVG pictures</option></select><button class="btn pill suggested" id="zip">Download ZIP</button></div>
+</div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, $$ = T.$$, mode = "single", ready = T.loadScript("vendor/qrcode.js").then(function () { window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs["UTF-8"]; });
+  function esc(s) { return String(s).replace(/([\\;,:"])/g, "\\$1"); }
+  function vesc(s) { return String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
+  function payload() {
+    var k = $("#kind").value, v = function (id) { return $("#" + id).value.trim(); };
+    if (k === "text") return $("#text").value;
+    if (k === "wifi") return v("ssid") ? "WIFI:T:" + $("#wsec").value + ";S:" + esc(v("ssid")) + ";" + ($("#wsec").value !== "nopass" ? "P:" + esc($("#wpass").value) + ";" : "") + ($("#whidden").checked ? "H:true;" : "") + ";" : "";
+    if (k === "vcard") {
+      if (!v("vfirst") && !v("vlast") && !v("vtel") && !v("vemail")) return "";
+      var l = ["BEGIN:VCARD", "VERSION:3.0", "N:" + vesc(v("vlast")) + ";" + vesc(v("vfirst")) + ";;;", "FN:" + vesc((v("vfirst") + " " + v("vlast")).trim())];
+      if (v("vorg")) l.push("ORG:" + vesc(v("vorg"))); if (v("vtitle")) l.push("TITLE:" + vesc(v("vtitle")));
+      if (v("vtel")) l.push("TEL;TYPE=CELL:" + v("vtel")); if (v("vemail")) l.push("EMAIL:" + v("vemail"));
+      if (v("vurl")) l.push("URL:" + v("vurl")); if (v("vadr")) l.push("ADR:;;" + vesc(v("vadr")) + ";;;;");
+      l.push("END:VCARD"); return l.join("\r\n");
+    }
+    if (k === "email") { var q = []; if (v("esub")) q.push("subject=" + encodeURIComponent(v("esub"))); if (v("ebody")) q.push("body=" + encodeURIComponent(v("ebody"))); return v("eto") ? "mailto:" + v("eto") + (q.length ? "?" + q.join("&") : "") : ""; }
+    if (k === "sms") return v("snum") ? "SMSTO:" + v("snum") + ":" + v("smsg") : "";
+    if (k === "tel") return v("tnum") ? "tel:" + v("tnum").replace(/[^\d+]/g, "") : "";
+    if (k === "geo") { var g = v("glatlng").match(/^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/); if (!g || Math.abs(+g[1]) > 90 || Math.abs(+g[2]) > 180) return ""; return "geo:" + (+g[1]) + "," + (+g[2]) + (v("gname") ? "?q=" + (+g[1]) + "," + (+g[2]) + "(" + encodeURIComponent(v("gname")) + ")" : ""); }
+    if (k === "event") {
+      if (!v("etitle") || !v("estart")) return "";
+      var ics = function (x) { var d = new Date(x); return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); };
+      var end = v("eend") || new Date(new Date(v("estart")).getTime() + 3600000).toISOString();
+      return ["BEGIN:VEVENT", "SUMMARY:" + vesc(v("etitle")), "DTSTART:" + ics(v("estart")), "DTEND:" + ics(end)].concat(v("eloc") ? ["LOCATION:" + vesc(v("eloc"))] : []).concat(["END:VEVENT"]).join("\r\n");
+    }
+  }
+  var logo = null;
+  function ecl() { return logo && mode === "single" ? "H" : $("#ecl").value; }
+  function build(text) { var q = window.qrcode(0, ecl()); q.addData(text, "Byte"); q.make(); return q; }
+  function opts() { return { size: +$("#size").value, m: Math.max(0, T.num($("#margin").value, 4)), fg: $("#fg").value, bg: $("#transparent").checked ? null : $("#bg").value, dots: $("#dots").value, eyes: $("#eyes").value, caption: mode === "single" ? $("#caption").value.trim() : "", logo: mode === "single" ? logo : null, logoPct: +$("#logo-size").value / 100 }; }
+  /* The three big corner squares are drawn on their own, so they can have their own shape. */
+  function inEye(n, r, k) { return (r < 7 && k < 7) || (r < 7 && k >= n - 7) || (r >= n - 7 && k < 7); }
+  function rr(c, x, y, w, h, rad) { c.beginPath(); c.moveTo(x + rad, y); c.arcTo(x + w, y, x + w, y + h, rad); c.arcTo(x + w, y + h, x, y + h, rad); c.arcTo(x, y + h, x, y, rad); c.arcTo(x, y, x + w, y, rad); c.closePath(); }
+  function rrPath(x, y, w, h, rad) { return "M" + (x + rad) + " " + y + "H" + (x + w - rad) + "A" + rad + " " + rad + " 0 0 1 " + (x + w) + " " + (y + rad) + "V" + (y + h - rad) + "A" + rad + " " + rad + " 0 0 1 " + (x + w - rad) + " " + (y + h) + "H" + (x + rad) + "A" + rad + " " + rad + " 0 0 1 " + x + " " + (y + h - rad) + "V" + (y + rad) + "A" + rad + " " + rad + " 0 0 1 " + (x + rad) + " " + y + "Z"; }
+  function logoBox(n, o) { var side = Math.round(n * o.logoPct); if ((n - side) % 2) side++; return { x: (n - side) / 2, side: side }; }
+  function capH(o, total) { return o.caption ? Math.round(total * 0.14) : 0; }
+  function toCanvas(q, o, cv) {
+    var n = q.getModuleCount(), total = n + o.m * 2, scale = Math.max(1, Math.floor(o.size / total)), px = total * scale, ch = capH(o, px);
+    cv = cv || document.createElement("canvas"); cv.width = px; cv.height = px + ch;
+    var c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height);
+    if (o.bg) { c.fillStyle = o.bg; c.fillRect(0, 0, cv.width, cv.height); }
+    c.fillStyle = o.fg;
+    var lb = o.logo ? logoBox(n, o) : null;
+    for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) {
+      if (!q.isDark(r, k) || inEye(n, r, k)) continue;
+      if (lb && r >= lb.x - 1 && r < lb.x + lb.side + 1 && k >= lb.x - 1 && k < lb.x + lb.side + 1) continue;
+      var x = (k + o.m) * scale, y = (r + o.m) * scale;
+      if (o.dots === "dot") { c.beginPath(); c.arc(x + scale / 2, y + scale / 2, scale * 0.45, 0, 7); c.fill(); }
+      else if (o.dots === "round") { rr(c, x + scale * 0.04, y + scale * 0.04, scale * 0.92, scale * 0.92, scale * 0.35); c.fill(); }
+      else c.fillRect(x, y, scale, scale);
+    }
+    [[0, 0], [0, n - 7], [n - 7, 0]].forEach(function (e) {
+      var x = (e[1] + o.m) * scale, y = (e[0] + o.m) * scale, rad = o.eyes === "round" ? scale * 2 : 0;
+      c.fillStyle = o.fg; rr(c, x, y, 7 * scale, 7 * scale, rad); c.fill();
+      if (o.bg) { c.fillStyle = o.bg; rr(c, x + scale, y + scale, 5 * scale, 5 * scale, rad * 0.6); c.fill(); } else { c.save(); c.globalCompositeOperation = "destination-out"; rr(c, x + scale, y + scale, 5 * scale, 5 * scale, rad * 0.6); c.fill(); c.restore(); }
+      c.fillStyle = o.fg; rr(c, x + 2 * scale, y + 2 * scale, 3 * scale, 3 * scale, rad * 0.45); c.fill();
+    });
+    if (lb && o.logo) {
+      var lx = (lb.x + o.m) * scale, side = lb.side * scale, pad = scale * 0.6;
+      c.fillStyle = o.bg || "#ffffff"; rr(c, lx - pad, lx - pad, side + 2 * pad, side + 2 * pad, scale); c.fill();
+      var im = o.logo.img, f = Math.min(side / im.width, side / im.height), w = im.width * f, h = im.height * f;
+      c.drawImage(im, lx + (side - w) / 2, lx + (side - h) / 2, w, h);
+    }
+    if (ch) { c.fillStyle = o.fg; c.textAlign = "center"; c.textBaseline = "middle"; var fs = Math.round(ch * 0.55); c.font = "600 " + fs + "px system-ui, sans-serif"; while (c.measureText(o.caption).width > px * 0.92 && fs > 8) { fs--; c.font = "600 " + fs + "px system-ui, sans-serif"; } c.fillText(o.caption, px / 2, px + ch * 0.35); }
+    return cv;
+  }
+  function toSVG(q, o) {
+    var n = q.getModuleCount(), total = n + o.m * 2, ch = o.caption ? total * 0.14 : 0, d = "", lb = o.logo ? logoBox(n, o) : null;
+    for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) {
+      if (!q.isDark(r, k) || inEye(n, r, k)) continue;
+      if (lb && r >= lb.x - 1 && r < lb.x + lb.side + 1 && k >= lb.x - 1 && k < lb.x + lb.side + 1) continue;
+      var x = k + o.m, y = r + o.m;
+      d += o.dots === "dot" ? "M" + (x + 0.05) + " " + (y + 0.5) + "a.45 .45 0 1 0 .9 0a.45 .45 0 1 0 -.9 0" : o.dots === "round" ? rrPath(x + 0.04, y + 0.04, 0.92, 0.92, 0.35) : "M" + x + " " + y + "h1v1h-1z";
+    }
+    var eyes = "";
+    [[0, 0], [0, n - 7], [n - 7, 0]].forEach(function (e) {
+      var x = e[1] + o.m, y = e[0] + o.m, rad = o.eyes === "round" ? 2 : 0.001;
+      eyes += rrPath(x, y, 7, 7, rad) + rrPath(x + 1, y + 1, 5, 5, rad * 0.6).replace(/A([\d.]+) ([\d.]+) 0 0 1/g, "A$1 $2 0 0 1") + rrPath(x + 2, y + 2, 3, 3, rad * 0.45);
+    });
+    var logoSvg = "";
+    if (lb && o.logo) {
+      var pad = 0.6, f = Math.min(lb.side / o.logo.img.width, lb.side / o.logo.img.height), w = o.logo.img.width * f, h = o.logo.img.height * f, lx = lb.x + o.m;
+      logoSvg = '<path fill="' + (o.bg || "#ffffff") + '" d="' + rrPath(lx - pad, lx - pad, lb.side + 2 * pad, lb.side + 2 * pad, 1) + '"/><image href="' + o.logo.url + '" x="' + (lx + (lb.side - w) / 2) + '" y="' + (lx + (lb.side - h) / 2) + '" width="' + w + '" height="' + h + '"/>';
+    }
+    var cap = ch ? '<text x="' + total / 2 + '" y="' + (total + ch * 0.35) + '" font-family="system-ui, sans-serif" font-weight="600" font-size="' + (ch * 0.55) + '" text-anchor="middle" dominant-baseline="middle" fill="' + o.fg + '">' + T.esc(o.caption) + "</text>" : "";
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + " " + (total + ch) + '" width="' + o.size + '" height="' + Math.round(o.size * (total + ch) / total) + '"' + (o.dots === "square" && o.eyes === "square" ? ' shape-rendering="crispEdges"' : "") + ">" + (o.bg ? '<rect width="100%" height="100%" fill="' + o.bg + '"/>' : "") + '<path fill="' + o.fg + '" d="' + d + '"/><path fill="' + o.fg + '" fill-rule="evenodd" d="' + eyes + '"/>' + logoSvg + cap + "</svg>";
+  }
+  function lum(hex) { var v = [1, 3, 5].map(function (i) { var c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }
+  function warnings() {
+    var o = opts(), msg = [], f = lum(o.fg), b = o.bg ? lum(o.bg) : 1;
+    if (f > b) msg.push("Light dots on a dark background do not scan on many phones. Use dark dots.");
+    else if ((b + 0.05) / (f + 0.05) < 4) msg.push("The dots and background are too close in colour. Some phones may not read it.");
+    if (o.m < 2) msg.push("A border under 2 dots can stop phones from finding the code.");
+    $("#warn").hidden = !msg.length; $("#warn").textContent = msg.join(" ");
+  }
+  var current = null;
+  function render() {
+    $$("[data-kind]").forEach(function (el) { el.hidden = el.getAttribute("data-kind") !== $("#kind").value; });
+    if (mode === "bulk") { var n = lines().length; $("#bulk-info").textContent = n ? n + " QR code" + (n === 1 ? "" : "s") + " will be made." : "Add one value per line."; return; }
+    ready.then(function () {
+      var p = payload(); current = null;
+      if (!p) { $("#cv").getContext("2d").clearRect(0, 0, $("#cv").width, $("#cv").height); $("#info").textContent = "Fill in the details to make a code."; return; }
+      try { current = build(p); toCanvas(current, Object.assign(opts(), { size: 560 }), $("#cv")); warnings(); $("#info").textContent = T.fmt([...new TextEncoder().encode(p)].length, 0) + " bytes · version " + ((current.getModuleCount() - 17) / 4) + " · " + current.getModuleCount() + " × " + current.getModuleCount() + " dots" + (logo ? " · error correction High for the logo" : ""); }
+      catch (e) { $("#info").textContent = "Too much text for one QR code. Shorten it or lower the error correction."; }
+    });
+  }
+  function lines() { return $("#bulk-values").value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean); }
+  T.toggleGroup($("#mode"), function (v) { mode = v; $("#single").hidden = $("#single-out").hidden = v !== "single"; $("#bulk").hidden = $("#bulk-out").hidden = v !== "bulk"; render(); }, T.params().get("mode") === "bulk" ? "bulk" : "single");
+  if (T.params().get("mode") === "bulk") { $("#single").hidden = $("#single-out").hidden = true; $("#bulk").hidden = $("#bulk-out").hidden = false; mode = "bulk"; }
+  var pre = T.params().get("text"); if (pre) $("#text").value = pre;
+  $("#png").addEventListener("click", function () { if (!current) return; T.canvasBlob(toCanvas(current, opts())).then(function (b) { T.download(b, "qr-code.png"); }); });
+  $("#svg").addEventListener("click", function () { if (current) T.download(T.textBlob(toSVG(current, opts()), "image/svg+xml"), "qr-code.svg"); });
+  $("#copyimg").addEventListener("click", function () {
+    if (!current) return;
+    if (!window.ClipboardItem || !navigator.clipboard) { T.toast("This browser cannot copy pictures. Use Download instead."); return; }
+    navigator.clipboard.write([new ClipboardItem({ "image/png": T.canvasBlob(toCanvas(current, opts())) })]).then(function () { T.toast("Picture copied"); }, function () { T.toast("Could not copy the picture"); });
+  });
+  $("#zip").addEventListener("click", function () {
+    var list = lines(); if (!list.length) { T.toast("Add at least one value"); return; }
+    if (list.length > 5000) { T.toast("Up to 5,000 codes at a time"); return; }
+    var o = opts(), type = $("#bulk-type").value, files = [], i = 0, bad = 0;
+    $("#prog").hidden = false; $("#zip").disabled = true;
+    ready.then(function step() {
+      var end = Math.min(list.length, i + 20), ps = [];
+      for (; i < end; i++) (function (v, idx) {
+        try { var q = build(v), name = String(idx + 1).padStart(String(list.length).length, "0") + "-" + T.safeName(v.replace(/^https?:\/\//, ""), "qr").slice(0, 40);
+          if (type === "svg") files.push({ name: name + ".svg", blob: T.textBlob(toSVG(q, o), "image/svg+xml") });
+          else ps.push(T.canvasBlob(toCanvas(q, o)).then(function (b) { files.push({ name: name + ".png", blob: b }); }));
+        } catch (e) { bad++; }
+      })(list[i], i);
+      return Promise.all(ps).then(function () {
+        $("#prog").value = i / list.length * 80;
+        if (i < list.length) return new Promise(function (r) { setTimeout(r, 0); }).then(step);
+        return T.zipAndDownload(files, "qr-codes.zip", function (p) { $("#prog").value = 80 + p / 5; });
+      });
+    }).then(function () { T.toast(files.length + " codes saved" + (bad ? ", " + bad + " too long to fit" : "")); }, function () { T.toast("Something went wrong making the ZIP"); })
+      .then(function () { $("#prog").hidden = true; $("#zip").disabled = false; });
+  });
+  var logoHost = document.createElement("div"); logoHost.hidden = true; document.body.appendChild(logoHost);
+  var logoPick = T.dropzone(logoHost, { accept: "image/*", onFiles: function (f) {
+    var file = f[0]; T.readDataURL(file).then(function (url) { var im = new Image(); im.onload = function () { logo = { img: im, url: url }; $("#logo-clear").hidden = false; $("#logo-size-row").hidden = false; $("#logo-btn").textContent = "Change Picture…"; render(); }; im.onerror = function () { T.toast("This picture could not be opened"); }; im.src = url; });
+  } });
+  $("#logo-btn").addEventListener("click", function () { logoPick.open(); });
+  $("#logo-clear").addEventListener("click", function () { logo = null; this.hidden = true; $("#logo-size-row").hidden = true; $("#logo-btn").textContent = "Choose Picture…"; render(); });
+  $("#logo-size").addEventListener("input", function () { $("#logo-size-v").textContent = this.value + "%"; });
+  window.__qrLogo = function (im, url) { logo = { img: im, url: url }; render(); };
+  var dz = T.dropzone($("#bulk-values"), { accept: ".txt,.csv", onFiles: function (f) { T.readText(f[0]).then(function (t) { $("#bulk-values").value = T.parseCSV(t).map(function (r) { return r[0]; }).join("\n"); render(); }); } });
+  $("#open-list").addEventListener("click", dz.open);
+  T.onInput(document.querySelector("main"), render, 150);
+  render();
+})();
+</script>
+</body>
+</html>

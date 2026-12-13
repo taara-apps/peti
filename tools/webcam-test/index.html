@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Webcam Test · Peti</title>
+<meta name="description" content="See your camera live, check its resolution and frame rate, and take a snapshot.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="webcam-test">
+<style>
+.wc-stage { position: relative; border-radius: 16px; overflow: hidden; background: #241f31; aspect-ratio: 16 / 9; display: grid; place-items: center; }
+.wc-stage video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.wc-stage video.mirror { transform: scaleX(-1); }
+.wc-empty { color: #deddda; text-align: center; padding: 20px; position: absolute; }
+.wc-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(255,255,255,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.35) 1px, transparent 1px); background-size: 33.333% 33.333%; }
+.wc-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.wc-flash.on { animation: wcflash .35s ease-out; }
+@keyframes wcflash { from { opacity: .8; } to { opacity: 0; } }
+</style>
+<main class="page"><div class="clamp wide">
+<div class="split">
+<div class="pane-in">
+<div class="wc-stage"><video id="v" playsinline muted class="mirror" hidden></video><div class="wc-empty" id="empty">Press Start to see your camera</div><div class="wc-grid" id="gridov" hidden></div><div class="wc-flash" id="flash"></div></div>
+<div class="button-row center" style="margin-top:14px">
+  <button class="btn pill suggested" id="go">Start</button>
+  <button class="btn pill" id="snap" disabled>Take Photo</button>
+</div>
+<div id="shots" class="button-row" style="margin-top:10px"></div>
+</div>
+<div class="pane-out">
+<section class="group"><div class="group-header"><h2 class="heading">Camera</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Device</span></span><span class="row-suffix"><select id="dev" aria-label="Camera"><option value="">Default camera</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Ask for</span></span><span class="row-suffix"><select id="res" aria-label="Resolution to ask for"><option value="">Best the camera offers</option><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080</option><option value="3840x2160">3840 × 2160</option><option value="640x480">640 × 480</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Mirror</span><span class="row-subtitle">Show it like a mirror</span></span><span class="switch"><input type="checkbox" id="mirror" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Grid</span><span class="row-subtitle">Thirds, to help line up the picture</span></span><span class="switch"><input type="checkbox" id="grid"><span></span></span></label>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">What the camera sends</h2></div><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Resolution</span></span><span class="value" id="r-res">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Frame rate</span></span><span class="value" id="r-fps">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Shape</span></span><span class="value" id="r-ratio">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Camera name</span></span><span class="value" id="r-name">–</span></div>
+</div></section>
+<p class="caption dim-label">Your browser asks before this page can use the camera. The picture stays on your device.</p>
+</div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, v = $("#v"), stream, frames = 0, t0 = 0, fpsRaf;
+  async function devices() {
+    try { var l = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === "videoinput"; }), cur = $("#dev").value;
+      $("#dev").innerHTML = '<option value="">Default camera</option>' + l.map(function (d, i) { return '<option value="' + T.esc(d.deviceId) + '">' + T.esc(d.label || "Camera " + (i + 1)) + "</option>"; }).join(""); $("#dev").value = cur; } catch (e) {}
+  }
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+  function stop() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; v.hidden = true; $("#empty").hidden = false; $("#empty").textContent = "Press Start to see your camera"; $("#go").textContent = "Start"; $("#snap").disabled = true; cancelAnimationFrame(fpsRaf); }
+  async function start() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $("#empty").textContent = "This browser cannot use a camera here."; return; }
+    var c = {}, id = $("#dev").value, r = $("#res").value;
+    if (id) c.deviceId = { exact: id };
+    if (r) { var p = r.split("x"); c.width = { ideal: +p[0] }; c.height = { ideal: +p[1] }; } else { c.width = { ideal: 4096 }; c.height = { ideal: 2160 }; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: c }); }
+    catch (e) { $("#empty").textContent = e && e.name === "NotAllowedError" ? "The camera is blocked. Allow it in the address bar, then press Start again." : e && e.name === "NotReadableError" ? "Another app is using the camera. Close it and try again." : "No camera was found."; return; }
+    v.srcObject = stream; v.hidden = false; $("#empty").hidden = true; await v.play().catch(function () {});
+    $("#go").textContent = "Stop"; $("#snap").disabled = false; devices(); info();
+  }
+  function info() {
+    var tr = stream.getVideoTracks()[0], s = tr.getSettings ? tr.getSettings() : {};
+    var w = s.width || v.videoWidth, h = s.height || v.videoHeight, d = gcd(w, h) || 1;
+    $("#r-res").textContent = w && h ? w + " × " + h + (h >= 2160 ? " (4K)" : h >= 1080 ? " (Full HD)" : h >= 720 ? " (HD)" : "") : "–";
+    $("#r-ratio").textContent = w && h ? (w / d) + ":" + (h / d) : "–";
+    $("#r-name").textContent = tr.label || "–";
+    frames = 0; t0 = performance.now(); var last = -1;
+    (function count() {
+      if (!stream) return;
+      if (v.requestVideoFrameCallback) { v.requestVideoFrameCallback(function () { frames++; tick(); count(); }); return; }
+      if (v.currentTime !== last) { frames++; last = v.currentTime; } tick(); fpsRaf = requestAnimationFrame(count);
+    })();
+  }
+  function tick() { var dt = performance.now() - t0; if (dt > 1000) { $("#r-fps").textContent = Math.round(frames * 1000 / dt) + " frames a second"; frames = 0; t0 = performance.now(); } }
+  $("#go").addEventListener("click", function () { stream ? stop() : start(); });
+  $("#dev").addEventListener("change", function () { if (stream) { stop(); start(); } });
+  $("#res").addEventListener("change", function () { if (stream) { stop(); start(); } });
+  function opts() { v.classList.toggle("mirror", $("#mirror").checked); $("#gridov").hidden = !$("#grid").checked; }
+  $("#mirror").addEventListener("change", opts); $("#grid").addEventListener("change", opts);
+  $("#snap").addEventListener("click", async function () {
+    var cv = document.createElement("canvas"); cv.width = v.videoWidth; cv.height = v.videoHeight; var g = cv.getContext("2d");
+    if ($("#mirror").checked) { g.translate(cv.width, 0); g.scale(-1, 1); } g.drawImage(v, 0, 0);
+    var b = await T.canvasBlob(cv, "image/png"), name = "camera-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".png";
+    $("#flash").classList.remove("on"); void $("#flash").offsetWidth; $("#flash").classList.add("on");
+    T.download(b, name); T.toast("Photo saved");
+  });
+  if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) devices();
+})();
+</script>
+</body>
+</html>

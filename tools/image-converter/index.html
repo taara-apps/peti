@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Image Converter · Peti</title>
+<meta name="description" content="Convert pictures between JPG, PNG and WebP, and see each new file size first.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="image-converter">
+<main class="page"><div class="clamp wide">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1" id="drop-title">Add Pictures</h2><p id="drop-text">Drop pictures here, paste them, or choose files. PNG, JPG, WebP, GIF, BMP, SVG and HEIC work.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Pictures…</button></div></div>
+</div>
+<div class="clamp xl split" id="work" hidden>
+<div class="pane-out">
+  <div class="preview-area checker photo-stage" id="stage"><canvas role="img" aria-label="Preview" id="cv"></canvas></div>
+  <div class="compare-bar" id="cmp"><span id="cmp-before">–</span><span class="arrow">→</span><span id="cmp-after">–</span></div>
+  <div class="thumb-grid" id="grid" style="margin-top:12px"></div>
+  <div class="button-row center" style="margin-top:12px"><button class="btn" id="more">Add More…</button><button class="btn flat" id="clear">Clear</button></div>
+</div>
+<div class="pane-in">
+<section class="group"><div class="group-header"><h2 class="heading">Format</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Save as</span></span><span class="row-suffix"><select id="to"><option value="same">Same as each picture</option><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></span></label>
+  <label class="row" id="q-row"><span class="row-text"><span class="row-title">Quality</span><span class="row-subtitle">Lower makes smaller files</span></span><span class="row-suffix"><input type="range" id="q" min="30" max="100" value="85"> <span id="q-v" class="mono slider-v">85</span></span></label>
+  <label class="row" id="bg-row"><span class="row-text"><span class="row-title">Background for see-through parts</span><span class="row-subtitle">JPG cannot be see-through</span></span><span class="row-suffix"><input type="color" id="bg" value="#ffffff"></span></label>
+</div></section>
+<section class="group" id="size-grp"><div class="group-header"><h2 class="heading">Size</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Resize</span></span><span class="row-suffix"><select id="mode"><option value="none">Keep the size</option><option value="long">Longest side</option><option value="width">Width</option><option value="height">Height</option><option value="exact">Exact width and height</option><option value="pct">Percent</option></select></span></label>
+  <label class="row" id="px-row" hidden><span class="row-text"><span class="row-title">Pixels</span></span><span class="row-suffix"><input type="number" id="px" value="1600" min="1" max="20000" style="width:100px"></span></label>
+  <label class="row" id="wh-row" hidden><span class="row-text"><span class="row-title">Width × height</span></span><span class="row-suffix"><input type="number" id="ew" value="1080" min="1" style="width:84px"> × <input type="number" id="eh" value="1080" min="1" style="width:84px"></span></label>
+  <label class="row" id="fit-row" hidden><span class="row-text"><span class="row-title">Fit</span><span class="row-subtitle">How the picture fills the new shape</span></span><span class="row-suffix"><select id="fit"><option value="cover">Crop to fill</option><option value="contain">Fit inside, with a border</option><option value="stretch">Stretch</option></select></span></label>
+  <label class="row" id="pct-row" hidden><span class="row-text"><span class="row-title">Percent</span></span><span class="row-suffix"><input type="range" id="pct" min="5" max="200" value="50"> <span id="pct-v" class="mono slider-v">50%</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Do not make pictures bigger</span></span><span class="switch"><input type="checkbox" id="noup" checked><span></span></span></label>
+  <label class="row" id="svg-row"><span class="row-text"><span class="row-title">SVG width</span><span class="row-subtitle">SVG pictures have no fixed size</span></span><span class="row-suffix"><input type="number" id="svgw" value="1024" min="16" style="width:100px"></span></label>
+</div></section>
+<section class="group" id="kb-grp"><div class="group-header"><h2 class="heading">File size</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Keep each file under a size</span><span class="row-subtitle">Lowers the quality until the file fits</span></span><span class="switch"><input type="checkbox" id="kbon"><span></span></span></label>
+  <label class="row" id="kb-row" hidden><span class="row-text"><span class="row-title">Largest file</span></span><span class="row-suffix"><input type="number" id="kb" value="200" min="5" style="width:90px"> KB</span></label>
+</div></section>
+<div class="button-row center"><button class="btn pill suggested" id="go">Download</button></div>
+<progress id="prog" max="100" value="0" hidden style="width:100%;margin-top:12px"></progress>
+<p class="caption dim-label">Pictures are changed on your device. The new files leave out camera and location details.</p>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, files = [], q = T.params(), sel = 0, cv = $("#cv");
+  var EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }, NAMES = { jpeg: "JPG", jpg: "JPG", png: "PNG", webp: "WebP", svg: "SVG", heic: "HEIC" };
+  $("#drop-icon").innerHTML = T.icon("image", "status-icon");
+  var to = q.get("to"), from = q.get("from"), mode = q.get("mode");
+  if (to) $("#to").value = "image/" + (to === "jpg" ? "jpeg" : to);
+  if (from && NAMES[from] && to && NAMES[to]) { T.setTitle(NAMES[from] + " to " + NAMES[to]); $("#drop-title").textContent = "Add " + NAMES[from] + " Pictures"; }
+  if (mode === "resize") { T.setTitle("Resize Image"); $("#mode").value = "long"; $("#to").value = "same"; $("#drop-title").textContent = "Add Pictures to Resize"; }
+  if (mode === "compress") { T.setTitle("Compress Image"); $("#to").value = "image/jpeg"; $("#q").value = 75; $("#kbon").checked = true; $("#drop-title").textContent = "Add Pictures to Shrink"; }
+  /* WebP saving is missing in some older browsers; check once. */
+  var c0 = document.createElement("canvas"); c0.width = c0.height = 1;
+  var webpOK = c0.toDataURL("image/webp").indexOf("image/webp") >= 0;
+  if (!webpOK) $("#to option[value='image/webp']").disabled = true;
+  function isSvg(f) { return /svg/.test(f.type) || /\.svg$/i.test(f.name); }
+  function typeFor(item) {
+    var t = $("#to").value;
+    if (t !== "same") return t;
+    var ft = item.file.type;
+    if (ft === "image/png" || ft === "image/jpeg" || (ft === "image/webp" && webpOK)) return ft;
+    return isSvg(item.file) || ft === "image/gif" ? "image/png" : "image/jpeg";
+  }
+  function opts() {
+    var m = $("#mode").value, anyJpg = files.some(function (f) { return typeFor(f) !== "image/png"; });
+    $("#q-row").hidden = !anyJpg && $("#to").value !== "same"; $("#bg-row").hidden = !files.some(function (f) { return typeFor(f) === "image/jpeg"; });
+    $("#px-row").hidden = !(m === "long" || m === "width" || m === "height"); $("#wh-row").hidden = $("#fit-row").hidden = m !== "exact"; $("#pct-row").hidden = m !== "pct";
+    $("#svg-row").hidden = !files.some(function (f) { return isSvg(f.file); }); $("#kb-row").hidden = !$("#kbon").checked;
+    $("#q-v").textContent = $("#q").value; $("#pct-v").textContent = $("#pct").value + "%";
+  }
+  /* Works out the new size and where the picture lands in it. */
+  function plan(item) {
+    var img = item.img, w = img.naturalWidth || img.width || 0, h = img.naturalHeight || img.height || 0;
+    if (isSvg(item.file)) { var sw = T.num($("#svgw").value, 1024); if (!w || !h) { w = h = sw; } else { h = Math.round(h * sw / w); w = sw; } }
+    var m = $("#mode").value, px = T.num($("#px").value, 0), noup = $("#noup").checked, W = w, H = h, k = 1;
+    if (m === "long" && px > 0) k = px / Math.max(w, h);
+    if (m === "width" && px > 0) k = px / w;
+    if (m === "height" && px > 0) k = px / h;
+    if (m === "pct") k = T.num($("#pct").value, 100) / 100;
+    if (m !== "exact") { if (noup) k = Math.min(1, k); W = Math.max(1, Math.round(w * k)); H = Math.max(1, Math.round(h * k)); return { w: w, h: h, W: W, H: H, d: [0, 0, W, H], s: [0, 0, w, h] }; }
+    W = Math.max(1, Math.round(T.num($("#ew").value, w))); H = Math.max(1, Math.round(T.num($("#eh").value, h)));
+    var fit = $("#fit").value;
+    if (fit === "stretch") return { w: w, h: h, W: W, H: H, d: [0, 0, W, H], s: [0, 0, w, h] };
+    if (fit === "cover") { var s = Math.max(W / w, H / h), cw = W / s, ch = H / s; return { w: w, h: h, W: W, H: H, d: [0, 0, W, H], s: [(w - cw) / 2, (h - ch) / 2, cw, ch] }; }
+    var s2 = Math.min(W / w, H / h), dw = w * s2, dh = h * s2; return { w: w, h: h, W: W, H: H, d: [(W - dw) / 2, (H - dh) / 2, dw, dh], s: [0, 0, w, h], border: true };
+  }
+  function paint(item, p) {
+    var c = document.createElement("canvas"); c.width = p.W; c.height = p.H; var x = c.getContext("2d"); x.imageSmoothingQuality = "high";
+    var type = typeFor(item);
+    if (type === "image/jpeg" || p.border) { x.fillStyle = $("#bg").value; x.fillRect(0, 0, p.W, p.H); }
+    x.drawImage(item.img, p.s[0], p.s[1], p.s[2], p.s[3], p.d[0], p.d[1], p.d[2], p.d[3]);
+    return c;
+  }
+  /* Saves one picture. With a size limit, it tries lower qualities, then smaller sizes, until the file fits. */
+  function convert(item) {
+    var p = plan(item), type = typeFor(item), qv = +$("#q").value / 100, limit = $("#kbon").checked ? T.num($("#kb").value, 0) * 1024 : 0;
+    var c = paint(item, p);
+    function save(cn, qq) { return T.canvasBlob(cn, type, qq); }
+    if (!limit) return save(c, qv).then(function (b) { return { blob: b, p: p, c: c, type: type }; });
+    return save(c, qv).then(function (b) {
+      if (b.size <= limit) return { blob: b, p: p, c: c, type: type };
+      if (type === "image/png") { type = "image/jpeg"; c = paint(Object.assign({}, item, { file: { type: "image/jpeg", name: item.file.name } }), p); }
+      var lo = 0.3, hi = qv, best = null, n = 0;
+      function step() {
+        if (n++ >= 7) return Promise.resolve();
+        var mid = (lo + hi) / 2;
+        return save(c, mid).then(function (bb) { if (bb.size <= limit) { best = bb; lo = mid; } else hi = mid; return step(); });
+      }
+      return step().then(function () {
+        if (best) return { blob: best, p: p, c: c, type: type };
+        /* Still too big at low quality: make it smaller until it fits. */
+        var tries = 0;
+        function shrink(cn) {
+          var s = document.createElement("canvas"); s.width = Math.max(1, Math.round(cn.width * 0.8)); s.height = Math.max(1, Math.round(cn.height * 0.8));
+          var sx = s.getContext("2d"); sx.fillStyle = $("#bg").value; sx.fillRect(0, 0, s.width, s.height); sx.drawImage(cn, 0, 0, s.width, s.height);
+          return save(s, 0.6).then(function (bb) { tries++; if (bb.size <= limit || tries > 12) return { blob: bb, p: Object.assign({}, p, { W: s.width, H: s.height }), c: s, type: type, missed: bb.size > limit }; return shrink(s); });
+        }
+        return shrink(c);
+      });
+    });
+  }
+  function meta(item, text, cls) { var m = item.el.querySelector(".thumb-meta"); m.textContent = text; m.className = "thumb-meta" + (cls ? " " + cls : ""); }
+  var token = 0;
+  /* Runs after each change: works out every new file in the background and shows its size. */
+  var refresh = T.debounce(function () {
+    var my = ++token;
+    files.reduce(function (pr, item, i) {
+      return pr.then(function () {
+        if (my !== token || !item.img) return;
+        return convert(item).then(function (r) {
+          if (my !== token) return;
+          item.out = r;
+          var pct = Math.round((r.blob.size / item.file.size - 1) * 100);
+          meta(item, r.p.W + " × " + r.p.H + " · " + T.fmtBytes(r.blob.size) + " (" + (pct > 0 ? "+" : "") + pct + "%)", r.missed ? "warn" : (pct < 0 ? "good" : ""));
+          if (i === sel) show();
+        });
+      });
+    }, Promise.resolve());
+  }, 250);
+  function show() {
+    var item = files[sel]; if (!item || !item.out) return;
+    var c = item.out.c, s = Math.min(1, 1100 / Math.max(c.width, c.height));
+    cv.width = Math.max(1, Math.round(c.width * s)); cv.height = Math.max(1, Math.round(c.height * s));
+    var x = cv.getContext("2d"), u = URL.createObjectURL(item.out.blob), im = new Image();
+    im.onload = function () { x.clearRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); };
+    im.src = u;
+    $("#cmp-before").textContent = (item.img.naturalWidth || item.img.width) + " × " + (item.img.naturalHeight || item.img.height) + " · " + T.fmtBytes(item.file.size);
+    $("#cmp-after").textContent = item.out.p.W + " × " + item.out.p.H + " · " + T.fmtBytes(item.out.blob.size) + " · " + EXT[item.out.type].toUpperCase();
+    T.$$(".thumb", $("#grid")).forEach(function (t, i) { t.classList.toggle("selected", i === sel); });
+  }
+  function add(list) {
+    list.forEach(function (f) {
+      var item = { file: f, el: T.h('<button type="button" class="thumb"><div class="thumb-img"></div><div class="thumb-name"></div><div class="thumb-meta">Opening…</div></button>') };
+      item.el.querySelector(".thumb-name").textContent = f.name; $("#grid").appendChild(item.el); files.push(item);
+      item.ready = T.decodeImage(f).then(function (img) {
+        item.img = img;
+        var tw = img.naturalWidth || img.width, th = img.naturalHeight || img.height, ts = Math.min(1, 300 / Math.max(tw || 1, th || 1)), tc = document.createElement("canvas");
+        tc.width = Math.max(1, Math.round((tw || 300) * ts)); tc.height = Math.max(1, Math.round((th || 300) * ts)); tc.getContext("2d").drawImage(img, 0, 0, tc.width, tc.height);
+        item.el.querySelector(".thumb-img").appendChild(tc); opts(); refresh();
+      }, function () { item.bad = true; item.el.classList.add("error"); meta(item, "Cannot open this file"); });
+    });
+    $("#drop").hidden = files.length > 0; $("#work").hidden = files.length === 0; opts();
+  }
+  $("#grid").addEventListener("click", function (e) { var t = e.target.closest(".thumb"); if (!t) return; sel = T.$$(".thumb", $("#grid")).indexOf(t); show(); });
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif,.svg", multiple: true, paste: true, onFiles: add });
+  $("#pick").addEventListener("click", dz.open); $("#more").addEventListener("click", dz.open);
+  $("#clear").addEventListener("click", function () { files = []; sel = 0; $("#grid").innerHTML = ""; $("#drop").hidden = false; $("#work").hidden = true; });
+  T.onInput($("#work"), function (e) { if (e && e.target && e.target.closest && e.target.closest("#grid")) return; opts(); refresh(); });
+  $("#go").addEventListener("click", function () {
+    $("#go").disabled = true; $("#prog").hidden = false; $("#prog").value = 0;
+    Promise.all(files.map(function (f) { return f.ready; })).then(function () {
+      var good = files.filter(function (f) { return f.img; }), out = [], i = 0, missed = 0;
+      function next() {
+        if (i >= good.length) return Promise.resolve();
+        return convert(good[i]).then(function (r) { if (r.missed) missed++; out.push({ name: T.baseName(good[i].file.name) + "." + EXT[r.type], blob: r.blob }); i++; $("#prog").value = i / good.length * 90; return next(); });
+      }
+      return next().then(function () {
+        if (missed) T.toast(missed + " picture" + (missed === 1 ? " is" : "s are") + " still over the size limit");
+        if (out.length === 1) { T.download(out[0].blob, out[0].name); return; }
+        return T.zipAndDownload(out, "pictures.zip");
+      });
+    }).catch(function () { T.toast("Something went wrong while saving"); }).then(function () { $("#go").disabled = false; $("#prog").hidden = true; });
+  });
+  opts();
+})();
+</script>
+</body>
+</html>

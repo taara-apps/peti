@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Word Counter · Peti</title>
+<meta name="description" content="Count words and characters, check the length limit for a post or title, and see the words you use most.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="word-counter">
+<style>
+.wc-limit .bar { margin-top: 8px; }
+.wc-limit .bar.over > span { background: var(--error); }
+.wc-top .row-title { min-width: 0; }
+.wc-top .wbar { flex: 1 1 80px; max-width: 160px; height: 6px; border-radius: 3px; background: var(--progress-track); overflow: hidden; }
+.wc-top .wbar > span { display: block; height: 100%; background: var(--progress-fill); }
+.wc-sel { min-height: 20px; }
+</style>
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<textarea class="view" id="text" aria-label="Your text" rows="16" placeholder="Type or paste your text here."></textarea>
+<p class="caption dim-label wc-sel" id="sel" aria-live="polite"></p>
+<div class="button-row"><button class="btn" data-copy="text">Copy Text</button><button class="btn flat" id="clear">Clear</button></div>
+<section class="group wc-limit"><div class="group-header"><h2 class="heading">Length limit</h2><p>Pick a place you are writing for. The bar fills as you type.</p></div>
+  <div class="chips" id="limits" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+  <div class="card" style="padding:12px 14px;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span id="lim-name">No limit</span><span class="mono" id="lim-left"></span></div><div class="bar" id="lim-bar" role="progressbar" aria-label="Length used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span style="width:0"></span></div></div>
+</section>
+</div>
+<div class="pane-out">
+<section class="group"><div class="stat-grid">
+  <div class="stat"><span class="stat-value" id="words">0</span><span class="stat-label">Words</span></div>
+  <div class="stat"><span class="stat-value" id="chars">0</span><span class="stat-label">Characters</span></div>
+  <div class="stat"><span class="stat-value" id="nospace">0</span><span class="stat-label">Without spaces</span></div>
+  <div class="stat"><span class="stat-value" id="sent">0</span><span class="stat-label">Sentences</span></div>
+  <div class="stat"><span class="stat-value" id="para">0</span><span class="stat-label">Paragraphs</span></div>
+  <div class="stat"><span class="stat-value" id="lines">0</span><span class="stat-label">Lines</span></div>
+  <div class="stat"><span class="stat-value" id="read">0 min</span><span class="stat-label">Reading time</span></div>
+  <div class="stat"><span class="stat-value" id="speak">0 min</span><span class="stat-label">Speaking time</span></div>
+</div></section>
+<section class="group" id="more"><div class="group-header"><h2 class="heading">More about the text</h2></div><div class="boxed-list"></div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Most used words</h2><p id="top-note">Short common English words are left out.</p></div>
+  <div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="What to count"><button data-value="1" aria-pressed="true">Words</button><button data-value="2">Two-word phrases</button></div></div>
+  <label class="row" style="margin-top:8px"><span class="row-text"><span class="row-title">Include common words</span></span><span class="switch"><input type="checkbox" id="stop"><span></span></span></label>
+  <div class="boxed-list wc-top" id="top" style="margin-top:8px"></div>
+</section>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, mode = 1, limit = null;
+  var STOP = "the a an and or but of to in on at for with is are was were be been it this that as by from i you he she we they my your our their his her its not no so if then than do does did have has had will would can could should me him them us there here what which who when where how all any some just also into about up out over more most very".split(" ");
+  var LIMITS = [["None", 0], ["Text message", 160], ["Post on X", 280], ["Page title", 60], ["Meta description", 160], ["Instagram caption", 2200], ["LinkedIn post", 3000], ["YouTube title", 100], ["Email subject", 60]];
+  var saved = T.store("text"); if (saved) $("#text").value = saved;
+  var seg = null; try { seg = new Intl.Segmenter(undefined, { granularity: "word" }); } catch (e) { /* older browser */ }
+  /* Words: the browser's own word splitter knows Chinese, Japanese and Thai, which have no spaces. */
+  function words(t) {
+    if (seg) { var out = []; for (var s of seg.segment(t)) if (s.isWordLike) out.push(s.segment); return out; }
+    return t.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || [];
+  }
+  function syllables(w) {
+    w = w.toLowerCase().replace(/[^a-z]/g, ""); if (!w) return 0; if (w.length <= 3) return 1;
+    w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "").replace(/^y/, "");
+    var m = w.match(/[aeiouy]{1,2}/g); return m ? m.length : 1;
+  }
+  function time(n, wpm) { var m = n / wpm; if (!n) return "0 min"; if (m < 1) return Math.max(1, Math.round(m * 60)) + " sec"; return Math.round(m) + " min"; }
+  function sentences(t) { return (t.match(/[^.!?…。！？]+(?:[.!?…]+(?=\s|$)|[。！？]+)/g) || []).length + (/[^.!?…。！？\s]\s*$/.test(t) ? 1 : 0); }
+  function row(title, value, sub) { return '<div class="row"><span class="row-text"><span class="row-title">' + T.esc(title) + "</span>" + (sub ? '<span class="row-subtitle">' + T.esc(sub) + "</span>" : "") + '</span><span class="value">' + T.esc(value) + "</span></div>"; }
+  LIMITS.forEach(function (l, i) {
+    var b = document.createElement("button"); b.className = "chip"; b.textContent = l[1] ? l[0] + " · " + l[1] : l[0];
+    b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+    b.addEventListener("click", function () { limit = l[1] ? l : null; T.store("limit", i); [].forEach.call($("#limits").children, function (c) { c.setAttribute("aria-pressed", c === b ? "true" : "false"); }); run(); });
+    $("#limits").appendChild(b);
+  });
+  var li = +T.store("limit") || 0; if (li && LIMITS[li]) $("#limits").children[li].click();
+  function run() {
+    var t = $("#text").value, w = words(t), n = w.length, chars = [...t].length;
+    $("#words").textContent = T.fmt(n, 0);
+    $("#chars").textContent = T.fmt(chars, 0);
+    $("#nospace").textContent = T.fmt([...t.replace(/\s/g, "")].length, 0);
+    var sc = sentences(t); $("#sent").textContent = T.fmt(sc, 0);
+    $("#para").textContent = T.fmt(t.split(/\n\s*\n/).filter(function (p) { return p.trim(); }).length, 0);
+    $("#lines").textContent = T.fmt(t ? t.split("\n").length : 0, 0);
+    $("#read").textContent = time(n, 230); $("#speak").textContent = time(n, 140);
+    /* Extra facts */
+    var uniq = {}, longest = ""; w.forEach(function (x) { var k = x.toLowerCase(); uniq[k] = 1; if ([...x].length > [...longest].length) longest = x; });
+    var latin = w.filter(function (x) { return /^[a-z'’-]+$/i.test(x); }), html = "";
+    html += row("Different words", T.fmt(Object.keys(uniq).length, 0), n ? Math.round(Object.keys(uniq).length / n * 100) + "% of all words" : "");
+    html += row("Average word length", n ? T.fmt(w.reduce(function (a, x) { return a + [...x].length; }, 0) / n, 1) + " letters" : "–");
+    html += row("Average sentence length", sc ? T.fmt(n / sc, 1) + " words" : "–");
+    html += row("Longest word", longest || "–");
+    if (latin.length >= 30 && latin.length / n > 0.8 && sc) {
+      var syl = latin.reduce(function (a, x) { return a + syllables(x); }, 0);
+      var ease = 206.835 - 1.015 * (latin.length / sc) - 84.6 * (syl / latin.length);
+      var grade = 0.39 * (latin.length / sc) + 11.8 * (syl / latin.length) - 15.59;
+      var band = ease >= 80 ? "Easy to read" : ease >= 60 ? "Plain English" : ease >= 40 ? "Fairly hard" : "Hard to read";
+      html += row("Reading ease", T.fmt(Math.max(0, Math.min(100, ease)), 0) + " of 100", band + " · about school grade " + Math.max(1, Math.round(grade)) + " (Flesch, English only)");
+    }
+    $("#more .boxed-list").innerHTML = html;
+    /* Top words or phrases */
+    var keep = $("#stop").checked, c = {}, low = w.map(function (x) { return x.toLowerCase(); });
+    if (mode === 1) low.forEach(function (x) { if ((keep || (x.length > 1 && STOP.indexOf(x) < 0))) c[x] = (c[x] || 0) + 1; });
+    else for (var i = 0; i + 1 < low.length; i++) { if (!keep && (STOP.indexOf(low[i]) >= 0 || STOP.indexOf(low[i + 1]) >= 0)) continue; var k2 = low[i] + " " + low[i + 1]; c[k2] = (c[k2] || 0) + 1; }
+    var top = Object.keys(c).filter(function (k) { return mode === 1 || c[k] > 1; }).sort(function (a, b) { return c[b] - c[a] || (a < b ? -1 : 1); }).slice(0, 10), max = top.length ? c[top[0]] : 1;
+    $("#top").innerHTML = top.map(function (k) {
+      return '<div class="row"><span class="row-text"><span class="row-title">' + T.esc(k) + '</span></span><span class="wbar" aria-hidden="true"><span style="width:' + Math.round(c[k] / max * 100) + '%"></span></span><span class="value mono">' + c[k] + " · " + (n ? T.fmt(c[k] / n * 100, 1) : 0) + "%</span></div>";
+    }).join("") || '<div class="row"><span class="row-text dim-label">' + (mode === 2 && n ? "No phrase is used twice yet" : "Nothing yet") + "</span></div>";
+    /* Limit */
+    var bar = $("#lim-bar"), fill = bar.firstElementChild;
+    if (limit) {
+      var left = limit[1] - chars, pct = Math.min(100, chars / limit[1] * 100);
+      $("#lim-name").textContent = limit[0] + ": " + T.fmt(chars, 0) + " of " + T.fmt(limit[1], 0);
+      $("#lim-left").textContent = left >= 0 ? T.fmt(left, 0) + " left" : T.fmt(-left, 0) + " too many";
+      $("#lim-left").className = "mono" + (left < 0 ? " error" : "");
+      fill.style.width = pct + "%"; bar.classList.toggle("over", left < 0); bar.setAttribute("aria-valuenow", Math.round(pct));
+    } else { $("#lim-name").textContent = "No limit"; $("#lim-left").textContent = ""; fill.style.width = "0"; bar.classList.remove("over"); bar.setAttribute("aria-valuenow", 0); }
+    T.store("text", t.length < 50000 ? t : "");
+    sel();
+  }
+  function sel() {
+    var el = $("#text"), a = el.selectionStart, b = el.selectionEnd;
+    if (a == null || a === b) { $("#sel").textContent = ""; return; }
+    var s = el.value.slice(a, b); $("#sel").textContent = "Selected: " + T.fmt(words(s).length, 0) + " words, " + T.fmt([...s].length, 0) + " characters";
+  }
+  T.toggleGroup($("#mode"), function (v) { mode = +v; run(); });
+  $("#stop").addEventListener("change", function () { $("#top-note").textContent = $("#stop").checked ? "Every word is counted." : "Short common English words are left out."; run(); });
+  ["select", "keyup", "mouseup"].forEach(function (ev) { $("#text").addEventListener(ev, sel); });
+  document.addEventListener("selectionchange", function () { if (document.activeElement === $("#text")) sel(); });
+  $("#clear").addEventListener("click", function () { $("#text").value = ""; run(); $("#text").focus(); });
+  T.onInput($("#text"), run, 120); run();
+})();
+</script>
+</body>
+</html>

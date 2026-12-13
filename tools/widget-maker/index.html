@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Website Widgets · Peti</title>
+<meta name="description" content="Put a calculator or other tool from this site on your own website.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="widget-maker" data-sidebar>
+<main class="page"><div class="clamp wide">
+<p class="caption wm-intro">Put a tool from this site on your own website or blog. Pick a widget, set how it looks, then copy the code into your page. It runs in your visitor's browser, like the rest of this site.</p>
+
+<section class="group"><div class="group-header wm-pick-head"><h2 class="heading">Pick a widget</h2>
+  <label class="search-entry wm-search"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 1a5.5 5.5 0 0 1 4.38 8.82l3.65 3.65-1.06 1.06-3.65-3.65A5.5 5.5 0 1 1 6.5 1zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg><input type="search" id="find" placeholder="Search widgets" autocomplete="off" aria-label="Search widgets"></label>
+</div>
+<div class="wm-grid" id="gallery" role="listbox" aria-label="Widgets"></div>
+<div class="wm-more"><button class="btn flat" id="more" aria-expanded="false">Show All Tools</button><span class="caption dim-label" id="count"></span></div>
+</section>
+
+<div class="wm-layout">
+<div class="stack">
+<section class="group"><div class="group-header"><h2 class="heading">Look</h2></div><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Style</span><span class="row-subtitle">Light, dark, or follow the visitor's device</span></span><span class="row-suffix"><div class="toggle-group" id="theme"><button data-value="system">System</button><button data-value="light">Light</button><button data-value="dark">Dark</button></div></span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Width</span></span><span class="row-suffix"><div class="toggle-group" id="wmode"><button data-value="full">Fill Space</button><button data-value="px">Fixed</button></div></span></div>
+  <label class="row" id="wrow" hidden><span class="row-text"><span class="row-title">Fixed width</span><span class="row-subtitle">Pixels</span></span><span class="row-suffix"><input type="number" id="w" value="420" min="280" max="1600" class="num-entry"></span></label>
+  <div class="row"><span class="row-text"><span class="row-title">Height</span><span class="row-subtitle">Fit Content changes the height to match the tool</span></span><span class="row-suffix"><div class="toggle-group" id="hmode"><button data-value="auto">Fit Content</button><button data-value="px">Fixed</button></div></span></div>
+  <label class="row" id="hrow" hidden><span class="row-text"><span class="row-title">Fixed height</span><span class="row-subtitle">Pixels</span></span><span class="row-suffix"><input type="number" id="hgt" value="640" min="200" max="2000" class="num-entry"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Corner radius</span><span class="row-subtitle">Pixels</span></span><span class="row-suffix"><input type="number" id="rad" value="12" min="0" max="40" class="num-entry"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Border</span><span class="row-subtitle">A thin grey line around the widget</span></span><span class="switch"><input type="checkbox" id="border" checked><span></span></span></label>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Code</h2><p id="code-note">Paste this where you want the widget to show.</p></div></section>
+<textarea class="view mono" id="code" aria-label="Code to paste in your page" rows="6" readonly spellcheck="false"></textarea>
+<div class="button-row wm-actions"><button class="btn suggested pill" id="copy-code">Copy Code</button><button class="btn pill" id="open">Open Widget</button></div>
+<p class="caption wm-tool-link"><a id="tool-link" href="#">Open the full tool</a></p>
+<div class="banner" id="local" hidden>The code points to the published site at <span id="pub-base"></span>, so the widget shows on your page once that site is live.</div>
+</div>
+<div class="wm-side">
+<section class="group"><div class="group-header"><h2 class="heading">Preview</h2><p>How it looks on a page.</p></div>
+<div class="wm-stage" id="stage">
+  <div class="wm-page-bar" aria-hidden="true"><i></i><i></i><i></i><span>your-site.com</span></div>
+  <div class="wm-page" id="page">
+    <div class="wm-lines" aria-hidden="true"><b></b><i></i><i></i><i class="short"></i></div>
+    <div id="pv" class="wm-frame-host"></div>
+    <div class="wm-lines" aria-hidden="true"><i></i><i class="short"></i></div>
+  </div>
+</div>
+</section>
+</div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, POPULAR = ["percentage-calculator", "loan-calculator", "car-loan-calculator", "mortgage-calculator", "sip-calculator", "investment-calculator", "age-calculator", "date-difference", "time-zone-converter", "world-clock", "countdown-timer", "unit-converter", "gpa-calculator", "qr-code-generator", "discount-calculator", "coin-flip", "random-picker", "word-counter"];
+  POPULAR = POPULAR.filter(function (id) { return T.toolById(id); });
+  var tools = (window.TOOLS || []).filter(function (t) { return t.id !== "widget-maker"; });
+  var p = T.params(), sel = p.get("tool") && T.toolById(p.get("tool")) ? p.get("tool") : POPULAR[0], showAll = false;
+  if (POPULAR.indexOf(sel) < 0) showAll = true;
+  var theme = T.toggleGroup($("#theme"), draw, "system"), wmode = T.toggleGroup($("#wmode"), draw, "full"), hmode = T.toggleGroup($("#hmode"), draw, "auto");
+
+  function list() {
+    var q = $("#find").value.trim().toLowerCase();
+    var base = showAll || q ? tools : POPULAR.map(T.toolById);
+    if (!q) return base;
+    return base.filter(function (t) { return (t.name + " " + (t.keywords || "") + " " + t.summary).toLowerCase().indexOf(q) >= 0; });
+  }
+  function gallery() {
+    var l = list();
+    $("#gallery").innerHTML = l.map(function (t, i) {
+      return '<button class="wm-tile" role="option" data-id="' + t.id + '" aria-selected="' + (t.id === sel) + '" style="--i:' + Math.min(i, 20) + '">' +
+        T.toolIcon(t, 40) + '<span>' + T.esc(t.name) + "</span></button>";
+    }).join("") || '<p class="dim-label wm-none">No widget matches that search.</p>';
+    $("#count").textContent = $("#find").value.trim() ? l.length + " found" : showAll ? tools.length + " tools" : POPULAR.length + " popular widgets";
+    $("#more").textContent = showAll ? "Show Popular Only" : "Show All Tools";
+    $("#more").setAttribute("aria-expanded", showAll ? "true" : "false");
+  }
+  $("#gallery").addEventListener("click", function (e) {
+    var b = e.target.closest(".wm-tile"); if (!b) return;
+    sel = b.getAttribute("data-id");
+    T.$$(".wm-tile", $("#gallery")).forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+    draw();
+  });
+  $("#gallery").addEventListener("keydown", function (e) {
+    if (["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].indexOf(e.key) < 0) return;
+    var all = T.$$(".wm-tile", $("#gallery")), i = all.indexOf(document.activeElement); if (i < 0) return;
+    e.preventDefault();
+    var cols = Math.max(1, Math.round($("#gallery").clientWidth / (all[0].offsetWidth || 1)));
+    var step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+    var n = all[Math.max(0, Math.min(all.length - 1, i + step))]; if (n) n.focus();
+  });
+  $("#find").addEventListener("input", T.debounce(gallery, 120));
+  $("#more").addEventListener("click", function () { showAll = !showAll; gallery(); });
+
+  function url() {
+    var t = T.toolById(sel), u = new URL(T.toolHref(t), location.href);
+    u.searchParams.set("embed", "1"); if (theme.value() !== "system") u.searchParams.set("theme", theme.value());
+    return u.href;
+  }
+  /* The code people copy always points to the published site, even from this preview or a copy on a computer. */
+  var LIVE = /\.github\.io$/.test(location.hostname);
+  function base() { return LIVE ? new URL(T.ROOT || "./", location.href).href : (window.SITE && SITE.url) || new URL(T.ROOT || "./", location.href).href; }
+  function pubUrl() {
+    var t = T.toolById(sel), rel = T.toolHref(t).slice((T.ROOT || "").length).replace("/index.html", "/"), u = new URL(rel, base());
+    u.searchParams.set("embed", "1"); if (theme.value() !== "system") u.searchParams.set("theme", theme.value());
+    return u.href;
+  }
+  function look() {
+    var w = wmode.value() === "full" ? "100%" : Math.max(280, T.num($("#w").value, 420)) + "px";
+    var auto = hmode.value() === "auto", hgt = auto ? 480 : Math.max(200, T.num($("#hgt").value, 640));
+    var r = Math.max(0, Math.min(40, T.num($("#rad").value, 12)));
+    return { auto: auto, h: hgt, style: "width:" + w + ";max-width:100%;height:" + hgt + "px;border:" + ($("#border").checked ? "1px solid #d0d0d6" : "0") + ";border-radius:" + r + "px;overflow:hidden" };
+  }
+  function fitScript(origin) {
+    return '<script>addEventListener("message",function(e){if(e.origin!=="' + origin + '"||!e.data||e.data.peti!=="height")return;' +
+      'document.querySelectorAll("iframe[data-peti]").forEach(function(f){if(f.contentWindow===e.source)f.style.height=Math.min(3000,e.data.h)+"px";});});<\/script>';
+  }
+  var last = "", fitted = 0;
+  function draw() {
+    $("#wrow").hidden = wmode.value() !== "px";
+    $("#hrow").hidden = hmode.value() !== "px";
+    var t = T.toolById(sel), a = look(), u = url(), pub = pubUrl();
+    var frame = '<iframe data-peti src="' + T.esc(pub) + '" title="' + T.esc(t.name) + '" loading="lazy" style="' + a.style + '"></iframe>';
+    var origin = new URL(base()).origin;
+    $("#code").value = a.auto ? frame + "\n" + fitScript(origin) : frame;
+    $("#code-note").textContent = a.auto ? "Paste both lines where you want the widget to show. The short script changes the height to fit the tool." : "Paste this where you want the widget to show.";
+    $("#local").hidden = LIVE;
+    $("#pub-base").textContent = base();
+    $("#tool-link").href = T.toolHref(t); $("#tool-link").textContent = "Open " + t.name + " as a full page";
+    if (u !== last) {
+      $("#pv").innerHTML = "";
+      var f = document.createElement("iframe"); f.src = u; f.title = t.name + " preview"; f.setAttribute("data-peti", "");
+      $("#pv").appendChild(f); last = u; fitted = 0;
+    }
+    var fr = $("#pv iframe"); fr.setAttribute("style", a.style); fr.style.display = "block"; fr.style.margin = "0 auto";
+    if (a.auto && fitted) fr.style.height = fitted + "px";
+    $("#page").classList.toggle("dark", theme.value() === "dark");
+    $("#page").classList.toggle("light", theme.value() === "light");
+  }
+  window.addEventListener("message", function (e) {
+    var fr = $("#pv iframe");
+    if (!fr || e.source !== fr.contentWindow || !e.data || e.data.peti !== "height") return;
+    fitted = Math.min(3000, Math.max(120, +e.data.h || 0));
+    if (hmode.value() === "auto") fr.style.height = fitted + "px";
+    window.__wmFitted = fitted;
+  });
+  T.onInput(document.querySelector(".wm-layout"), draw, 150);
+  $("#copy-code").addEventListener("click", function () { T.copy($("#code").value); });
+  $("#open").addEventListener("click", function () { window.open(url(), "_blank", "noopener"); });
+  gallery(); draw();
+  window.__wm = { sel: function () { return sel; }, url: url, pubUrl: pubUrl };
+})();
+</script>
+</body>
+</html>

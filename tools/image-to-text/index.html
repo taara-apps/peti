@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Image to Text · Peti</title>
+<meta name="description" content="Read the text in a picture (OCR) and copy it.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="image-to-text">
+<main class="page"><div class="clamp">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a Picture with Text</h2><p>Drop a picture here, paste a screenshot, or choose a file.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Picture…</button></div></div>
+<div id="work" hidden>
+<div class="preview-area"><img id="img" alt="Your picture" style="max-width:100%;max-height:340px"></div>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Language of the text</span></span><span class="row-suffix"><select id="lang"><option value="eng">English</option><option value="fra">French</option><option value="hin">Hindi</option><option value="tam">Tamil</option><option value="tel">Telugu</option><option value="mal">Malayalam</option><option value="kan">Kannada</option><option value="mar">Marathi</option><option value="ben">Bengali</option><option value="guj">Gujarati</option><option value="pan">Punjabi</option><option value="spa">Spanish</option><option value="deu">German</option><option value="por">Portuguese</option><option value="ita">Italian</option><option value="chi_sim">Chinese (simplified)</option><option value="jpn">Japanese</option><option value="ara">Arabic</option></select></span></label>
+</div></section>
+<div class="button-row center" style="margin-top:12px"><button class="btn pill suggested" id="go">Read Text</button><button class="btn pill" id="other">Open Another…</button></div>
+<progress id="prog" max="100" value="0" hidden style="width:100%;margin-top:12px"></progress>
+<p class="caption dim-label" id="stage" style="text-align:center"></p>
+<textarea class="view" id="out" aria-label="Text found in the picture" rows="12" placeholder="The text appears here." style="margin-top:12px"></textarea>
+<div class="button-row" style="margin-top:8px"><button class="btn" data-copy="out">Copy Text</button><button class="btn" id="dl">Download as Text</button></div>
+</div>
+<p class="caption dim-label" style="text-align:center;margin-top:18px">The first time you read text, this page downloads the free Tesseract reader and the language data from the jsDelivr network (a few MB). Your picture stays on your device.</p>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, file = null, decoded = null, workerP = null, workerLang = null;
+  var SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+  $("#drop-icon").innerHTML = T.icon("image", "status-icon");
+  function open(f) { file = f[0]; T.decodeImage(file).then(function (img) { decoded = img; $("#img").src = img.src; $("#drop").hidden = true; $("#work").hidden = false; $("#out").value = ""; }, function () { T.toast("This picture could not be opened"); }); }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", paste: true, onFiles: open });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+  var STAGES = { "loading tesseract core": "Getting the reader", "initializing tesseract": "Starting", "loading language traineddata": "Getting language data", "initializing api": "Starting", "recognizing text": "Reading text" };
+  function logger(m) { if (m.progress != null) { $("#prog").value = m.progress * 100; } $("#stage").textContent = (STAGES[m.status] || m.status || "") + (m.progress != null ? " · " + Math.round(m.progress * 100) + "%" : ""); }
+  function worker(lang) {
+    if (workerP && workerLang === lang) return workerP;
+    if (workerP) workerP.then(function (w) { w.terminate(); });
+    workerLang = lang;
+    workerP = T.loadScript(SRC).then(function () { return window.Tesseract.createWorker(lang, 1, { logger: logger }); });
+    workerP.catch(function () { workerP = null; });
+    return workerP;
+  }
+  $("#go").addEventListener("click", function () {
+    if (!file) return; $("#go").disabled = true; $("#prog").hidden = false; $("#prog").value = 0;
+    worker($("#lang").value).then(function (w) { var c = document.createElement("canvas"); c.width = decoded.naturalWidth; c.height = decoded.naturalHeight; c.getContext("2d").drawImage(decoded, 0, 0); return w.recognize(c); }).then(function (r) {
+      $("#out").value = r.data.text.trim(); $("#stage").textContent = r.data.text.trim() ? "Done. Check the text for mistakes." : "No text found. Try a sharper picture or another language.";
+    }, function () { $("#stage").textContent = "The reader could not load. Check your internet connection and try again."; })
+      .then(function () { $("#go").disabled = false; $("#prog").hidden = true; });
+  });
+  $("#dl").addEventListener("click", function () { T.download(T.textBlob($("#out").value), "text.txt"); });
+})();
+</script>
+</body>
+</html>

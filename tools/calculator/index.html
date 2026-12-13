@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Calculator · Peti</title>
+<meta name="description" content="A plain or scientific calculator that shows the answer as you type.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="calculator">
+<main class="page"><div class="clamp" style="max-width:460px">
+<div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="Kind">
+  <button data-value="basic" aria-pressed="true">Basic</button><button data-value="sci">Scientific</button>
+</div></div>
+<div id="screen" style="border:1px solid var(--card-border);border-radius:var(--radius-card);background:var(--card-bg);padding:12px 16px;text-align:right">
+  <input id="expr" class="mono" aria-label="Sum" autocomplete="off" spellcheck="false" style="width:100%;border:0;background:transparent;text-align:right;font-size:1.25rem;color:var(--label-secondary);padding:0;outline:none" value="">
+  <div id="res" class="mono" aria-live="polite" style="font-size:2.4rem;font-weight:700;min-height:3rem;overflow-x:auto;white-space:nowrap">0</div>
+</div>
+<div id="sci-row" hidden style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px"></div>
+<div id="pad" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px"></div>
+<div class="button-row" style="margin-top:12px;justify-content:space-between"><button class="btn flat" id="angle">Angles: Degrees</button><button class="btn flat" data-copy="res">Copy Answer</button></div>
+<section class="group" id="hist" hidden><div class="group-header"><h2 class="heading">History</h2><p>Tap a line to use it again.</p></div><div class="boxed-list"></div></section>
+</div></main>
+<style>
+#pad button, #sci-row button { height: 56px; border-radius: 14px; border: 0; font: 600 1.2rem var(--font, sans-serif); background: var(--card-bg); color: var(--label); box-shadow: inset 0 0 0 1px var(--card-border); cursor: pointer; }
+#sci-row button { height: 42px; font-size: .95rem; }
+#pad button.op { background: color-mix(in srgb, var(--accent-bg) 14%, var(--card-bg)); color: var(--accent-text); }
+#pad button.eq { background: var(--accent-bg); color: var(--on-accent, #fff); }
+#pad button:active, #sci-row button:active { transform: scale(.96); }
+</style>
+<script>
+(function () {
+  var $ = T.$, deg = true, ans = 0, hist = [], dec = (1.1).toLocaleString(T.LOCALE).charAt(1);
+  var PAD = [["C", "clear"], ["(", "("], [")", ")"], ["÷", "/", "op"], ["7"], ["8"], ["9"], ["×", "*", "op"], ["4"], ["5"], ["6"], ["−", "-", "op"], ["1"], ["2"], ["3"], ["+", "+", "op"], ["%", "%"], ["0"], [".", "."], ["=", "eq", "eq"]];
+  var SCI = [["sin", "sin("], ["cos", "cos("], ["tan", "tan("], ["√", "sqrt("], ["xʸ", "^"], ["ln", "ln("], ["log", "log("], ["π", "π"], ["e", "e"], ["x²", "^2"], ["asin", "asin("], ["acos", "acos("], ["atan", "atan("], ["n!", "!"], ["Ans", "Ans"], ["⌫", "back"], ["1/x", "1/("], ["|x|", "abs("], ["mod", " mod "], ["EE", "E"]];
+  function btns(list, el) { list.forEach(function (b) { var x = document.createElement("button"); x.textContent = b[0]; x.dataset.k = b[1] || b[0]; if (b[2]) x.className = b[2]; el.appendChild(x); }); }
+  btns(PAD, $("#pad")); btns(SCI, $("#sci-row"));
+  /* A small parser with the usual order of operations, so no code from the text is ever run. */
+  function evaluate(src) {
+    var s = src.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/\s+mod\s+/g, "#").replace(/\s/g, "");
+    if (dec === ",") s = s.replace(/,/g, ".");
+    var i = 0;
+    function peek() { return s[i]; }
+    function num() {
+      var m = s.slice(i).match(/^(\d+\.?\d*|\.\d+)(E[+-]?\d+)?/i); if (!m) return null; i += m[0].length; return parseFloat(m[0]);
+    }
+    var FN = { sin: function (x) { return Math.sin(deg ? x * Math.PI / 180 : x); }, cos: function (x) { return Math.cos(deg ? x * Math.PI / 180 : x); }, tan: function (x) { var r = deg ? x * Math.PI / 180 : x; if (deg && Math.abs(x % 180) === 90) throw "undefined"; return Math.tan(r); },
+      asin: function (x) { var r = Math.asin(x); return deg ? r * 180 / Math.PI : r; }, acos: function (x) { var r = Math.acos(x); return deg ? r * 180 / Math.PI : r; }, atan: function (x) { var r = Math.atan(x); return deg ? r * 180 / Math.PI : r; },
+      sqrt: Math.sqrt, ln: Math.log, log: Math.log10, abs: Math.abs };
+    function atom() {
+      var c = peek();
+      if (c === "-") { i++; return -power(); } if (c === "+") { i++; return power(); }
+      if (c === "(") { i++; var v = expr(); if (peek() === ")") i++; return v; }
+      if (c === "π") { i++; return Math.PI; }
+      var w = s.slice(i).match(/^(Ans|asin|acos|atan|sin|cos|tan|sqrt|ln|log|abs|e)/);
+      if (w) { i += w[0].length; if (w[0] === "e") return Math.E; if (w[0] === "Ans") return ans; if (peek() !== "(") throw "bad"; i++; var a = expr(); if (peek() === ")") i++; return FN[w[0]](a); }
+      var n = num(); if (n === null) throw "bad"; return n;
+    }
+    function post() {
+      var v = atom();
+      for (;;) {
+        if (peek() === "!") { i++; if (v < 0 || v !== Math.floor(v) || v > 170) throw "bad"; var f = 1; for (var k = 2; k <= v; k++) f *= k; v = f; }
+        else if (peek() === "%") { i++; v = v / 100; }
+        else if (peek() === "(" || peek() === "π" || /[a-zA-Z]/.test(peek() || "") && !/^E/.test(s.slice(i))) { v = v * atom(); }
+        else return v;
+      }
+    }
+    function power() { var b = post(); if (peek() === "^") { i++; return Math.pow(b, power()); } return b; }
+    function term() { var v = power(); for (;;) { var c = peek(); if (c === "*") { i++; v *= power(); } else if (c === "/") { i++; var dv = power(); if (dv === 0) throw "div0"; v /= dv; } else if (c === "#") { i++; var d = power(); v = (v % d + d) % d; } else return v; } }
+    function expr() { var v = term(); for (;;) { var c = peek(); if (c === "+") { i++; v += term(); } else if (c === "-") { i++; v -= term(); } else return v; } }
+    var open = (s.match(/\(/g) || []).length - (s.match(/\)/g) || []).length; if (open > 0) s += ")".repeat(open);
+    var r = expr(); if (i < s.length) throw "bad"; return r;
+  }
+  function show(v) {
+    if (!isFinite(v)) return v !== v ? "No answer" : "Too big to show";
+    var a = Math.abs(v); if (a !== 0 && (a >= 1e15 || a < 1e-9)) return v.toExponential(10).replace(/\.?0+e/, "e");
+    return (+v.toPrecision(14)).toLocaleString(T.LOCALE, { maximumFractionDigits: 12 });
+  }
+  function live() {
+    var t = $("#expr").value; if (!t.trim()) { $("#res").textContent = show(ans === 0 ? 0 : ans); $("#res").style.opacity = .5; return; }
+    try { $("#res").textContent = show(evaluate(t)); $("#res").style.opacity = .55; } catch (e) { $("#res").textContent = e === "undefined" ? "Undefined" : e === "div0" ? "Cannot divide by 0" : "…"; }
+  }
+  function equals() {
+    var t = $("#expr").value; if (!t.trim()) return;
+    try { var v = evaluate(t); ans = +v.toPrecision(15); $("#res").textContent = show(v); $("#res").style.opacity = 1; hist.unshift([t, show(v)]); hist = hist.slice(0, 20); T.store("hist", JSON.stringify(hist)); drawHist(); $("#expr").value = ""; $("#expr").placeholder = t + " ="; }
+    catch (e) { $("#res").textContent = e === "undefined" ? "Undefined" : e === "div0" ? "Cannot divide by 0" : "Check the sum"; $("#res").style.opacity = 1; }
+  }
+  function drawHist() { $("#hist").hidden = !hist.length; $("#hist").querySelector(".boxed-list").innerHTML = hist.map(function (h, i) { return '<button class="row" data-h="' + i + '"><span class="row-text"><span class="row-subtitle mono">' + T.esc(h[0]) + ' =</span><span class="row-title mono">' + T.esc(h[1]) + "</span></span></button>"; }).join(""); }
+  function press(k) {
+    var e = $("#expr");
+    if (k === "clear") { e.value = ""; e.placeholder = ""; ans = 0; } else if (k === "back") e.value = e.value.slice(0, -1); else if (k === "eq") return equals();
+    else { if (!e.value && /^[*/+^%!#]|^ mod |^\^2/.test(k)) e.value = "Ans"; e.value += k === "*" ? "×" : k === "/" ? "÷" : k === "-" ? "−" : k === "." ? dec : k; }
+    live();
+  }
+  $("#pad").addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (b) press(b.dataset.k); });
+  $("#sci-row").addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (b) press(b.dataset.k); });
+  $("#expr").addEventListener("input", live);
+  $("#expr").addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === "=") { ev.preventDefault(); equals(); } else if (ev.key === "Escape") press("clear"); });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.target === $("#expr") || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || ev.ctrlKey || ev.metaKey) return;
+    if (/^[0-9+\-*/().%^!]$/.test(ev.key) || ev.key === ",") { ev.preventDefault(); press(ev.key === "," ? "." : ev.key); }
+    else if (ev.key === "Enter" || ev.key === "=") { ev.preventDefault(); equals(); } else if (ev.key === "Backspace") press("back"); else if (ev.key === "Escape") press("clear");
+  });
+  $("#hist").addEventListener("click", function (ev) { var b = ev.target.closest("[data-h]"); if (b) { $("#expr").value = hist[+b.dataset.h][0]; live(); } });
+  $("#angle").addEventListener("click", function () { deg = !deg; this.textContent = "Angles: " + (deg ? "Degrees" : "Radians"); T.store("deg", deg ? "1" : "0"); live(); });
+  function setMode(v) { $("#sci-row").hidden = v !== "sci"; $("#sci-row").style.display = v === "sci" ? "grid" : "none"; T.store("mode", v); }
+  var startMode = T.store("mode") || "basic"; T.toggleGroup($("#mode"), setMode, startMode); setMode(startMode);
+  try { hist = JSON.parse(T.store("hist") || "[]"); } catch (e) {} if (T.store("deg") === "0") { deg = false; $("#angle").textContent = "Angles: Radians"; }
+  $("#pad").querySelector('[data-k="."]').textContent = dec;
+  window.__calc = evaluate; drawHist(); live();
+})();
+</script>
+</body>
+</html>

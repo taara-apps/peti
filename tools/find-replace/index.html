@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Find and Replace · Peti</title>
+<meta name="description" content="Change words across a text, with a preview of every change.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="find-replace">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+  <section class="group"><div class="boxed-list">
+    <label class="row"><span class="row-text"><span class="row-title">Find</span></span><span class="row-suffix grow"><input type="text" id="find" value="colour"></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Replace with</span><span class="row-subtitle">Leave empty to delete what is found</span></span><span class="row-suffix grow"><input type="text" id="rep" value="color"></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Match capitals</span><span class="row-subtitle">Off: Colour and colour are both found</span></span><span class="switch"><input type="checkbox" id="case"><span></span></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Whole words only</span><span class="row-subtitle">On: “art” does not match inside “start”</span></span><span class="switch"><input type="checkbox" id="word"><span></span></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Keep the capitals of each match</span><span class="row-subtitle">Colour becomes Color, COLOUR becomes COLOR</span></span><span class="switch"><input type="checkbox" id="keepcase" checked><span></span></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Use a regular expression</span><span class="row-subtitle">For example \d+ finds any number. $1 uses a group.</span></span><span class="switch"><input type="checkbox" id="regex"><span></span></span></label>
+  </div></section>
+  <h2 class="heading">Text</h2>
+  <textarea class="view" id="in" aria-label="Text to change" rows="10">Colour matters. Pick a colour that fits, and keep the COLOUR the same on every page. The art of colour is to start simple.</textarea>
+  <section class="group"><div class="group-header"><h2 class="heading">More pairs</h2><p>Replace several words at once. One pair on each line, as old = new.</p></div><div class="boxed-list">
+    <div class="row"><textarea class="view mono" id="pairs" aria-label="More pairs, one per line" rows="4" style="min-height:90px" placeholder="favourite = favorite&#10;centre = center"></textarea></div>
+  </div></section>
+</div>
+<div class="pane-out">
+  <section class="group"><div class="boxed-list"><div class="row result"><span class="row-text"><span class="row-title">Found</span></span><span class="value" id="count">–</span></div></div></section>
+  <h2 class="heading">Preview</h2>
+  <div id="pv" class="view" style="white-space:pre-wrap;padding:var(--space-2);border:1px solid var(--card-border);border-radius:var(--radius-card);background:var(--card-bg);min-height:120px;line-height:1.6"></div>
+  <h2 class="heading">Result</h2>
+  <textarea class="view" id="out" aria-label="Result" rows="8" readonly></textarea>
+  <div class="button-row"><button class="btn suggested" data-copy="out">Copy Result</button><button class="btn" id="use">Use as Input</button></div>
+</div>
+</div></main>
+<style>#pv del { background: color-mix(in srgb, var(--error) 18%, transparent); text-decoration: line-through; border-radius: 3px; } #pv ins { background: color-mix(in srgb, var(--success) 22%, transparent); text-decoration: none; border-radius: 3px; }</style>
+<script>
+(function () {
+  var $ = T.$;
+  function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function matchCase(src, to) {
+    if (src === src.toUpperCase() && src !== src.toLowerCase()) return to.toUpperCase();
+    if (src[0] && src[0] === src[0].toUpperCase() && src[0] !== src[0].toLowerCase()) return to.charAt(0).toUpperCase() + to.slice(1);
+    return to;
+  }
+  function rules() {
+    var list = [];
+    if ($("#find").value) list.push([$("#find").value, $("#rep").value]);
+    $("#pairs").value.split("\n").forEach(function (l) { var i = l.indexOf("="); if (i > 0 && l.slice(0, i).trim()) list.push([l.slice(0, i).trim(), l.slice(i + 1).trim()]); });
+    return list;
+  }
+  function run() {
+    var text = $("#in").value, list = rules(), flags = "g" + ($("#case").checked ? "" : "i") + "u", res = [], n = 0, bad = "";
+    var parts = list.map(function (r, i) {
+      var src = $("#regex").checked && i === 0 ? r[0] : escRe(r[0]);
+      if ($("#word").checked) src = "(?<![\\p{L}\\p{N}_])(?:" + src + ")(?![\\p{L}\\p{N}_])";
+      try { new RegExp(src, flags); } catch (e) { bad = "The pattern has a mistake: " + e.message.replace(/^.*: /, ""); return null; }
+      return "(" + src + ")";
+    });
+    if (bad || !list.length) { $("#count").textContent = bad || "Type something to find"; $("#pv").textContent = text; $("#out").value = text; return; }
+    /* One combined pattern, so each place in the text is changed once even with many pairs. */
+    var groupsBefore = [], total = 0;
+    parts.forEach(function (p) { groupsBefore.push(total); total += 1 + (new RegExp(p.slice(1, -1) + "|", flags).exec("").length - 1); });
+    var big = new RegExp(parts.join("|"), flags), html = "", out = "", at = 0, m;
+    while ((m = big.exec(text))) {
+      if (m[0] === "") { big.lastIndex++; continue; }
+      var w = 0; for (var i = 0; i < parts.length; i++) if (m[groupsBefore[i] + 1] !== undefined) { w = i; break; }
+      var to = list[w][1];
+      if ($("#regex").checked && w === 0) to = m[0].replace(new RegExp(parts[0].slice(1, -1), flags.replace("g", "")), to);
+      if ($("#keepcase").checked && !$("#case").checked) to = matchCase(m[0], to);
+      html += T.esc(text.slice(at, m.index)) + "<del>" + T.esc(m[0]) + "</del>" + (to ? "<ins>" + T.esc(to) + "</ins>" : "");
+      out += text.slice(at, m.index) + to; at = m.index + m[0].length; n++;
+    }
+    html += T.esc(text.slice(at)); out += text.slice(at);
+    $("#count").textContent = n === 0 ? "Nothing found" : n + (n === 1 ? " place" : " places") + " changed";
+    $("#pv").innerHTML = html; $("#out").value = out;
+  }
+  $("#use").addEventListener("click", function () { $("#in").value = $("#out").value; run(); });
+  T.onInput(document.querySelector("main"), run, 120); run();
+})();
+</script>
+</body>
+</html>

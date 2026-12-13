@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>JWT Decoder · Peti</title>
+<meta name="description" content="Read the header and payload of a JSON Web Token and see when it expires.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="jwt-decoder">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+  <h2 class="heading">Token</h2>
+  <textarea class="view mono" id="in" aria-label="Token" rows="8" spellcheck="false" style="word-break:break-all"></textarea>
+  <p class="caption dim-label">The token is read on this device only. Still, do not paste a live token from a production system into any website.</p>
+  <div id="parts" class="mono caption" style="word-break:break-all;line-height:1.6"></div>
+  <section class="group"><div class="group-header"><h2 class="heading">Check the signature</h2><p>Only for HS256, HS384 and HS512, which use a shared secret.</p></div><div class="boxed-list">
+    <label class="row"><span class="row-text"><span class="row-title">Secret</span></span><span class="row-suffix grow"><input type="text" id="secret" class="mono" placeholder="The sample uses peti-demo-secret"></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">The secret is Base64</span></span><span class="switch"><input type="checkbox" id="b64s"><span></span></span></label>
+    <div class="row"><span class="row-text"><span class="row-title">Signature</span></span><span class="value" id="sig">–</span></div>
+  </div></section>
+</div>
+<div class="pane-out">
+  <section class="group" id="status"><div class="group-header"><h2 class="heading">Status</h2></div><div class="boxed-list"></div></section>
+  <h2 class="heading">Header</h2>
+  <textarea class="view mono" id="hdr" aria-label="Header" rows="5" readonly></textarea>
+  <h2 class="heading">Payload</h2>
+  <textarea class="view mono" id="pay" aria-label="Payload" rows="10" readonly></textarea>
+  <div class="button-row" style="margin-top:8px"><button class="btn" data-copy="pay">Copy Payload</button></div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, parts = null;
+  var NAMES = { iss: "Issued by", sub: "Subject (user)", aud: "Audience", exp: "Expires", nbf: "Not valid before", iat: "Issued at", jti: "Token ID", name: "Name", email: "Email", scope: "Scope", azp: "Authorised party" };
+  var SAMPLE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFsZXggU2FtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE5MDAwMDAwMDB9.PN9DN5owGAonESv4uowgD8ZBPabjIPwulQO52fWTfZQ";
+  function b64url(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var bin = atob(s), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
+  function toB64url(b) { var s = ""; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function dec(s) { return new TextDecoder().decode(b64url(s)); }
+  function when(sec) { var d = new Date(sec * 1000); return d.toLocaleString(T.LOCALE, { dateStyle: "medium", timeStyle: "medium" }); }
+  function ago(sec) { var d = sec - Date.now() / 1000, a = Math.abs(d), u = a < 3600 ? [60, "minute"] : a < 172800 ? [3600, "hour"] : [86400, "day"]; return new Intl.RelativeTimeFormat(T.LOCALE, { numeric: "auto" }).format(Math.round(d / u[0]), u[1]); }
+  function row(t, s, cls) { return '<div class="row"><span class="row-text"><span class="row-title' + (cls ? " " + cls : "") + '">' + T.esc(t) + '</span><span class="row-subtitle" style="word-break:break-all">' + T.esc(s) + "</span></span></div>"; }
+  function run() {
+    var t = $("#in").value.trim().replace(/^Bearer\s+/i, ""), st = $("#status").querySelector(".boxed-list"); parts = null;
+    $("#parts").innerHTML = "";
+    if (!t) { st.innerHTML = row("Paste a token", "A JWT has three parts joined by dots."); $("#hdr").value = $("#pay").value = ""; sig(); return; }
+    var p = t.split(".");
+    if (p.length !== 3 && p.length !== 5) { st.innerHTML = row("This is not a JWT", "It has " + p.length + (p.length === 1 ? " part" : " parts") + ". A JWT has 3.", "error"); $("#hdr").value = $("#pay").value = ""; sig(); return; }
+    var h, pay;
+    try { h = JSON.parse(dec(p[0])); } catch (e) { st.innerHTML = row("The header cannot be read", "The first part is not Base64 JSON.", "error"); sig(); return; }
+    if (p.length === 5) { $("#hdr").value = JSON.stringify(h, null, 2); $("#pay").value = "This is an encrypted token (JWE). The payload cannot be read without the key."; st.innerHTML = row("Encrypted token", "Algorithm " + h.alg + ", " + h.enc); sig(); return; }
+    try { pay = JSON.parse(dec(p[1])); } catch (e) { st.innerHTML = row("The payload cannot be read", "The middle part is not Base64 JSON.", "error"); sig(); return; }
+    parts = p;
+    var col = ["#c01c28", "#9141ac", "#1c71d8"];
+    $("#parts").innerHTML = p.map(function (x, i) { return '<span style="color:' + col[i] + '">' + T.esc(x) + "</span>"; }).join('<span class="dim-label">.</span>');
+    $("#hdr").value = JSON.stringify(h, null, 2); $("#pay").value = JSON.stringify(pay, null, 2);
+    var now = Date.now() / 1000, rows = [];
+    if (typeof pay.exp === "number") rows.push(pay.exp < now ? row("Expired", when(pay.exp) + ", " + ago(pay.exp), "error") : row("Still valid", "Expires " + when(pay.exp) + ", " + ago(pay.exp)));
+    else rows.push(row("No expiry", "This token has no exp time."));
+    if (typeof pay.nbf === "number" && pay.nbf > now) rows.push(row("Not valid yet", "Starts " + when(pay.nbf), "error"));
+    rows.push(row("Algorithm", h.alg === "none" ? "none: this token is not signed, so anyone could have made it" : h.alg));
+    Object.keys(pay).forEach(function (k) {
+      if (k === "exp") return; var v = pay[k];
+      rows.push(row((NAMES[k] || k) + (NAMES[k] ? " (" + k + ")" : ""), typeof v === "number" && /^(iat|nbf|auth_time|updated_at)$/.test(k) ? when(v) + ", " + ago(v) : typeof v === "object" ? JSON.stringify(v) : String(v)));
+    });
+    st.innerHTML = rows.join(""); sig(h);
+  }
+  async function sig(h) {
+    var o = $("#sig"); o.classList.remove("error");
+    if (!parts || !h) { o.textContent = "–"; return; }
+    var alg = h.alg, hash = { HS256: "SHA-256", HS384: "SHA-384", HS512: "SHA-512" }[alg];
+    if (!hash) { o.textContent = alg === "none" ? "Not signed" : alg + " uses a public key. This page cannot check it."; return; }
+    var sec = $("#secret").value; if (!sec) { o.textContent = "Type the secret to check it"; return; }
+    var kb; try { kb = $("#b64s").checked ? b64url(sec.replace(/=+$/, "")) : new TextEncoder().encode(sec); } catch (e) { o.textContent = "The secret is not valid Base64"; o.classList.add("error"); return; }
+    var key = await crypto.subtle.importKey("raw", kb, { name: "HMAC", hash: hash }, false, ["sign"]);
+    var s = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(parts[0] + "." + parts[1])));
+    var ok = toB64url(s) === parts[2]; o.textContent = ok ? "Correct. This secret signed the token." : "Does not match this secret"; if (!ok) o.classList.add("error");
+  }
+  $("#in").value = SAMPLE;
+  T.onInput($("#in"), run, 120); T.onInput($("#secret").closest(".group"), function () { run(); }, 150); run();
+})();
+</script>
+</body>
+</html>

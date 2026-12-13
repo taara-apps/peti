@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>CSV to Contacts · Peti</title>
+<meta name="description" content="Turn a spreadsheet of contacts into a VCF file your phone can import, or a VCF file back into a spreadsheet.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="csv-to-vcf">
+<style>
+.vcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.vcard { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px 14px; display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; min-width: 0; }
+.vcard .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; }
+.vcard .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vcard .ln { font-size: 13px; color: var(--label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vcard.skip { opacity: .55; }
+</style>
+<main class="page"><div class="clamp xl">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a Contact List</h2><p>Choose a CSV file with one contact per row to make a VCF file your phone or email app can import. You can also open a VCF file to turn it into a spreadsheet.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose File…</button><button class="btn pill" id="sample">Try a Sample</button></div>
+<p class="caption dim-label">Works with exports from Google Contacts, Outlook, Apple Contacts and most spreadsheets.</p></div>
+<div id="work" hidden>
+<div class="split">
+<div class="pane-in">
+<p class="caption" id="info"></p>
+<section class="group"><div class="group-header"><h2 class="heading">Match the columns</h2><p>Guessed from the header row. Change any that are wrong.</p></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">First name</span></span><span class="row-suffix"><select data-f="first" aria-label="First name column"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Last name</span></span><span class="row-suffix"><select data-f="last" aria-label="Last name column"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Full name</span><span class="row-subtitle">Used when there is no first or last name</span></span><span class="row-suffix"><select data-f="full" aria-label="Full name column"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Mobile phone</span></span><span class="row-suffix"><select data-f="cell" aria-label="Mobile phone column"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Other phone</span></span><span class="row-suffix"><select data-f="tel" aria-label="Other phone column"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Email</span></span><span class="row-suffix"><select data-f="email" aria-label="Email column"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Company</span></span><span class="row-suffix"><select data-f="org" aria-label="Company column"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Job title</span></span><span class="row-suffix"><select data-f="title" aria-label="Job title column"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Address</span></span><span class="row-suffix"><select data-f="adr" aria-label="Address column"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Birthday</span></span><span class="row-suffix"><select data-f="bday" aria-label="Birthday column"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Website</span></span><span class="row-suffix"><select data-f="url" aria-label="Website column"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Notes</span></span><span class="row-suffix"><select data-f="note" aria-label="Notes column"></select></span></label>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Options</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Country code</span><span class="row-subtitle">Added to phone numbers that do not start with +</span></span><span class="row-suffix grow"><select id="cc" aria-label="Country code"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Skip repeated contacts</span><span class="row-subtitle">Same name and phone number.</span></span><span class="switch"><input type="checkbox" id="dedupe" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">One file per contact</span><span class="row-subtitle">Saved together in a ZIP. Some phones need this.</span></span><span class="switch"><input type="checkbox" id="split"><span></span></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+  <div class="stat-grid" style="margin-bottom:12px">
+    <div class="stat"><div class="caption dim-label">Contacts</div><div class="value" id="n-ok">0</div></div>
+    <div class="stat"><div class="caption dim-label">Skipped</div><div class="value" id="n-skip">0</div></div>
+  </div>
+  <div class="vcards" id="cards"></div>
+  <p class="caption dim-label" id="more" style="margin-top:8px"></p>
+  <details style="margin-top:12px"><summary>Show the VCF text for the first contact</summary><pre class="view mono" id="raw" style="white-space:pre-wrap;margin-top:8px"></pre></details>
+</div>
+</div>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill flat" id="other">Open Another…</button><button class="btn pill suggested" id="go">Download VCF</button></div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, $$ = T.$$, head = [], rows = [];
+  var GUESS = {
+    first: /^(first|given|first ?name|given ?name|forename|vorname|prénom|prenom|nombre)$/i,
+    last: /^(last|surname|family|last ?name|family ?name|nachname|nom|apellidos?)$/i,
+    full: /^(name|full ?name|contact|display ?name|contact ?name|file as)$/i,
+    cell: /(mobile|cell|whatsapp|handy|móvil|movil|portable)/i,
+    tel: /^(phone|tel|telephone|work phone|home phone|business phone|number|phone ?1 - value|primary phone|telefon|téléphone)$/i,
+    email: /e-?mail/i, org: /(company|organi[sz]ation|business|employer|firma)/i, title: /(job ?title|title|position|role)$/i,
+    adr: /(address|street|adresse)/i, bday: /(birthday|birth ?date|date of birth|dob|geburtstag)/i, url: /(web ?site|web ?page|url|homepage)/i, note: /(note|comment|memo)/i
+  };
+  var CC = [["", "None"], ["1", "+1 Canada, US"], ["44", "+44 United Kingdom"], ["61", "+61 Australia"], ["64", "+64 New Zealand"], ["353", "+353 Ireland"], ["49", "+49 Germany"], ["33", "+33 France"], ["34", "+34 Spain"], ["39", "+39 Italy"], ["31", "+31 Netherlands"], ["32", "+32 Belgium"], ["41", "+41 Switzerland"], ["43", "+43 Austria"], ["46", "+46 Sweden"], ["47", "+47 Norway"], ["45", "+45 Denmark"], ["358", "+358 Finland"], ["48", "+48 Poland"], ["351", "+351 Portugal"], ["30", "+30 Greece"], ["90", "+90 Türkiye"], ["7", "+7 Kazakhstan, Russia"], ["380", "+380 Ukraine"], ["972", "+972 Israel"], ["971", "+971 United Arab Emirates"], ["966", "+966 Saudi Arabia"], ["20", "+20 Egypt"], ["27", "+27 South Africa"], ["234", "+234 Nigeria"], ["254", "+254 Kenya"], ["233", "+233 Ghana"], ["212", "+212 Morocco"], ["52", "+52 Mexico"], ["55", "+55 Brazil"], ["54", "+54 Argentina"], ["56", "+56 Chile"], ["57", "+57 Colombia"], ["51", "+51 Peru"], ["81", "+81 Japan"], ["82", "+82 South Korea"], ["86", "+86 China"], ["852", "+852 Hong Kong"], ["886", "+886 Taiwan"], ["65", "+65 Singapore"], ["60", "+60 Malaysia"], ["62", "+62 Indonesia"], ["63", "+63 Philippines"], ["66", "+66 Thailand"], ["84", "+84 Vietnam"], ["91", "+91 India"], ["92", "+92 Pakistan"], ["880", "+880 Bangladesh"], ["94", "+94 Sri Lanka"], ["977", "+977 Nepal"]];
+  $("#cc").innerHTML = CC.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + "</option>"; }).join("");
+  $("#cc").value = T.store("cc") || "";
+  $("#drop-icon").innerHTML = T.icon("folder", "status-icon");
+
+  /* vCard text: escape, and fold long lines at 75 bytes as the format asks. */
+  function esc(s) { return String(s).replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
+  function fold(line) {
+    var out = [], cur = "", bytes = 0, limit = 75;
+    for (var ch of line) { var b = new TextEncoder().encode(ch).length; if (bytes + b > limit) { out.push(cur); cur = " "; bytes = 1; limit = 75; } cur += ch; bytes += b; }
+    out.push(cur); return out.join("\r\n");
+  }
+  function phone(p) {
+    p = String(p).trim(); if (!p) return "";
+    var cc = $("#cc").value, digits = p.replace(/[^\d+]/g, "");
+    if (!cc || /^\+/.test(digits)) return p;
+    if (/^00/.test(digits)) return "+" + digits.slice(2);
+    if (cc === "1" && /^1\d{10}$/.test(digits)) return "+" + p.replace(/^1[\s.-]*/, "1 ");
+    return "+" + cc + " " + (cc === "39" ? p : p.replace(/^\(?0(?=\d)/, "").replace(/^\)\s*/, ""));
+  }
+  function bday(s) {
+    s = String(s).trim(); if (!s) return ""; var m;
+    if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2);
+    if ((m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/))) { var a = +m[1], b = +m[2], dayFirst = a > 12 || !/^(US|PH|CA)$/.test(T.REGION); var d = dayFirst ? a : b, mo = dayFirst ? b : a; return m[3] + "-" + ("0" + mo).slice(-2) + "-" + ("0" + d).slice(-2); }
+    var t = Date.parse(s); if (!isNaN(t)) { var dt = new Date(t); return dt.getFullYear() + "-" + ("0" + (dt.getMonth() + 1)).slice(-2) + "-" + ("0" + dt.getDate()).slice(-2); }
+    return "";
+  }
+  function fields(r) {
+    var g = function (f) { var el = $("[data-f=" + f + "]"), i = el ? +el.value : -1; return i >= 0 && r[i] != null ? String(r[i]).trim() : ""; };
+    var o = {}; Object.keys(GUESS).forEach(function (k) { o[k] = g(k); });
+    if (!o.first && !o.last && o.full) { var p = o.full.split(/\s+/); o.first = p.length > 1 ? p.slice(0, -1).join(" ") : p[0]; o.last = p.length > 1 ? p[p.length - 1] : ""; }
+    o.name = o.full || (o.first + " " + o.last).trim() || o.org;
+    o.cell = phone(o.cell); o.tel = phone(o.tel); o.bdayISO = bday(o.bday);
+    return o;
+  }
+  function card(o) {
+    if (!o.name && !o.cell && !o.tel && !o.email) return null;
+    var l = ["BEGIN:VCARD", "VERSION:3.0", "N:" + esc(o.last) + ";" + esc(o.first) + ";;;", "FN:" + esc(o.name || o.cell || o.tel || o.email)];
+    if (o.cell) l.push("TEL;TYPE=CELL:" + o.cell); if (o.tel) l.push("TEL;TYPE=VOICE:" + o.tel);
+    o.email.split(/[;,\s]+/).filter(Boolean).forEach(function (e) { l.push("EMAIL;TYPE=INTERNET:" + e); });
+    if (o.org) l.push("ORG:" + esc(o.org)); if (o.title) l.push("TITLE:" + esc(o.title));
+    if (o.adr) l.push("ADR;TYPE=HOME:;;" + esc(o.adr) + ";;;;");
+    if (o.bdayISO) l.push("BDAY:" + o.bdayISO); if (o.url) l.push("URL:" + o.url); if (o.note) l.push("NOTE:" + esc(o.note));
+    l.push("END:VCARD"); return { text: l.map(fold).join("\r\n") + "\r\n", name: o.name || "contact" };
+  }
+  var built = [];
+  function build() {
+    var seen = {}, skip = 0; built = [];
+    rows.forEach(function (r) {
+      if (!r.some(function (c) { return String(c).trim(); })) return;
+      var o = fields(r), c = card(o); if (!c) { skip++; return; }
+      var key = (o.name + "|" + (o.cell || o.tel || o.email)).toLowerCase().replace(/\s+/g, "");
+      if ($("#dedupe").checked && seen[key]) { skip++; return; }
+      seen[key] = 1; built.push({ o: o, c: c });
+    });
+    $("#n-ok").textContent = T.fmt(built.length, 0); $("#n-skip").textContent = T.fmt(skip, 0);
+    var COLORS = ["#1c71d8", "#2ec27e", "#e66100", "#9141ac", "#c01c28", "#865e3c", "#0b7c86"];
+    $("#cards").innerHTML = built.slice(0, 24).map(function (b, i) {
+      var o = b.o, ini = ((o.first || o.name || "?")[0] + (o.last ? o.last[0] : "")).toUpperCase();
+      var lines = [o.cell, o.tel, o.email, [o.title, o.org].filter(Boolean).join(", "), o.bdayISO && "Birthday " + o.bdayISO].filter(Boolean).slice(0, 3);
+      return '<div class="vcard"><div class="av" aria-hidden="true" style="background:' + COLORS[i % COLORS.length] + '">' + T.esc(ini) + '</div><div style="min-width:0"><div class="nm">' + T.esc(o.name || "No name") + "</div>" + lines.map(function (x) { return '<div class="ln">' + T.esc(x) + "</div>"; }).join("") + "</div></div>";
+    }).join("") || '<p class="dim-label">No contacts yet. Check the column choices.</p>';
+    $("#more").textContent = built.length > 24 ? "Showing 24 of " + T.fmt(built.length, 0) + " contacts." : "";
+    $("#raw").textContent = built.length ? built[0].c.text : "";
+    T.store("cc", $("#cc").value);
+    window.__vcf = built;
+  }
+  function load(text, name) {
+    var all = T.parseCSV(text.replace(/^\uFEFF/, "")); if (all.length < 2) { T.toast("This file needs a header row and at least one contact"); return; }
+    head = all[0]; rows = all.slice(1);
+    $$("[data-f]").forEach(function (s) {
+      var f = s.getAttribute("data-f"), g = -1;
+      head.forEach(function (h, i) { h = h.trim(); if (g < 0 && GUESS[f].test(h) && !(f === "title" && /name/i.test(h)) && !(f === "adr" && /mail/i.test(h))) g = i; });
+      if (f === "title") head.forEach(function (h, i) { if (/job ?title|position/i.test(h)) g = i; });
+      s.innerHTML = '<option value="-1">None</option>' + head.map(function (h, i) { return '<option value="' + i + '"' + (i === g ? " selected" : "") + ">" + T.esc(h || "Column " + (i + 1)) + "</option>"; }).join("");
+    });
+    /* A column used as first or last name is not also the full name. */
+    var used = [+$("[data-f=first]").value, +$("[data-f=last]").value]; if (used.indexOf(+$("[data-f=full]").value) >= 0 && +$("[data-f=full]").value >= 0) $("[data-f=full]").value = "-1";
+    if (+$("[data-f=cell]").value < 0 && +$("[data-f=tel]").value >= 0) { $("[data-f=cell]").value = $("[data-f=tel]").value; $("[data-f=tel]").value = "-1"; }
+    $("#info").textContent = (name || "File") + " · " + rows.length + " row" + (rows.length === 1 ? "" : "s");
+    $("#drop").hidden = true; $("#work").hidden = false; build();
+  }
+
+  /* The other way: VCF to CSV. */
+  function unesc(s) { return s.replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1"); }
+  function vcfToCSV(text) {
+    var lines = text.replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "").split(/\r?\n/), list = [], cur = null;
+    lines.forEach(function (ln) {
+      var m = ln.match(/^(?:[\w-]+\.)?([A-Z-]+)((?:;[^:]*)?):(.*)$/i); if (!m) return;
+      var key = m[1].toUpperCase(), par = m[2].toUpperCase(), val = m[3];
+      if (key === "BEGIN") { cur = { first: "", last: "", full: "", cell: [], tel: [], email: [], org: "", title: "", adr: "", bday: "", url: "", note: "" }; return; }
+      if (!cur) return;
+      if (key === "END") { list.push(cur); cur = null; return; }
+      if (/QUOTED-PRINTABLE/.test(par)) { try { val = decodeURIComponent(val.replace(/=$/, "").replace(/=([0-9A-F]{2})/gi, "%$1")); } catch (e) {} }
+      if (key === "N") { var p = val.split(/(?<!\\);/); cur.last = unesc(p[0] || ""); cur.first = unesc(p[1] || ""); }
+      else if (key === "FN") cur.full = unesc(val);
+      else if (key === "TEL") (/CELL|MOBILE/.test(par) ? cur.cell : cur.tel).push(val.replace(/^tel:/i, ""));
+      else if (key === "EMAIL") cur.email.push(val);
+      else if (key === "ORG") cur.org = unesc(val.split(/(?<!\\);/).filter(Boolean).join(", "));
+      else if (key === "TITLE") cur.title = unesc(val);
+      else if (key === "ADR") cur.adr = unesc(val.split(/(?<!\\);/).filter(Boolean).join(", "));
+      else if (key === "BDAY") cur.bday = val;
+      else if (key === "URL") cur.url = val;
+      else if (key === "NOTE") cur.note = unesc(val);
+    });
+    var hdr = ["First Name", "Last Name", "Full Name", "Mobile Phone", "Other Phone", "Email", "Company", "Job Title", "Address", "Birthday", "Website", "Notes"];
+    var q = function (v) { v = String(v == null ? "" : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var out = [hdr.join(",")].concat(list.map(function (c) { return [c.first, c.last, c.full, c.cell.join("; "), c.tel.join("; "), c.email.join("; "), c.org, c.title, c.adr, c.bday, c.url, c.note].map(q).join(","); }));
+    return { csv: "\uFEFF" + out.join("\r\n") + "\r\n", count: list.length };
+  }
+  window.__vcf2csv = vcfToCSV;
+  function openFiles(f) {
+    T.readText(f[0]).then(function (t) {
+      if (/\.vcf$|\.vcard$/i.test(f[0].name) || /^\uFEFF?BEGIN:VCARD/i.test(t)) {
+        var r = vcfToCSV(t); if (!r.count) { T.toast("No contacts found in this file"); return; }
+        T.download(T.textBlob(r.csv, "text/csv"), f[0].name.replace(/\.[^.]+$/, "") + ".csv");
+        T.toast(r.count + " contact" + (r.count === 1 ? "" : "s") + " saved as a CSV file");
+      } else load(t, f[0].name);
+    });
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: ".csv,.tsv,.txt,.vcf,.vcard", onFiles: openFiles });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+  $("#sample").addEventListener("click", function () { load("Given Name,Family Name,Phone 1 - Value,E-mail 1 - Value,Organization 1 - Name,Birthday,Notes\nAsha,Patel,613 555 0101,asha@example.com,Maple Repairs,1990-04-12,\"Met at the fair, ask about the roof\"\nBen,Lee,+44 7700 900123,,,,\nZoë,Müller,0151 2345 6789,zoe@example.de,Bäckerei Müller,,\nAsha,Patel,613 555 0101,asha@example.com,Maple Repairs,,\n,,,,,,", "sample.csv"); });
+  T.onInput($("#work"), build, 80);
+  $("#go").addEventListener("click", function () {
+    build(); if (!built.length) { T.toast("No contacts found. Check the column choices."); return; }
+    var namer = T.uniqueNamer ? T.uniqueNamer() : function (n) { return n; };
+    if ($("#split").checked) T.zipAndDownload(built.map(function (b) { return { name: namer(T.safeName(b.c.name, "contact") + ".vcf"), blob: T.textBlob(b.c.text, "text/vcard") }; }), "contacts.zip");
+    else T.download(T.textBlob(built.map(function (b) { return b.c.text; }).join(""), "text/vcard"), "contacts.vcf");
+    T.toast(built.length + " contact" + (built.length === 1 ? "" : "s") + " saved");
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Signature Cleaner · Peti</title>
+<meta name="description" content="Remove the paper and shadows from a photo of your signature so only the ink is left.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="signature-cleaner">
+<style>
+.sc-view { min-height: 220px; border-radius: 12px; display: grid; place-items: center; padding: 14px; background: repeating-conic-gradient(#e6e6e6 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.sc-view canvas, .sc-view img { max-width: 100%; max-height: 340px; display: block; }
+.paper { border-radius: 12px; background: #fff; color: #333; padding: 14px 18px; font-size: 13px; border: 1px solid var(--card-border); margin-top: 12px; }
+.paper .sig-line { display: flex; align-items: flex-end; gap: 8px; margin-top: 6px; }
+.paper .sig-slot { flex: 1; border-bottom: 1px solid #333; min-height: 60px; display: flex; align-items: flex-end; }
+.paper img { max-height: 70px; max-width: 100%; margin-bottom: -8px; display: block; }
+.inks { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ink { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; box-shadow: 0 0 0 1px var(--card-border) inset; cursor: pointer; padding: 0; }
+.ink[aria-pressed="true"] { border-color: var(--accent-text); }
+.ink.keep { background: conic-gradient(#555 0 33%, #1a3c8f 0 66%, #8f1a1a 0); }
+</style>
+<main class="page"><div class="clamp">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a Photo of Your Signature</h2><p>Sign on plain paper and take a clear photo. This removes the paper, shadows included, and keeps only the ink.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Photo…</button><button class="btn pill" id="sample">Try a Sample</button></div></div>
+<div id="work" hidden>
+<div class="toggle-wrap"><div class="toggle-group" id="view" aria-label="Show">
+  <button data-value="after" aria-pressed="true">Result</button>
+  <button data-value="before">Original</button>
+</div></div>
+<div class="sc-view"><canvas role="img" aria-label="Signature with the paper removed" id="cv"></canvas><canvas role="img" aria-label="Original photo" id="orig" hidden></canvas></div>
+<p class="caption dim-label" id="info" style="text-align:center;margin-top:6px"></p>
+<div class="paper" aria-hidden="true"><div>Please sign below.</div><div class="sig-line"><span>Signed</span><div class="sig-slot" id="slot"></div></div></div>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Strength</span><span class="row-subtitle">Raise it if paper still shows. Lower it if the ink breaks up.</span></span><span class="row-suffix"><input type="range" id="th" min="20" max="90" value="55" style="width:160px" aria-label="Strength"></span></label>
+  <div class="row"><span class="row-text"><span class="row-title">Ink colour</span></span><span class="row-suffix"><div class="inks" id="inks"><button class="ink keep" data-c="keep" aria-label="Keep the original colour" title="Keep the original colour"></button><button class="ink" data-c="#111111" aria-label="Black" style="background:#111"></button><button class="ink" data-c="#1a3c8f" aria-label="Blue" style="background:#1a3c8f"></button><button class="ink" data-c="#0b5d3b" aria-label="Green" style="background:#0b5d3b"></button><input type="color" id="custom" aria-label="Other colour" value="#5a2d82"></div></span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Turn</span></span><span class="row-suffix"><div class="button-row" style="margin:0"><button class="btn small" id="rl" aria-label="Turn left">⟲ Left</button><button class="btn small" id="rr" aria-label="Turn right">Right ⟳</button></div></span></div>
+  <label class="row"><span class="row-text"><span class="row-title">Even out shadows</span><span class="row-subtitle">Handles photos with uneven light.</span></span><span class="switch"><input type="checkbox" id="shadow" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Remove specks</span><span class="row-subtitle">Clears small dots from the paper.</span></span><span class="switch"><input type="checkbox" id="specks" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Darker ink</span><span class="row-subtitle">Makes thin or faint lines stronger.</span></span><span class="switch"><input type="checkbox" id="bold"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Trim empty space</span></span><span class="switch"><input type="checkbox" id="trim" checked><span></span></span></label>
+</div></section>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill flat" id="other">Open Another…</button><button class="btn pill" id="copyimg">Copy Image</button><button class="btn pill suggested" id="save">Download PNG</button></div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, img = null, turn = 0, ink = T.store("ink") || "keep", cv = $("#cv"), ctx = cv.getContext("2d"), slotURL = null;
+  $("#drop-icon").innerHTML = T.icon("pen", "status-icon");
+  function source() {
+    var k = Math.min(1, 2000 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height)), iw = Math.round((img.naturalWidth || img.width) * k), ih = Math.round((img.naturalHeight || img.height) * k);
+    var side = turn % 2, c = document.createElement("canvas"); c.width = side ? ih : iw; c.height = side ? iw : ih;
+    var x = c.getContext("2d"); x.translate(c.width / 2, c.height / 2); x.rotate(turn * Math.PI / 2); x.drawImage(img, -iw / 2, -ih / 2, iw, ih);
+    return c;
+  }
+  /* The paper's brightness near each pixel: a bright value in each small block, smoothed. */
+  function paperMap(lum, w, h, even) {
+    var cell = Math.max(12, Math.round(Math.max(w, h) / 40)), gw = Math.ceil(w / cell), gh = Math.ceil(h / cell), g = new Float32Array(gw * gh), hist = new Uint32Array(64);
+    if (!even) { var all = 0; for (var i = 0; i < lum.length; i++) all += lum[i]; g.fill(Math.max(1, all / lum.length * 1.08)); return { g: g, gw: gw, gh: gh, cell: cell }; }
+    for (var gy = 0; gy < gh; gy++) for (var gx = 0; gx < gw; gx++) {
+      hist.fill(0); var n = 0;
+      for (var y = gy * cell; y < Math.min(h, (gy + 1) * cell); y++) for (var x = gx * cell; x < Math.min(w, (gx + 1) * cell); x++) { hist[lum[y * w + x] >> 2]++; n++; }
+      var want = n * 0.9, acc = 0, b = 0; while (b < 63 && acc + hist[b] < want) acc += hist[b++];
+      g[gy * gw + gx] = b * 4 + 2;
+    }
+    /* A block filled with ink takes the brightest of its neighbours, then all blocks are blurred. */
+    var m = new Float32Array(g.length), s = new Float32Array(g.length);
+    for (gy = 0; gy < gh; gy++) for (gx = 0; gx < gw; gx++) { var mx = 0; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var yy = gy + dy, xx = gx + dx; if (yy >= 0 && yy < gh && xx >= 0 && xx < gw) mx = Math.max(mx, g[yy * gw + xx]); } m[gy * gw + gx] = mx; }
+    for (gy = 0; gy < gh; gy++) for (gx = 0; gx < gw; gx++) { var t = 0, c = 0; for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) { yy = gy + dy; xx = gx + dx; if (yy >= 0 && yy < gh && xx >= 0 && xx < gw) { t += m[yy * gw + xx]; c++; } } s[gy * gw + gx] = Math.max(1, t / c); }
+    return { g: s, gw: gw, gh: gh, cell: cell };
+  }
+  function bgAt(P, x, y) {
+    var fx = Math.min(P.gw - 1, Math.max(0, x / P.cell - 0.5)), fy = Math.min(P.gh - 1, Math.max(0, y / P.cell - 0.5)), x0 = fx | 0, y0 = fy | 0, x1 = Math.min(P.gw - 1, x0 + 1), y1 = Math.min(P.gh - 1, y0 + 1), ax = fx - x0, ay = fy - y0, g = P.g, w = P.gw;
+    return (g[y0 * w + x0] * (1 - ax) + g[y0 * w + x1] * ax) * (1 - ay) + (g[y1 * w + x0] * (1 - ax) + g[y1 * w + x1] * ax) * ay;
+  }
+  function removeSpecks(a, w, h) {
+    var seen = new Uint8Array(w * h), stack = new Int32Array(w * h), min = Math.max(14, Math.round(w * h * 0.00004)), removed = 0;
+    for (var i = 0; i < w * h; i++) {
+      if (seen[i] || a[i * 4 + 3] < 90) continue;
+      var top = 0, comp = [], biggest = false; stack[top++] = i; seen[i] = 1;
+      while (top) {
+        var p = stack[--top]; if (comp.length <= min) comp.push(p); else biggest = true;
+        var px = p % w, py = (p / w) | 0;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var nx = px + dx, ny = py + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; var q = ny * w + nx; if (!seen[q] && a[q * 4 + 3] >= 90) { seen[q] = 1; stack[top++] = q; } }
+      }
+      if (!biggest && comp.length < min) { comp.forEach(function (p) { a[p * 4 + 3] = 0; }); removed++; }
+    }
+    /* Faint pixels that no longer touch the ink go too. */
+    for (i = 0; i < w * h; i++) if (a[i * 4 + 3] && a[i * 4 + 3] < 90) { var x = i % w, y = (i / w) | 0, near = false; for (dy = -2; dy <= 2 && !near; dy++) for (dx = -2; dx <= 2; dx++) { var j = (y + dy) * w + x + dx; if (y + dy >= 0 && y + dy < h && x + dx >= 0 && x + dx < w && a[j * 4 + 3] >= 90) { near = true; break; } } if (!near) a[i * 4 + 3] = 0; }
+    return removed;
+  }
+  var last = null;
+  function render() {
+    if (!img) return;
+    var src = source(), w = src.width, h = src.height, x = src.getContext("2d");
+    var o = $("#orig"); o.width = w; o.height = h; o.getContext("2d").drawImage(src, 0, 0);
+    var d = x.getImageData(0, 0, w, h), a = d.data, lum = new Uint8Array(w * h);
+    for (var i = 0; i < w * h; i++) lum[i] = Math.min(255, a[i * 4] * 0.299 + a[i * 4 + 1] * 0.587 + a[i * 4 + 2] * 0.114);
+    var P = paperMap(lum, w, h, $("#shadow").checked), cut = 1 - +$("#th").value / 100, soft = 0.12, bold = $("#bold").checked;
+    var rgb = ink === "keep" ? null : [parseInt(ink.slice(1, 3), 16), parseInt(ink.slice(3, 5), 16), parseInt(ink.slice(5, 7), 16)];
+    var sumR = 0, sumG = 0, sumB = 0, nInk = 0;
+    for (var y = 0; y < h; y++) for (var xx = 0; xx < w; xx++) {
+      i = y * w + xx; var r = lum[i] / bgAt(P, xx, y), al = r <= cut ? 1 : r >= cut + soft ? 0 : 1 - (r - cut) / soft;
+      if (bold && al > 0) al = Math.min(1, al * 1.6);
+      a[i * 4 + 3] = Math.round(al * 255);
+      if (al > 0.8) { sumR += a[i * 4]; sumG += a[i * 4 + 1]; sumB += a[i * 4 + 2]; nInk++; }
+    }
+    /* Keep the original colour, but as one clean tone of the ink, a little darker. */
+    if (!rgb && nInk) { var k = bold ? 0.55 : 0.8; rgb = [Math.round(sumR / nInk * k), Math.round(sumG / nInk * k), Math.round(sumB / nInk * k)]; }
+    for (i = 0; i < w * h; i++) { a[i * 4] = rgb ? rgb[0] : 0; a[i * 4 + 1] = rgb ? rgb[1] : 0; a[i * 4 + 2] = rgb ? rgb[2] : 0; }
+    var specks = $("#specks").checked ? removeSpecks(a, w, h) : 0;
+    var x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (i = 0; i < w * h; i++) if (a[i * 4 + 3] > 40) { var px = i % w, py = (i / w) | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
+    x.putImageData(d, 0, 0);
+    var pad = Math.round(Math.max(w, h) * 0.01) + 6, R = $("#trim").checked && x1 > x0 ? { x: Math.max(0, x0 - pad), y: Math.max(0, y0 - pad) } : { x: 0, y: 0 };
+    if ($("#trim").checked && x1 > x0) { R.w = Math.min(w, x1 + pad + 1) - R.x; R.h = Math.min(h, y1 + pad + 1) - R.y; } else { R.w = w; R.h = h; }
+    cv.width = R.w; cv.height = R.h; ctx.clearRect(0, 0, R.w, R.h); ctx.drawImage(src, R.x, R.y, R.w, R.h, 0, 0, R.w, R.h);
+    $("#info").textContent = x1 < 0 ? "No ink found. Lower the strength." : R.w + " × " + R.h + " pixels, clear background" + (specks ? ", " + specks + " speck" + (specks === 1 ? "" : "s") + " removed" : "");
+    last = { w: R.w, h: R.h, ink: nInk, specks: specks, alpha: function (px, py) { return ctx.getImageData(px, py, 1, 1).data[3]; } };
+    window.__sc = last;
+    T.canvasBlob(cv).then(function (b) { if (slotURL) URL.revokeObjectURL(slotURL); slotURL = URL.createObjectURL(b); $("#slot").innerHTML = '<img alt="" src="' + slotURL + '">'; });
+  }
+  function setInk(c) { ink = c; T.store("ink", c); [].forEach.call(document.querySelectorAll(".ink"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-c") === c); }); render(); }
+  $("#inks").addEventListener("click", function (e) { var b = e.target.closest(".ink"); if (b) setInk(b.getAttribute("data-c")); });
+  $("#custom").addEventListener("input", function () { setInk($("#custom").value); });
+  $("#rl").addEventListener("click", function () { turn = (turn + 3) % 4; render(); });
+  $("#rr").addEventListener("click", function () { turn = (turn + 1) % 4; render(); });
+  T.toggleGroup($("#view"), function (v) { cv.hidden = v !== "after"; $("#orig").hidden = v === "after"; }, "after");
+  function show(i) { img = i; turn = 0; $("#drop").hidden = true; $("#work").hidden = false; setInk(ink); }
+  function open(f) { T.decodeImage(f[0]).then(show, function () { T.toast("This photo could not be opened"); }); }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", paste: true, onFiles: open });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+  /* A made-up photo: a signature on paper with a shadow across it. */
+  $("#sample").addEventListener("click", function () {
+    var c = document.createElement("canvas"); c.width = 900; c.height = 420; var x = c.getContext("2d");
+    var g = x.createLinearGradient(0, 0, 900, 420); g.addColorStop(0, "#f3efe6"); g.addColorStop(0.6, "#d9d3c6"); g.addColorStop(1, "#5f5a51"); x.fillStyle = g; x.fillRect(0, 0, 900, 420);
+    x.strokeStyle = "#20305e"; x.lineWidth = 4; x.lineCap = x.lineJoin = "round"; x.beginPath(); x.moveTo(140, 260);
+    for (var t = 0; t <= 1; t += 0.01) x.lineTo(140 + t * 600, 230 + Math.sin(t * 22) * 60 * (1 - t * 0.6) - t * 40);
+    x.stroke(); x.beginPath(); x.moveTo(160, 300); x.quadraticCurveTo(420, 340, 760, 280); x.lineWidth = 2.5; x.stroke();
+    for (var i = 0; i < 40; i++) { x.fillStyle = "rgba(60,60,60,.5)"; x.fillRect(Math.random() * 900, Math.random() * 420, 2, 2); }
+    show(c);
+  });
+  T.onInput($("#work"), T.debounce ? T.debounce(render, 80) : render);
+  $("#save").addEventListener("click", function () { T.canvasBlob(cv).then(function (b) { T.download(b, "signature-clean.png"); }); });
+  $("#copyimg").addEventListener("click", function () {
+    if (!navigator.clipboard || !window.ClipboardItem) { T.toast("This browser cannot copy pictures. Download the PNG instead."); return; }
+    T.canvasBlob(cv).then(function (b) { return navigator.clipboard.write([new ClipboardItem({ "image/png": b })]); }).then(function () { T.toast("Copied. Paste it into your document."); }, function () { T.toast("Could not copy. Download the PNG instead."); });
+  });
+})();
+</script>
+</body>
+</html>

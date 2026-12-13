@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Loan Calculator · Peti</title>
+<meta name="description" content="Find the monthly payment and total interest on a loan.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="loan-calculator">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Currency</span></span><span class="row-suffix"><select id="cur"></select></span></label>
+  <label class="row" id="price-row"><span class="row-text"><span class="row-title">Car price</span></span><span class="row-suffix"><input type="number" id="price" value="35000" min="0" style="width:140px"></span></label>
+  <label class="row" id="down-row"><span class="row-text"><span class="row-title">Down payment</span></span><span class="row-suffix"><input type="number" id="down" value="5000" min="0" style="width:140px"></span></label>
+  <label class="row" id="trade-row"><span class="row-text"><span class="row-title">Trade-in value</span></span><span class="row-suffix"><input type="number" id="trade" value="0" min="0" style="width:140px"></span></label>
+  <label class="row" id="tax-row"><span class="row-text"><span class="row-title">Sales tax</span><span class="row-subtitle">Percent, added to the price before the down payment. Use your local rate, or 0.</span></span><span class="row-suffix"><input type="number" id="tax" value="0" min="0" step="0.01" style="width:90px"></span></label>
+  <label class="row" id="downpct-row"><span class="row-text"><span class="row-title">Down payment</span><span class="row-subtitle">Percent of the home price</span></span><span class="row-suffix"><input type="number" id="downpct" value="20" min="0" max="100" step="0.5" style="width:80px"></span></label>
+  <label class="row" id="amount-row"><span class="row-text"><span class="row-title">Loan amount</span></span><span class="row-suffix"><input type="number" id="amount" value="300000" min="0" style="width:140px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Interest rate</span><span class="row-subtitle">Yearly percent</span></span><span class="row-suffix"><input type="number" id="rate" value="6.5" min="0" step="0.01" style="width:90px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Length</span></span><span class="row-suffix"><input type="number" id="years" value="25" min="0" step="1" style="width:70px"> <select id="unit"><option value="12">years</option><option value="1">months</option></select></span></label>
+</div></section>
+<section class="group" id="extras"><div class="group-header"><h2 class="heading">Other monthly costs</h2><p>Optional. Added to the monthly total.</p></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Property tax</span><span class="row-subtitle">Per year</span></span><span class="row-suffix"><input type="number" id="ptax" value="0" min="0" style="width:120px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Home insurance</span><span class="row-subtitle">Per year</span></span><span class="row-suffix"><input type="number" id="ins" value="0" min="0" style="width:120px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Condo or HOA fees</span><span class="row-subtitle">Per month</span></span><span class="row-suffix"><input type="number" id="hoa" value="0" min="0" style="width:120px"></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="caption dim-label">Monthly payment</div><div class="value" id="emi">–</div><div class="caption dim-label" id="emi-sub"></div></div>
+<section class="group"><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Amount borrowed</span></span><span class="value" id="p">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Total interest</span></span><span class="value" id="int">–</span></div>
+  <div class="row result"><span class="row-text"><span class="row-title">Total you pay</span></span><span class="value" id="tot">–</span></div>
+</div></section>
+<div class="chart" id="donut"></div>
+<div class="chart"><div class="caption dim-label" style="margin-bottom:6px">Balance left, year by year</div><div id="bal"></div></div>
+<p class="caption dim-label">Uses a fixed rate, compounded monthly, with equal monthly payments. Some lenders compound in other ways, such as twice a year in Canada, so a bank's figure can differ slightly.</p>
+</div>
+<section class="group"><div class="group-header"><h2 class="heading">Year by year</h2></div>
+<div class="table-wrap card"><table class="data"><thead><tr><th>Year</th><th class="num">Principal paid</th><th class="num">Interest paid</th><th class="num">Balance left</th></tr></thead><tbody id="sched"></tbody></table></div>
+<div class="button-row" style="margin-top:12px"><button class="btn" id="csv">Download Schedule (CSV)</button></div></section>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, preset = T.params().get("preset"), car = preset === "car", home = preset === "home";
+  if (car) { T.setTitle("Car Loan Calculator"); $("#years").value = 6; $("#rate").value = 7.5; }
+  if (home) { T.setTitle("Mortgage Calculator"); $("#years").value = 25; $("#rate").value = 5; $("#price").value = 450000; $("#price-row .row-title").textContent = "Home price"; }
+  ["down-row", "trade-row", "tax-row"].forEach(function (id) { $("#" + id).hidden = !car; });
+  $("#price-row").hidden = !(car || home); $("#downpct-row").hidden = !home; $("#extras").hidden = !home;
+  $("#amount-row").hidden = car || home;
+  $("#cur").innerHTML = T.currencyOptions(T.store("cur"));
+  var rows = [];
+  function run() {
+    var cur = $("#cur").value; T.store("cur", cur);
+    var P = home ? T.num($("#price").value, 0) * (1 - Math.min(100, T.num($("#downpct").value, 0)) / 100) : car ? Math.max(0, T.num($("#price").value, 0) * (1 + T.num($("#tax").value, 0) / 100) - T.num($("#down").value, 0) - T.num($("#trade").value, 0)) : T.num($("#amount").value, 0);
+    var n = Math.round(T.num($("#years").value, 0) * +$("#unit").value), r = T.num($("#rate").value, 0) / 1200;
+    var emi = n <= 0 ? NaN : r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+    $("#emi").textContent = T.money(emi, cur, 2);
+    var extra = home ? T.num($("#ptax").value, 0) / 12 + T.num($("#ins").value, 0) / 12 + T.num($("#hoa").value, 0) : 0;
+    $("#emi-sub").textContent = extra > 0 && isFinite(emi) ? "With other costs: " + T.money(emi + extra, cur, 2) + " a month" : "";
+    $("#p").textContent = T.money(P, cur, 2);
+    var total = emi * n;
+    $("#int").textContent = T.money(total - P, cur, 2);
+    $("#tot").textContent = T.money(total, cur, 2);
+    rows = []; var bal = P, yp = 0, yi = 0;
+    for (var m = 1; m <= n && isFinite(emi); m++) {
+      var i = bal * r, pr = emi - i; bal -= pr; yp += pr; yi += i;
+      if (m % 12 === 0 || m === n) { rows.push([Math.ceil(m / 12), yp, yi, Math.max(0, bal)]); yp = yi = 0; }
+    }
+    T.donut($("#donut"), [{ label: "Amount borrowed", value: P, text: T.money(P, cur) }, { label: "Interest", value: Math.max(0, total - P), text: T.money(total - P, cur) }], isFinite(emi) ? T.money(emi, cur) + "/mo" : "");
+    T.bars($("#bal"), rows.map(function (x) { return { label: "Y" + x[0], values: [x[3]] }; }), ["Balance left"], function (v) { return T.money(v, cur); });
+    $("#sched").innerHTML = rows.map(function (x) { return "<tr><td>" + x[0] + '</td><td class="num">' + T.money(x[1], cur, 0) + '</td><td class="num">' + T.money(x[2], cur, 0) + '</td><td class="num">' + T.money(x[3], cur, 0) + "</td></tr>"; }).join("");
+  }
+  $("#csv").addEventListener("click", function () {
+    T.download(T.textBlob(T.toCSV([["Year", "Principal paid", "Interest paid", "Balance left"]].concat(rows.map(function (x) { return [x[0], x[1].toFixed(2), x[2].toFixed(2), x[3].toFixed(2)]; }))), "text/csv"), "loan-schedule.csv");
+  });
+  T.onInput(document.querySelector("main"), run); run();
+})();
+</script>
+</body>
+</html>

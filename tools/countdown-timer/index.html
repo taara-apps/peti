@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Countdown Timer · Peti</title>
+<meta name="description" content="Count down to a date or for a set number of minutes, with a sound at the end.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="countdown-timer">
+<main class="page"><div class="clamp xl split">
+<div class="toggle-wrap embed-hide"><div class="toggle-group" id="mode" aria-label="Mode">
+  <button data-value="timer" aria-pressed="true">Timer</button>
+  <button data-value="date">Until a Date</button>
+</div></div>
+<div class="pane-in">
+<section class="group" id="timer-set"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Hours</span></span><span class="row-suffix"><input type="number" id="h" value="0" min="0" max="99" style="width:80px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Minutes</span></span><span class="row-suffix"><input type="number" id="m" value="5" min="0" max="59" style="width:80px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Seconds</span></span><span class="row-suffix"><input type="number" id="s" value="0" min="0" max="59" style="width:80px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Play a sound at the end</span></span><span class="switch"><input type="checkbox" id="sound" checked><span></span></span></label>
+</div></section>
+<section class="group" id="date-set" hidden><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Event name</span></span><span class="row-suffix"><input type="text" id="ev" value="New Year" style="width:180px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Date and time</span></span><span class="row-suffix"><input type="datetime-local" id="dt"></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="caption dim-label" id="label"></div><div class="value mono" id="clock" style="font-size:56px;line-height:64px">00:05:00</div></div>
+<div class="button-row center" style="margin-top:18px">
+  <button class="btn pill suggested" id="start">Start</button>
+  <button class="btn pill" id="lap" hidden>Lap</button>
+  <button class="btn pill" id="reset">Reset</button>
+</div>
+<div class="boxed-list" id="laps" style="margin-top:18px" hidden></div>
+</div>
+</div></main>
+<script>
+(function () {
+  if (T.params().get("mode") === "stopwatch") { location.replace("../stopwatch/"); return; }
+  var $ = T.$, mode = "timer", running = false, endAt = 0, left = 300000, swStart = 0, swAcc = 0, tick = null, laps = [];
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function fmtMs(ms, tenths) {
+    ms = Math.max(0, ms); var t = Math.floor(ms / 1000), d = Math.floor(t / 86400), h = Math.floor(t / 3600) % 24, m = Math.floor(t / 60) % 60, s = t % 60;
+    var out = (d ? d + "d " : "") + pad(h + (d ? 0 : 0)) + ":" + pad(m) + ":" + pad(s);
+    return tenths ? out + "." + Math.floor(ms % 1000 / 100) : out;
+  }
+  function setLeft() { left = (T.num($("#h").value, 0) * 3600 + T.num($("#m").value, 0) * 60 + T.num($("#s").value, 0)) * 1000; }
+  var nextYear = new Date(new Date().getFullYear() + 1, 0, 1, 0, 0);
+  $("#dt").value = nextYear.getFullYear() + "-01-01T00:00";
+  var q = T.params(); if (q.get("mode")) mode = q.get("mode");
+  function beep() {
+    if (!$("#sound").checked) return;
+    try {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.35, 0.7].forEach(function (t) { var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(0.25, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.3); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.3); });
+    } catch (e) { /* no audio */ }
+  }
+  function draw() {
+    if (mode === "timer") {
+      var ms = running ? endAt - Date.now() : left;
+      $("#clock").textContent = fmtMs(Math.ceil(ms / 1000) * 1000);
+      if (running && ms <= 0) { stop(); left = 0; $("#clock").textContent = "00:00:00"; $("#label").textContent = "Time is up"; beep(); T.toast("Time is up"); document.title = "Time is up · " + window.SITE.name; }
+      else if (running) document.title = fmtMs(Math.ceil(ms / 1000) * 1000) + " · Countdown";
+    } else if (mode === "date") {
+      var t = new Date($("#dt").value).getTime(), d = t - Date.now();
+      $("#label").textContent = $("#ev").value ? "Until " + $("#ev").value : "";
+      $("#clock").textContent = isFinite(d) ? (d <= 0 ? "It's here" : fmtMs(d)) : "–";
+    } else {
+      $("#clock").textContent = fmtMs(swAcc + (running ? Date.now() - swStart : 0), true);
+    }
+  }
+  function start() {
+    if (mode === "timer") { if (left <= 0) setLeft(); if (left <= 0) return; endAt = Date.now() + left; $("#label").textContent = ""; }
+    if (mode === "stopwatch") swStart = Date.now();
+    running = true; $("#start").textContent = "Pause"; $("#start").classList.remove("suggested");
+    clearInterval(tick); tick = setInterval(draw, mode === "stopwatch" ? 50 : 200);
+  }
+  function stop() {
+    if (mode === "timer" && running) left = Math.max(0, endAt - Date.now());
+    if (mode === "stopwatch" && running) swAcc += Date.now() - swStart;
+    running = false; clearInterval(tick); $("#start").textContent = "Start"; $("#start").classList.add("suggested");
+    document.title = T.toolById("countdown-timer").name + " · " + window.SITE.name;
+  }
+  function setMode(v) {
+    stop(); mode = v;
+    $("#timer-set").hidden = v !== "timer"; $("#date-set").hidden = v !== "date";
+    $("#start").hidden = v === "date"; $("#reset").hidden = v === "date"; $("#lap").hidden = v !== "stopwatch"; $("#laps").hidden = v !== "stopwatch" || !laps.length;
+    $("#label").textContent = "";
+    clearInterval(tick); if (v === "date") tick = setInterval(draw, 500);
+    if (v === "timer") setLeft();
+    draw();
+  }
+  T.toggleGroup($("#mode"), setMode, mode);
+  $("#start").addEventListener("click", function () { running ? stop() : start(); });
+  $("#reset").addEventListener("click", function () { stop(); swAcc = 0; laps = []; $("#laps").innerHTML = ""; $("#laps").hidden = true; setLeft(); $("#label").textContent = ""; draw(); });
+  $("#lap").addEventListener("click", function () {
+    var t = swAcc + (running ? Date.now() - swStart : 0); laps.unshift(t);
+    $("#laps").hidden = false;
+    $("#laps").innerHTML = laps.map(function (x, i) { return '<div class="row"><span class="row-text"><span class="row-title">Lap ' + (laps.length - i) + '</span></span><span class="value mono">' + fmtMs(x, true) + "</span></div>"; }).join("");
+  });
+  T.onInput($("#timer-set"), function () { if (!running) { setLeft(); draw(); } });
+  T.onInput($("#date-set"), draw);
+  setMode(mode);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Time Difference · Peti</title>
+<meta name="description" content="Find the time between two clock times, and add up hours.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="time-difference">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Start time</span></span><span class="row-suffix"><input type="time" id="t1" value="09:00"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">End time</span><span class="row-subtitle">If it is earlier than the start, it counts as the next day</span></span><span class="row-suffix"><input type="time" id="t2" value="17:30"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Break</span><span class="row-subtitle">In minutes</span></span><span class="row-suffix"><input type="number" id="brk" value="30" min="0" style="width:90px"></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="value" id="dur">–</div><div class="caption dim-label" id="dec"></div></div>
+</div>
+<section class="group"><div class="group-header"><h2 class="heading">Add up several times</h2><p>One time span per line, like 1:30 or 45m or 2h 15m.</p></div></section>
+<textarea class="view mono" id="list" aria-label="Times to add, one per line" rows="5" spellcheck="false">1:30
+45m
+2h 15m</textarea>
+<section class="group"><div class="boxed-list">
+  <div class="row result"><span class="row-text"><span class="row-title">Total</span></span><span class="value" id="sum">–</span><button class="btn flat icon-only small" data-copy="sum" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  function mins(v) { var p = v.split(":"); return p.length >= 2 ? +p[0] * 60 + +p[1] + (+p[2] || 0) / 60 : NaN; }
+  function show(m) { var s = m < 0 ? "-" : ""; m = Math.abs(Math.round(m)); return s + Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min"; }
+  function parseSpan(line) {
+    line = line.trim().toLowerCase(); if (!line) return 0;
+    var m = line.match(/^(-?\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+    if (m) return (Math.abs(+m[1]) * 60 + +m[2] + (m[3] ? +m[3] / 60 : 0)) * (line[0] === "-" ? -1 : 1);
+    var total = 0, any = false;
+    line.replace(/(-?\d+(?:\.\d+)?)\s*(h|hr|hrs|hours?|m|min|mins|minutes?|s|sec|secs|seconds?)/g, function (_, n, u) {
+      any = true; n = +n; total += u[0] === "h" ? n * 60 : u[0] === "s" ? n / 60 : n;
+    });
+    if (any) return total;
+    return isFinite(+line) ? +line : NaN;
+  }
+  function run() {
+    var a = mins($("#t1").value), b = mins($("#t2").value);
+    if (isFinite(a) && isFinite(b)) {
+      var d = b - a; if (d < 0) d += 1440; d -= T.num($("#brk").value, 0);
+      $("#dur").textContent = show(d);
+      $("#dec").textContent = T.fmt(d / 60, 2) + " hours";
+    }
+    var total = 0, bad = 0;
+    $("#list").value.split(/\n/).forEach(function (l) { var v = parseSpan(l); if (isFinite(v)) total += v; else bad++; });
+    $("#sum").textContent = show(total) + (bad ? " (" + bad + " line" + (bad > 1 ? "s" : "") + " skipped)" : "");
+  }
+  T.onInput(document.querySelector("main"), run); run();
+})();
+</script>
+</body>
+</html>

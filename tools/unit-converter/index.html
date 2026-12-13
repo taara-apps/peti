@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Unit Converter · Peti</title>
+<meta name="description" content="Convert length, weight, temperature, area, volume, speed and data.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="unit-converter">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Kind</span></span><span class="row-suffix"><select id="kind"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Value</span></span><span class="row-suffix"><input type="number" id="val" value="1" style="width:140px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">From</span></span><span class="row-suffix"><select id="from"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">To</span></span><span class="row-suffix"><select id="to"></select></span></label>
+</div></section>
+<div class="button-row center"><button class="btn" id="swap">Swap Units</button></div>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="value" id="out">–</div><div class="caption dim-label" id="formula"></div></div>
+<section class="group" id="all-group"><div class="group-header"><h2 class="heading">All units</h2></div></section>
+<div class="boxed-list" id="all"></div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  var U = {
+    length: { name: "Length", units: { mm: ["Millimetres", 0.001], cm: ["Centimetres", 0.01], m: ["Metres", 1], km: ["Kilometres", 1000], in: ["Inches", 0.0254], ft: ["Feet", 0.3048], yd: ["Yards", 0.9144], mi: ["Miles", 1609.344], nmi: ["Nautical miles", 1852] }, d: ["m", "ft"] },
+    weight: { name: "Weight", units: { mg: ["Milligrams", 1e-6], g: ["Grams", 0.001], kg: ["Kilograms", 1], t: ["Tonnes", 1000], oz: ["Ounces", 0.028349523125], lb: ["Pounds", 0.45359237], st: ["Stones", 6.35029318] }, d: ["kg", "lb"] },
+    temperature: { name: "Temperature", units: { c: ["Celsius"], f: ["Fahrenheit"], k: ["Kelvin"] }, d: ["c", "f"] },
+    area: { name: "Area", units: { cm2: ["Square centimetres", 1e-4], m2: ["Square metres", 1], ha: ["Hectares", 1e4], km2: ["Square kilometres", 1e6], in2: ["Square inches", 0.00064516], ft2: ["Square feet", 0.09290304], ac: ["Acres", 4046.8564224], mi2: ["Square miles", 2589988.110336] }, d: ["m2", "ft2"] },
+    volume: { name: "Volume", units: { ml: ["Millilitres", 0.001], l: ["Litres", 1], m3: ["Cubic metres", 1000], tsp: ["Teaspoons (US)", 0.00492892159375], tbsp: ["Tablespoons (US)", 0.01478676478125], floz: ["Fluid ounces (US)", 0.0295735295625], cup: ["Cups (US)", 0.2365882365], pt: ["Pints (US)", 0.473176473], qt: ["Quarts (US)", 0.946352946], gal: ["Gallons (US)", 3.785411784], igal: ["Gallons (UK)", 4.54609] }, d: ["l", "gal"] },
+    speed: { name: "Speed", units: { ms: ["Metres per second", 1], kmh: ["Kilometres per hour", 1 / 3.6], mph: ["Miles per hour", 0.44704], kn: ["Knots", 1852 / 3600], fts: ["Feet per second", 0.3048] }, d: ["kmh", "mph"] },
+    time: { name: "Time", units: { s: ["Seconds", 1], min: ["Minutes", 60], h: ["Hours", 3600], d: ["Days", 86400], wk: ["Weeks", 604800], mo: ["Months (average)", 2629746], yr: ["Years (average)", 31556952] }, d: ["h", "min"] },
+    data: { name: "Data", units: { b: ["Bytes", 1], kb: ["Kilobytes (1000)", 1e3], mb: ["Megabytes (1000)", 1e6], gb: ["Gigabytes (1000)", 1e9], tb: ["Terabytes (1000)", 1e12], kib: ["Kibibytes (1024)", 1024], mib: ["Mebibytes (1024)", 1048576], gib: ["Gibibytes (1024)", 1073741824] }, d: ["mb", "gb"] },
+    pressure: { name: "Pressure", units: { pa: ["Pascals", 1], kpa: ["Kilopascals", 1000], bar: ["Bar", 1e5], psi: ["Pounds per square inch", 6894.757293168], atm: ["Atmospheres", 101325] }, d: ["psi", "kpa"] },
+    energy: { name: "Energy", units: { j: ["Joules", 1], kj: ["Kilojoules", 1000], cal: ["Calories", 4.184], kcal: ["Kilocalories", 4184], wh: ["Watt hours", 3600], kwh: ["Kilowatt hours", 3.6e6], btu: ["BTU", 1055.05585262] }, d: ["kcal", "kj"] },
+    fuel: { name: "Fuel use", units: { l100: ["Litres per 100 km"], mpg: ["Miles per gallon (US)"], mpgi: ["Miles per gallon (UK)"], kml: ["Kilometres per litre"] }, d: ["l100", "mpg"] }
+  };
+  $("#kind").innerHTML = Object.keys(U).map(function (k) { return '<option value="' + k + '">' + U[k].name + "</option>"; }).join("");
+  function toBase(k, u, v) {
+    if (k === "temperature") return u === "c" ? v : u === "f" ? (v - 32) * 5 / 9 : v - 273.15;
+    if (k === "fuel") { var kml = u === "kml" ? v : u === "l100" ? 100 / v : u === "mpg" ? v * 1.609344 / 3.785411784 : v * 1.609344 / 4.54609; return kml; }
+    return v * U[k].units[u][1];
+  }
+  function fromBase(k, u, v) {
+    if (k === "temperature") return u === "c" ? v : u === "f" ? v * 9 / 5 + 32 : v + 273.15;
+    if (k === "fuel") return u === "kml" ? v : u === "l100" ? 100 / v : u === "mpg" ? v / 1.609344 * 3.785411784 : v / 1.609344 * 4.54609;
+    return v / U[k].units[u][1];
+  }
+  function fill() {
+    var k = $("#kind").value, o = Object.keys(U[k].units).map(function (u) { return '<option value="' + u + '">' + U[k].units[u][0] + "</option>"; }).join("");
+    $("#from").innerHTML = o; $("#to").innerHTML = o;
+    $("#from").value = U[k].d[0]; $("#to").value = U[k].d[1];
+  }
+  function nice(v) { if (!isFinite(v)) return "–"; var a = Math.abs(v); return a !== 0 && (a < 1e-6 || a >= 1e15) ? v.toExponential(6) : T.fmt(v, a < 1 ? 8 : 6); }
+  function run() {
+    var k = $("#kind").value, v = T.num($("#val").value), base = toBase(k, $("#from").value, v);
+    var r = fromBase(k, $("#to").value, base);
+    $("#out").textContent = nice(r) + " " + U[k].units[$("#to").value][0].toLowerCase();
+    $("#formula").textContent = nice(v) + " " + U[k].units[$("#from").value][0].toLowerCase();
+    $("#all").innerHTML = Object.keys(U[k].units).map(function (u) {
+      return '<div class="row"><span class="row-text"><span class="row-title">' + U[k].units[u][0] + '</span></span><span class="value">' + nice(fromBase(k, u, base)) + "</span></div>";
+    }).join("");
+    T.store("last", { k: k, f: $("#from").value, t: $("#to").value });
+  }
+  $("#kind").addEventListener("change", function () { fill(); run(); });
+  $("#swap").addEventListener("click", function () { var a = $("#from").value; $("#from").value = $("#to").value; $("#to").value = a; run(); });
+  var last = T.store("last"), q = T.params().get("kind");
+  if (q && U[q]) $("#kind").value = q; else if (last && U[last.k]) $("#kind").value = last.k;
+  fill();
+  if (!q && last && U[last.k]) { $("#from").value = last.f; $("#to").value = last.t; }
+  T.onInput($("#val").parentNode.parentNode.parentNode, run); run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Age Calculator · Peti</title>
+<meta name="description" content="Find an exact age in years, months and days.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="age-calculator">
+<main class="page"><div class="clamp xl split">
+<div class="pane-in">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Date of birth</span></span><span class="row-suffix"><input type="date" id="dob" value="1995-06-15"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Age on</span><span class="row-subtitle">Today unless you change it</span></span><span class="row-suffix"><input type="date" id="on"></span></label>
+</div></section>
+</div>
+<div class="pane-out">
+<div class="card big-result"><div class="value" id="age">–</div><div class="caption dim-label" id="age-sub"></div></div>
+<section class="group"><div class="stat-grid">
+  <div class="stat"><span class="stat-value" id="months">–</span><span class="stat-label">Months</span></div>
+  <div class="stat"><span class="stat-value" id="weeks">–</span><span class="stat-label">Weeks</span></div>
+  <div class="stat"><span class="stat-value" id="days">–</span><span class="stat-label">Days</span></div>
+  <div class="stat"><span class="stat-value" id="next">–</span><span class="stat-label">Days to next birthday</span></div>
+</div></section>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function parse(v) { var p = v.split("-"); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null; }
+  $("#on").value = iso(new Date());
+  var saved = T.store("dob"); if (saved) $("#dob").value = saved;
+  function diff(a, b) {
+    var y = b.getFullYear() - a.getFullYear(), m = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate();
+    if (d < 0) { m--; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); }
+    if (m < 0) { y--; m += 12; }
+    return { y: y, m: m, d: d };
+  }
+  function run() {
+    var a = parse($("#dob").value), b = parse($("#on").value);
+    if (!a || !b || b < a) { $("#age").textContent = "–"; $("#age-sub").textContent = "Pick a date of birth before the second date."; ["months","weeks","days","next"].forEach(function (k) { $("#" + k).textContent = "–"; }); return; }
+    T.store("dob", $("#dob").value);
+    var r = diff(a, b), days = Math.round((b - a) / 864e5);
+    $("#age").textContent = r.y + (r.y === 1 ? " year" : " years");
+    $("#age-sub").textContent = r.m + (r.m === 1 ? " month" : " months") + " and " + r.d + (r.d === 1 ? " day" : " days");
+    $("#months").textContent = T.fmt(r.y * 12 + r.m, 0);
+    $("#weeks").textContent = T.fmt(Math.floor(days / 7), 0);
+    $("#days").textContent = T.fmt(days, 0);
+    var nb = new Date(b.getFullYear(), a.getMonth(), a.getDate());
+    if (nb < b) nb = new Date(b.getFullYear() + 1, a.getMonth(), a.getDate());
+    var left = Math.round((nb - b) / 864e5);
+    $("#next").textContent = left === 0 ? "Today!" : T.fmt(left, 0);
+  }
+  T.onInput(document.querySelector("main"), run); run();
+})();
+</script>
+</body>
+</html>

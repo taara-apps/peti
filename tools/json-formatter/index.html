@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>JSON Formatter · Peti</title>
+<meta name="description" content="Format, check and minify JSON.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="json-formatter">
+<main class="page"><div class="clamp wide">
+<textarea class="view mono" id="in" aria-label="JSON input" rows="14" spellcheck="false" placeholder="Paste JSON here.">{"name":"Peti","tools":["barcode","qr"],"free":true,"version":1.2}</textarea>
+<div class="button-row" style="margin-top:12px;flex-wrap:wrap">
+  <button class="btn suggested" id="fmt">Format</button>
+  <button class="btn" id="min">Minify</button>
+  <button class="btn" id="sort">Sort Keys</button>
+  <select id="indent" aria-label="Indent" title="Indent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tabs</option></select>
+  <button class="btn" id="open">Open File…</button>
+</div>
+<div class="banner" id="status" style="margin-top:12px">Paste JSON and press Format.</div>
+<textarea class="view mono" id="out" aria-label="Output" rows="16" readonly spellcheck="false" style="margin-top:12px"></textarea>
+<div class="button-row" style="margin-top:12px"><button class="btn" data-copy="out">Copy Result</button><button class="btn" id="dl">Download</button></div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  function ind() { var v = $("#indent").value; return v === "tab" ? "\t" : +v; }
+  function sortKeys(v) { if (Array.isArray(v)) return v.map(sortKeys); if (v && typeof v === "object") { var o = {}; Object.keys(v).sort().forEach(function (k) { o[k] = sortKeys(v[k]); }); return o; } return v; }
+  function parse() {
+    var t = $("#in").value;
+    try { var v = JSON.parse(t); $("#status").className = "banner"; $("#status").textContent = "Valid JSON"; return { ok: true, v: v }; }
+    catch (e) {
+      var m = String(e.message).match(/position (\d+)/), msg = e.message;
+      if (m) { var pos = +m[1], before = t.slice(0, pos), line = before.split("\n").length, col = pos - before.lastIndexOf("\n"); msg = "Line " + line + ", column " + col + ": " + e.message; }
+      $("#status").className = "banner error"; $("#status").textContent = "Not valid JSON. " + msg; return { ok: false };
+    }
+  }
+  function go(how) { var p = parse(); if (!p.ok) return; var v = how === "sort" ? sortKeys(p.v) : p.v; $("#out").value = JSON.stringify(v, null, how === "min" ? 0 : ind()); }
+  $("#fmt").addEventListener("click", function () { go("fmt"); });
+  $("#min").addEventListener("click", function () { go("min"); });
+  $("#sort").addEventListener("click", function () { go("sort"); });
+  $("#dl").addEventListener("click", function () { if ($("#out").value) T.download(T.textBlob($("#out").value, "application/json"), "data.json"); });
+  var dz = T.dropzone($("#in"), { accept: ".json,.txt", onFiles: function (f) { T.readText(f[0]).then(function (t) { $("#in").value = t; go("fmt"); }); } });
+  $("#open").addEventListener("click", dz.open);
+  go("fmt");
+})();
+</script>
+</body>
+</html>

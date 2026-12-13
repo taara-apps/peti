@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Voice Recorder · Peti</title>
+<meta name="description" content="Record your voice in the browser and save it as WebM or WAV.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="voice-recorder">
+<style>
+.vr-stage { border-radius: 18px; background: #241f31; padding: 18px; text-align: center; color: #f6f5f4; }
+.vr-time { font: 800 clamp(2.4rem, 9vw, 3.4rem)/1.1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.vr-wave { width: 100%; height: 110px; display: block; margin: 10px 0; }
+.vr-btn { width: 76px; height: 76px; border-radius: 50%; border: 0; background: #e01b24; cursor: pointer; display: inline-grid; place-items: center; transition: transform .2s var(--ease-spring), border-radius .25s; box-shadow: 0 0 0 6px rgba(224,27,36,.25); }
+.vr-btn::after { content: ""; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: border-radius .25s, width .25s, height .25s; }
+.vr-btn.rec::after { border-radius: 5px; width: 24px; height: 24px; }
+.vr-btn:active { transform: scale(.94); }
+.vr-btn.rec { animation: vrpulse 1.4s ease-in-out infinite; }
+@keyframes vrpulse { 50% { box-shadow: 0 0 0 12px rgba(224,27,36,.12); } }
+.vr-item audio { width: 100%; min-width: 0; max-width: 360px; height: 36px; }
+.vr-item .row-suffix { flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .vr-btn.rec { animation: none; } }
+</style>
+<main class="page"><div class="clamp">
+<section class="vr-stage">
+  <div class="vr-time" id="time" aria-live="off">0:00</div>
+  <canvas class="vr-wave" id="wave" width="800" height="160" aria-hidden="true"></canvas>
+  <div class="button-row center" style="align-items:center;gap:18px">
+    <button class="btn pill" id="pause" disabled>Pause</button>
+    <button class="vr-btn" id="rec" aria-label="Start recording"></button>
+    <button class="btn pill" id="done" disabled>Save</button>
+  </div>
+  <p id="state" style="margin:12px 0 0;color:#c0bfbc" aria-live="polite">Press the red button to record</p>
+</section>
+<section class="group" id="list-g"><div class="group-header"><h2 class="heading">Recordings</h2><p>Recordings stay in this tab until you close it. Download the ones you want to keep.</p></div><div class="boxed-list"></div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Options</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Microphone</span></span><span class="row-suffix"><select id="dev" aria-label="Microphone"><option value="">Default microphone</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Clean up the sound</span><span class="row-subtitle">Lowers echo and background noise</span></span><span class="switch"><input type="checkbox" id="clean" checked><span></span></span></label>
+</div></section>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, stream, mr, chunks = [], ctx, an, raf, t0 = 0, acc = 0, timer, recs = [], cvs = $("#wave"), g = cvs.getContext("2d");
+  function fmt(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+  function elapsed() { return acc + (mr && mr.state === "recording" ? Date.now() - t0 : 0); }
+  async function devices() { try { var l = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === "audioinput"; }), cur = $("#dev").value; $("#dev").innerHTML = '<option value="">Default microphone</option>' + l.map(function (d, i) { return '<option value="' + T.esc(d.deviceId) + '">' + T.esc(d.label || "Microphone " + (i + 1)) + "</option>"; }).join(""); $("#dev").value = cur; } catch (e) {} }
+  function draw() {
+    var W = cvs.width, H = cvs.height; g.clearRect(0, 0, W, H);
+    if (an) { var buf = new Uint8Array(an.frequencyBinCount); an.getByteTimeDomainData(buf); var bars = 64, bw = W / bars;
+      for (var i = 0; i < bars; i++) { var seg = buf.slice(Math.floor(i * buf.length / bars), Math.floor((i + 1) * buf.length / bars)), m = 0; for (var j = 0; j < seg.length; j++) m = Math.max(m, Math.abs(seg[j] - 128)); var h = Math.max(4, m / 128 * H * 1.6); g.fillStyle = mr && mr.state === "recording" ? "#f6d32d" : "#5e5c64"; g.beginPath(); g.roundRect ? g.roundRect(i * bw + 2, (H - h) / 2, bw - 4, Math.min(H, h), 3) : g.rect(i * bw + 2, (H - h) / 2, bw - 4, Math.min(H, h)); g.fill(); } }
+    $("#time").textContent = fmt(elapsed()); raf = requestAnimationFrame(draw);
+  }
+  async function start() {
+    if (!window.MediaRecorder || !navigator.mediaDevices) { $("#state").textContent = "This browser cannot record sound."; return; }
+    try { var id = $("#dev").value, c = $("#clean").checked; stream = await navigator.mediaDevices.getUserMedia({ audio: Object.assign({ echoCancellation: c, noiseSuppression: c, autoGainControl: c }, id ? { deviceId: { exact: id } } : {}) }); }
+    catch (e) { $("#state").textContent = e && e.name === "NotAllowedError" ? "The microphone is blocked. Allow it in the address bar, then try again." : "No microphone was found."; return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)(); an = ctx.createAnalyser(); an.fftSize = 2048; ctx.createMediaStreamSource(stream).connect(an);
+    chunks = []; acc = 0; mr = new MediaRecorder(stream); mr.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); }; mr.onstop = saveRec;
+    mr.start(250); t0 = Date.now(); devices();
+    $("#rec").classList.add("rec"); $("#rec").setAttribute("aria-label", "Stop and save"); $("#pause").disabled = $("#done").disabled = false; $("#state").textContent = "Recording";
+    cancelAnimationFrame(raf); draw();
+  }
+  function stopAll() { if (mr && mr.state !== "inactive") mr.stop(); }
+  function saveRec() {
+    var dur = elapsed(), type = mr.mimeType || "audio/webm", blob = new Blob(chunks, { type: type }), ext = /mp4|aac/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm";
+    var d = new Date(), name = "Recording " + d.toLocaleTimeString(T.LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    recs.unshift({ name: name, blob: blob, ext: ext, dur: dur, url: URL.createObjectURL(blob) });
+    stream.getTracks().forEach(function (t) { t.stop(); }); if (ctx) ctx.close(); an = null; ctx = null; acc = 0;
+    $("#rec").classList.remove("rec"); $("#rec").setAttribute("aria-label", "Start recording"); $("#pause").disabled = $("#done").disabled = true; $("#pause").textContent = "Pause";
+    $("#state").textContent = "Saved. Press the red button to record again."; $("#time").textContent = "0:00"; list();
+  }
+  function list() {
+    $("#list-g .boxed-list").innerHTML = recs.map(function (r, i) {
+      return '<div class="row column vr-item" data-i="' + i + '"><span class="row-text"><span class="row-title">' + T.esc(r.name) + '</span><span class="row-subtitle">' + fmt(r.dur) + " · " + T.fmtBytes(r.blob.size) + '</span></span><audio controls src="' + r.url + '"></audio>' +
+        '<div class="button-row"><button class="btn small dl">Download .' + r.ext + '</button><button class="btn small wav">Download .wav</button><button class="btn small flat del">Remove</button></div></div>';
+    }).join("");
+    $("#list-g").hidden = !recs.length;
+  }
+  async function toWav(blob) {
+    var c = new (window.AudioContext || window.webkitAudioContext)(), ab0 = blob.arrayBuffer ? await blob.arrayBuffer() : await new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = no; fr.readAsArrayBuffer(blob); }), buf = await c.decodeAudioData(ab0); c.close();
+    var ch = buf.numberOfChannels, len = buf.length * ch * 2, ab = new ArrayBuffer(44 + len), v = new DataView(ab), o = 0;
+    function s(x) { for (var i = 0; i < x.length; i++) v.setUint8(o++, x.charCodeAt(i)); } function u32(x) { v.setUint32(o, x, true); o += 4; } function u16(x) { v.setUint16(o, x, true); o += 2; }
+    s("RIFF"); u32(36 + len); s("WAVE"); s("fmt "); u32(16); u16(1); u16(ch); u32(buf.sampleRate); u32(buf.sampleRate * ch * 2); u16(ch * 2); u16(16); s("data"); u32(len);
+    var data = []; for (var k = 0; k < ch; k++) data.push(buf.getChannelData(k));
+    for (var i = 0; i < buf.length; i++) for (k = 0; k < ch; k++) { var x = Math.max(-1, Math.min(1, data[k][i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true); o += 2; }
+    return new Blob([ab], { type: "audio/wav" });
+  }
+  $("#list-g").addEventListener("click", async function (e) {
+    var el = e.target.closest(".vr-item"); if (!el) return; var r = recs[+el.getAttribute("data-i")];
+    if (e.target.closest(".dl")) T.download(r.blob, T.safeName(r.name) + "." + r.ext);
+    else if (e.target.closest(".wav")) { try { T.download(await toWav(r.blob), T.safeName(r.name) + ".wav"); } catch (err) { T.toast("Could not make a WAV file in this browser"); } }
+    else if (e.target.closest(".del")) { URL.revokeObjectURL(r.url); recs.splice(recs.indexOf(r), 1); list(); }
+  });
+  $("#rec").addEventListener("click", function () { mr && mr.state !== "inactive" ? stopAll() : start(); });
+  $("#done").addEventListener("click", stopAll);
+  $("#pause").addEventListener("click", function () {
+    if (mr.state === "recording") { mr.pause(); acc += Date.now() - t0; $("#pause").textContent = "Resume"; $("#state").textContent = "Paused"; }
+    else if (mr.state === "paused") { mr.resume(); t0 = Date.now(); $("#pause").textContent = "Pause"; $("#state").textContent = "Recording"; }
+  });
+  list(); draw();
+  window.__vr = { toWav: toWav };
+})();
+</script>
+</body>
+</html>

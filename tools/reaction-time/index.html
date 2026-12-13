@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Reaction Time Test · Peti</title>
+<meta name="description" content="Test your reaction time in rounds and see each try on a chart.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="reaction-time">
+<style>
+#pad { height: 300px; border-radius: var(--radius-card); display: grid; place-items: center; text-align: center; font-size: 24px; font-weight: 800; cursor: pointer; user-select: none; background: var(--accent-bg); color: #fff; padding: 18px; touch-action: manipulation; }
+#pad.wait { background: #c01c28; } #pad.go { background: #26a269; } #pad.early { background: #e5a50a; color: #241f31; }
+#pad small { display: block; font-size: 15px; font-weight: 600; opacity: .9; margin-top: 6px; }
+.dots { display: flex; gap: 8px; justify-content: center; margin: 12px 0 0; }
+.dots span { width: 12px; height: 12px; border-radius: 50%; background: var(--progress-track); }
+.dots span.on { background: var(--accent-bg); }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 140px; padding: 8px 4px 0; border-bottom: 1px solid var(--card-border); }
+.bars div { flex: 1; min-width: 6px; background: var(--accent-bg); border-radius: 4px 4px 0 0; position: relative; }
+.bars div.best { background: #26a269; }
+.bars div span { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--label-secondary); white-space: nowrap; }
+.band { display: flex; height: 26px; border-radius: 13px; overflow: hidden; margin-top: 8px; position: relative; font-size: 11px; font-weight: 700; color: #241f31; }
+.band span { display: grid; place-items: center; }
+.band i { position: absolute; top: -4px; bottom: -4px; width: 3px; background: var(--label); border-radius: 2px; }
+</style>
+<main class="page"><div class="clamp">
+<div id="pad" role="button" tabindex="0" aria-live="polite">Click or press Space to start<small>5 tries make one round</small></div>
+<div class="dots" id="dots" aria-hidden="true"></div>
+<section class="group"><div class="stat-grid">
+  <div class="stat"><span class="stat-value" id="last">–</span><span class="stat-label">Last</span></div>
+  <div class="stat"><span class="stat-value" id="avg">–</span><span class="stat-label">Round average</span></div>
+  <div class="stat"><span class="stat-value" id="spread">–</span><span class="stat-label">Spread</span></div>
+  <div class="stat"><span class="stat-value" id="best">–</span><span class="stat-label">Best ever</span></div>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Your tries</h2><p id="tries-note">Shorter bars are faster. Green is your fastest.</p></div>
+<div class="bars" id="bars" aria-label="Chart of your reaction times" role="img"></div>
+<div class="band" aria-hidden="true">
+  <span style="width:20%;background:#8ff0a4">Fast</span><span style="width:30%;background:#b5e3a0">Typical</span><span style="width:25%;background:#f9f06b">Slow</span><span style="width:25%;background:#ffbe6f">Very slow</span>
+  <i id="mark" style="left:0" hidden></i>
+</div>
+<p class="caption dim-label" style="display:flex;justify-content:space-between"><span>150 ms</span><span>250</span><span>325</span><span>400+</span></p>
+<p class="caption" id="verdict" aria-live="polite"></p></section>
+<section class="group"><div class="group-header"><h2 class="heading">Options</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Fake-outs</span><span class="row-subtitle">Sometimes shows blue first. Do not click on blue.</span></span><span class="switch"><input type="checkbox" id="fake"><span></span></span></label></sw>
+  <label class="row"><span class="row-text"><span class="row-title">Round length</span></span><span class="row-suffix"><select id="len" aria-label="Tries in one round"><option>3</option><option selected>5</option><option>10</option></select></span></label>
+</div></section>
+<div class="button-row center"><button class="btn flat" id="reset">Clear History</button></div>
+<p class="caption dim-label" style="text-align:center">Wait for green, then click as fast as you can. Screens and mice add 10 to 50 ms of delay, so compare scores on the same device.</p>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, pad = $("#pad"), state = "idle", timer = null, t0 = 0, round = [], hist = T.store("hist") || [], best = T.store("best");
+  var opts = T.store("opts") || {}; if (opts.fake) $("#fake").checked = true; if (opts.len) $("#len").value = opts.len;
+  function len() { return +$("#len").value; }
+  function msg(a, b) { pad.innerHTML = T.esc(a) + (b ? "<small>" + T.esc(b) + "</small>" : ""); }
+  function avg(a) { return a.length ? Math.round(a.reduce(function (s, x) { return s + x; }, 0) / a.length) : 0; }
+  function sd(a) { if (a.length < 2) return 0; var m = avg(a); return Math.round(Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1))); }
+  function band(ms) { return ms < 200 ? "fast" : ms < 275 ? "typical" : ms < 350 ? "slow" : "very slow"; }
+  function render() {
+    var n = len(), d = "";
+    for (var i = 0; i < n; i++) d += '<span class="' + (i < round.length ? "on" : "") + '"></span>';
+    $("#dots").innerHTML = d;
+    $("#last").textContent = round.length ? round[round.length - 1] + " ms" : "–";
+    $("#avg").textContent = round.length ? avg(round) + " ms" : "–";
+    $("#spread").textContent = round.length > 1 ? "±" + sd(round) + " ms" : "–";
+    $("#best").textContent = best ? best + " ms" : "–";
+    var show = hist.slice(-20), top = Math.max(400, Math.max.apply(null, show.concat([0]))), fast = Math.min.apply(null, show);
+    $("#bars").innerHTML = show.map(function (ms) { return '<div class="' + (ms === fast ? "best" : "") + '" style="height:' + Math.max(4, ms / top * 100) + '%" title="' + ms + ' ms">' + (show.length <= 12 ? "<span>" + ms + "</span>" : "") + "</div>"; }).join("");
+    $("#bars").setAttribute("aria-label", show.length ? "Last " + show.length + " tries: " + show.join(", ") + " ms" : "No tries yet");
+    $("#tries-note").textContent = show.length ? "Your last " + show.length + " tries. Shorter bars are faster. Green is your fastest." : "Your tries show here.";
+    var ref = round.length ? avg(round) : hist.length ? avg(hist.slice(-5)) : 0;
+    if (ref) { var p = ref < 150 ? 0 : ref < 250 ? (ref - 150) / 100 * 50 : ref < 325 ? 50 + (ref - 250) / 75 * 25 : Math.min(99, 75 + (ref - 325) / 75 * 25); $("#mark").hidden = false; $("#mark").style.left = p + "%"; }
+    else $("#mark").hidden = true;
+  }
+  function arm() {
+    state = "wait"; pad.className = "wait"; msg("Wait for green…");
+    var delay = 1200 + Math.random() * 2800;
+    if ($("#fake").checked && Math.random() < 0.3) {
+      timer = setTimeout(function () { state = "fake"; pad.className = ""; msg("Blue. Do not click."); timer = setTimeout(arm2, 700 + Math.random() * 900); }, delay * 0.6);
+    } else timer = setTimeout(go, delay);
+  }
+  function arm2() { state = "wait"; pad.className = "wait"; msg("Wait for green…"); timer = setTimeout(go, 600 + Math.random() * 1600); }
+  function go() { state = "go"; pad.className = "go"; msg("Click!"); t0 = performance.now(); }
+  function act() {
+    if (state === "idle" || state === "done") { if (round.length >= len()) round = []; render(); arm(); }
+    else if (state === "wait" || state === "fake") { var was = state; clearTimeout(timer); state = "done"; pad.className = "early"; msg(was === "fake" ? "That was blue." : "Too soon.", "That try does not count. Click to try again."); }
+    else if (state === "go") {
+      var ms = Math.round(performance.now() - t0); state = "done"; pad.className = "";
+      round.push(ms); hist.push(ms); if (hist.length > 100) hist.shift(); T.store("hist", hist);
+      if (!best || ms < best) { best = ms; T.store("best", ms); }
+      if (round.length >= len()) {
+        var a = avg(round); msg("Round done: " + a + " ms on average", "Click to start a new round");
+        $("#verdict").textContent = "Your average of " + a + " ms is " + band(a) + ". Your fastest try was " + Math.min.apply(null, round) + " ms and your slowest was " + Math.max.apply(null, round) + " ms.";
+      } else msg(ms + " ms", "Try " + (round.length + 1) + " of " + len() + ". Click when ready.");
+      render();
+    }
+    window.__rt = { state: state, round: round.slice(), hist: hist.slice(), best: best };
+  }
+  pad.addEventListener("mousedown", function (e) { if (e.button === 0) act(); });
+  pad.addEventListener("touchstart", function (e) { e.preventDefault(); act(); }, { passive: false });
+  document.addEventListener("keydown", function (e) { if ((e.key === " " || e.key === "Enter") && !e.repeat && (document.activeElement === pad || document.activeElement === document.body)) { e.preventDefault(); act(); } });
+  T.onInput($("#fake").closest("section"), function () { T.store("opts", { fake: $("#fake").checked, len: len() }); if (round.length > len()) round = round.slice(-len()); render(); }, 50);
+  $("#reset").addEventListener("click", function () { hist = []; round = []; best = null; T.store("hist", []); T.store("best", null); $("#verdict").textContent = ""; state = "idle"; clearTimeout(timer); pad.className = ""; msg("Click or press Space to start", len() + " tries make one round"); render(); });
+  window.__rtSet = function (s, t) { state = s; t0 = performance.now() - t; };
+  render();
+})();
+</script>
+</body>
+</html>

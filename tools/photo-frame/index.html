@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Frames and Borders · Peti</title>
+<meta name="description" content="Add a border, an instant-photo frame or a soft shadow, with round corners if you like.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="photo-frame">
+<main class="page"><div class="clamp wide">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a Photo</h2><p>Drop a photo here, paste it, or choose a file.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Photo…</button></div></div>
+</div>
+<div class="clamp xl split" id="work" hidden>
+<div class="pane-out">
+  <div class="preview-area checker photo-stage"><canvas role="img" aria-label="Preview" id="cv"></canvas></div>
+  <div class="button-row center" style="margin-top:12px"><button class="btn flat" id="other">Open Another…</button></div>
+</div>
+<div class="pane-in">
+<div class="toggle-wrap"><div class="toggle-group" id="style" aria-label="Frame style">
+  <button data-value="border" aria-pressed="true">Border</button><button data-value="instant">Instant Photo</button><button data-value="float">Floating</button>
+</div></div>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Frame width</span></span><span class="row-suffix"><input type="range" id="width" min="0" max="20" value="5"> <span class="mono slider-v" id="width-v">5%</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Frame colour</span></span><span class="row-suffix"><input type="color" id="color" value="#ffffff"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Round corners</span></span><span class="row-suffix"><input type="range" id="radius" min="0" max="30" value="0"> <span class="mono slider-v" id="radius-v">0%</span></span></label>
+  <label class="row" id="caption-row" hidden><span class="row-text"><span class="row-title">Caption</span></span><span class="row-suffix"><input type="text" id="caption" placeholder="Summer 2026" style="width:180px"></span></label>
+  <label class="row" id="caption-color-row" hidden><span class="row-text"><span class="row-title">Caption colour</span></span><span class="row-suffix"><input type="color" id="caption-color" value="#3d3846"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">See-through outside the corners</span><span class="row-subtitle">Saves as PNG so the corners stay clear</span></span><span class="switch"><input type="checkbox" id="clear"><span></span></span></label>
+</div></section>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Save as</span></span><span class="row-suffix"><select id="type"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></span></label>
+  <div class="row"><span class="row-text"><span class="row-title">Size</span></span><span class="value" id="dims">–</span></div>
+</div></section>
+<div class="button-row center"><button class="btn pill suggested" id="save">Download Photo</button></div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, img = null, base = null, name = "photo", style = "border", cv = $("#cv");
+  $("#drop-icon").innerHTML = T.icon("portrait", "status-icon");
+  function scaled(max) {
+    var s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c;
+  }
+  function rr(x, X, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    x.beginPath(); x.moveTo(X + r, y); x.arcTo(X + w, y, X + w, y + h, r); x.arcTo(X + w, y + h, X, y + h, r); x.arcTo(X, y + h, X, y, r); x.arcTo(X, y, X + w, y, r); x.closePath();
+  }
+  /* Draws the framed photo from src into canvas c. All sizes scale with the photo, so the preview and the download match. */
+  function render(c, src) {
+    var W = src.width, H = src.height, short = Math.min(W, H), pad = Math.round(short * +$("#width").value / 100);
+    var rad = short * +$("#radius").value / 100, clear = $("#clear").checked, color = $("#color").value;
+    var top = pad, side = pad, bottom = pad;
+    if (style === "instant") { side = top = Math.max(pad, Math.round(short * 0.05)); bottom = Math.round(short * 0.2) + top; }
+    var shadow = style === "float" ? Math.round(short * 0.04) : 0;
+    c.width = W + side * 2 + shadow * 2; c.height = H + top + bottom + shadow * 2;
+    var x = c.getContext("2d"), outerR = rad + (style === "border" ? pad : 0);
+    x.clearRect(0, 0, c.width, c.height);
+    if (style === "float") {
+      if (!clear) { x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); }
+      x.save(); x.shadowColor = "rgba(0,0,0,0.35)"; x.shadowBlur = shadow; x.shadowOffsetY = shadow / 3;
+      rr(x, shadow + side, shadow + top, W, H, rad); x.fillStyle = "#000"; x.fill(); x.restore();
+    } else {
+      rr(x, 0, 0, c.width, c.height, outerR);
+      if (!clear) { x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); } else { x.fillStyle = color; x.fill(); }
+    }
+    x.save(); rr(x, shadow + side, shadow + top, W, H, rad); x.clip(); x.drawImage(src, shadow + side, shadow + top); x.restore();
+    var cap = $("#caption").value.trim();
+    if (style === "instant" && cap) {
+      var fs = Math.round(short * 0.07);
+      x.fillStyle = $("#caption-color").value; x.textAlign = "center"; x.textBaseline = "middle";
+      x.font = "600 " + fs + "px Inter, system-ui, sans-serif";
+      x.fillText(cap, c.width / 2, top + H + bottom / 2, W);
+    }
+    return c;
+  }
+  var queued = false;
+  function draw() {
+    if (!img || queued) return; queued = true;
+    requestAnimationFrame(function () { queued = false; render(cv, base); });
+    $("#width-v").textContent = $("#width").value + "%"; $("#radius-v").textContent = $("#radius").value + "%";
+    $("#caption-row").hidden = $("#caption-color-row").hidden = style !== "instant";
+    if ($("#clear").checked && $("#type").value === "image/jpeg") $("#type").value = "image/png";
+    $("#dims").textContent = img.width + " × " + img.height + " px photo";
+  }
+  function open(f) {
+    T.decodeImage(f[0]).then(function (i) { img = i; name = T.baseName(f[0].name); base = scaled(1000); $("#drop").hidden = true; $("#work").hidden = false; draw(); },
+      function () { T.toast("This photo could not be opened"); });
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", paste: true, onFiles: open });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+  T.toggleGroup($("#style"), function (v) { style = v; if (v === "instant" && +$("#width").value < 4) $("#width").value = 4; draw(); });
+  T.onInput($("#work"), draw);
+  $("#save").addEventListener("click", function () {
+    if (!img) return;
+    var type = $("#clear").checked ? "image/png" : $("#type").value, c = render(document.createElement("canvas"), scaled(8000));
+    T.canvasBlob(c, type, 0.92).then(function (b) { T.download(b, name + "-framed." + { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[type]); });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Text to Image · Peti</title>
+<meta name="description" content="Turn long text into a clear, compact picture.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="text-to-image">
+<main class="page"><div class="clamp wide">
+<div class="grid-2">
+<div class="preview-area checker"><canvas role="img" aria-label="Preview" id="cv" style="max-width:100%;height:auto"></canvas></div>
+<div>
+<textarea class="view" id="text" aria-label="Text for the picture" rows="5">Small tools that
+run in your browser.</textarea>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Font</span></span><span class="row-suffix"><select id="font"><option value="Inter, sans-serif">Sans</option><option value="Georgia, serif">Serif</option><option value="'JetBrains Mono', monospace">Mono</option><option value="Impact, 'Arial Black', sans-serif">Heavy</option><option value="'Comic Sans MS', 'Comic Neue', cursive">Hand</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Weight</span></span><span class="row-suffix"><select id="weight"><option value="400">Regular</option><option value="700" selected>Bold</option><option value="900">Black</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Text size</span></span><span class="row-suffix"><input type="range" id="size" min="16" max="200" value="72" style="width:140px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Alignment</span></span><span class="row-suffix"><select id="align"><option value="center">Centre</option><option value="left">Left</option><option value="right">Right</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Text colour</span></span><span class="row-suffix"><input type="color" id="fg" value="#ffffff"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Background</span></span><span class="row-suffix"><input type="color" id="bg" value="#1c71d8"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Clear background</span></span><span class="switch"><input type="checkbox" id="clear"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Picture size</span></span><span class="row-suffix"><select id="dims"><option value="auto">Fit the text</option><option value="1080x1080">1080 × 1080</option><option value="1920x1080">1920 × 1080</option><option value="1080x1920">1080 × 1920</option><option value="1200x630">1200 × 630</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Space around</span></span><span class="row-suffix"><input type="range" id="pad" min="0" max="200" value="60" style="width:140px"></span></label>
+</div></section>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill suggested" id="save">Download PNG</button></div>
+</div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, cv = $("#cv"), ctx = cv.getContext("2d");
+  function font() { return $("#weight").value + " " + $("#size").value + "px " + $("#font").value; }
+  function draw() {
+    var lines = $("#text").value.split("\n"), size = +$("#size").value, lh = size * 1.25, pad = +$("#pad").value;
+    ctx.font = font(); var tw = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; }).concat([1]));
+    var W, H, d = $("#dims").value;
+    if (d === "auto") { W = Math.ceil(tw + pad * 2); H = Math.ceil(lines.length * lh + pad * 2); } else { var p = d.split("x"); W = +p[0]; H = +p[1]; }
+    cv.width = W; cv.height = H; ctx.clearRect(0, 0, W, H);
+    if (!$("#clear").checked) { ctx.fillStyle = $("#bg").value; ctx.fillRect(0, 0, W, H); }
+    ctx.font = font(); ctx.fillStyle = $("#fg").value; ctx.textBaseline = "middle"; var al = $("#align").value; ctx.textAlign = al;
+    var x = al === "center" ? W / 2 : al === "left" ? pad : W - pad, y0 = H / 2 - (lines.length - 1) * lh / 2;
+    lines.forEach(function (l, i) { ctx.fillText(l, x, y0 + i * lh); });
+  }
+  T.onInput(document.querySelector("main"), draw);
+  if (document.fonts) document.fonts.ready.then(draw);
+  $("#save").addEventListener("click", function () { T.canvasBlob(cv).then(function (b) { T.download(b, "text.png"); }); });
+  draw();
+})();
+</script>
+</body>
+</html>

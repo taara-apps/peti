@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>URL Encoder · Peti</title>
+<meta name="description" content="Encode and decode text for links, and see each part of a link.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="url-encoder">
+<main class="page"><div class="clamp wide">
+<div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="Mode">
+  <button data-value="encode" aria-pressed="true">Encode</button><button data-value="decode">Decode</button><button data-value="parts">Break Apart</button>
+</div></div>
+<section class="group" id="enc-opts"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">What to encode</span></span><span class="row-suffix"><select id="scope"><option value="component">A part of a link, such as a search word</option><option value="uri">A whole link, keeping / ? & =</option><option value="form">Form data, spaces become +</option></select></span></label>
+</div></section>
+<h2 class="heading" id="in-label">Text</h2>
+<textarea class="view mono" id="in" aria-label="Input" rows="6" spellcheck="false">café & croissants / 2 for $5</textarea>
+<div id="out-wrap">
+<h2 class="heading" id="out-label" style="margin-top:18px">Encoded</h2>
+<textarea class="view mono" id="out" aria-label="Output" rows="6" readonly spellcheck="false"></textarea>
+<div class="button-row" style="margin-top:8px"><button class="btn" data-copy="out">Copy Result</button><button class="btn flat" id="swap">Use as Input</button></div>
+</div>
+<div id="parts-wrap" hidden>
+<section class="group" id="parts"><div class="group-header"><h2 class="heading">Parts of the link</h2></div><div class="boxed-list"></div></section>
+<section class="group" id="query"><div class="group-header"><h2 class="heading">Query values</h2><p>Change a value and the link above updates.</p></div><div class="boxed-list"></div></section>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, mode = "encode";
+  function enc(t) { var s = $("#scope").value; if (s === "uri") return encodeURI(t); var e = encodeURIComponent(t); return s === "form" ? e.replace(/%20/g, "+") : e; }
+  function dec(t) { try { return decodeURIComponent(t.replace(/\+/g, $("#scope").value === "form" || /\+/.test(t) && !/%2B/i.test(t) ? " " : "+")); } catch (e) { return null; } }
+  function row(label, value, copy) { return '<div class="row"><span class="row-text"><span class="row-title">' + T.esc(label) + '</span><span class="row-subtitle mono" style="word-break:break-all">' + (value ? T.esc(value) : "–") + "</span></span></div>"; }
+  function safeDec(x) { try { return decodeURIComponent(x); } catch (e) { return x; } }
+  /* Shows each part of a link, and every query value as its own box you can edit. */
+  function parts() {
+    var u; try { u = new URL($("#in").value.trim()); } catch (e) { $("#parts").querySelector(".boxed-list").innerHTML = row("This is not a full link", "A link starts with https:// or another scheme."); $("#query").hidden = true; return; }
+    $("#parts").querySelector(".boxed-list").innerHTML = row("Scheme", u.protocol.replace(":", "")) + row("Host", u.hostname) + (u.port ? row("Port", u.port) : "") + row("Path", safeDec(u.pathname)) + (u.hash ? row("Fragment", safeDec(u.hash.slice(1))) : "");
+    var q = $("#query"), list = q.querySelector(".boxed-list"), keys = []; u.searchParams.forEach(function (v, k) { keys.push([k, v]); });
+    q.hidden = !keys.length;
+    list.innerHTML = keys.map(function (kv, i) { return '<div class="row"><span class="row-text"><span class="row-title mono">' + T.esc(kv[0]) + '</span></span><input type="text" data-i="' + i + '" value="' + T.esc(kv[1]) + '" style="min-width:0;flex:1 1 200px"></div>'; }).join("");
+  }
+  $("#query").addEventListener("input", function (e) {
+    var i = e.target.getAttribute("data-i"); if (i == null) return; var u = new URL($("#in").value.trim()), entries = [];
+    u.searchParams.forEach(function (v, k) { entries.push([k, v]); }); entries[+i][1] = e.target.value;
+    u.search = ""; entries.forEach(function (kv) { u.searchParams.append(kv[0], kv[1]); }); $("#in").value = u.href;
+  });
+  function run() {
+    $("#enc-opts").hidden = mode === "parts"; $("#out-wrap").hidden = mode === "parts"; $("#parts-wrap").hidden = mode !== "parts";
+    var t = $("#in").value;
+    if (mode === "parts") return parts();
+    if (mode === "encode") { $("#out").value = enc(t); return; }
+    var d = dec(t); $("#out").value = d == null ? "This text has a broken % code, so it cannot be decoded." : d;
+  }
+  T.toggleGroup($("#mode"), function (v) {
+    var prev = mode; mode = v;
+    if (prev !== "parts" && v !== "parts" && $("#out").value && !/^This text/.test($("#out").value)) $("#in").value = $("#out").value;
+    if (v === "parts" && !/^\w+:/.test($("#in").value.trim())) $("#in").value = "https://example.com/search?q=" + encodeURIComponent("café menu") + "&page=2&sort=new#results";
+    $("#in-label").textContent = v === "decode" ? "Encoded text" : v === "parts" ? "Link" : "Text"; $("#out-label").textContent = v === "encode" ? "Encoded" : "Decoded"; run();
+  });
+  $("#swap").addEventListener("click", function () { $("#in").value = $("#out").value; run(); });
+  T.onInput($("#in"), run, 100); $("#scope").addEventListener("change", run); run();
+})();
+</script>
+</body>
+</html>

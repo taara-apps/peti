@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Screenshot Mockup · Peti</title>
+<meta name="description" content="Put a screenshot in a window frame on a colour background.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="screenshot-mockup">
+<main class="page"><div class="clamp wide">
+<div class="preview-area checker"><canvas role="img" aria-label="Preview" id="cv" style="max-width:100%;height:auto"></canvas></div>
+<div class="button-row center" style="margin-top:12px"><button class="btn" id="pick">Choose Screenshot…</button></div>
+<div class="grid-2">
+<section class="group"><div class="group-header"><h2 class="heading">Frame</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Window</span></span><span class="row-suffix"><select id="frame"><option value="browser">Browser window</option><option value="dark">Dark browser window</option><option value="none">No frame</option></select></span></label>
+  <label class="row" id="url-row"><span class="row-text"><span class="row-title">Address shown</span></span><span class="row-suffix grow"><input type="text" id="url" value="example.com"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Corner rounding</span></span><span class="row-suffix"><input type="range" id="radius" min="0" max="40" value="14" style="width:140px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Shadow</span></span><span class="row-suffix"><input type="range" id="shadow" min="0" max="80" value="40" style="width:140px"></span></label>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Background</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Style</span></span><span class="row-suffix"><select id="bgtype"><option value="grad">Gradient</option><option value="solid">One colour</option><option value="none">Clear</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Colour 1</span></span><span class="row-suffix"><input type="color" id="c1" value="#3584e4"></span></label>
+  <label class="row" id="c2-row"><span class="row-text"><span class="row-title">Colour 2</span></span><span class="row-suffix"><input type="color" id="c2" value="#c061cb"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Space around</span></span><span class="row-suffix"><input type="range" id="pad" min="0" max="200" value="80" style="width:140px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Shape</span></span><span class="row-suffix"><select id="shape"><option value="auto">Fit the screenshot</option><option value="1.7778">16:9</option><option value="1">Square</option><option value="0.8">4:5</option></select></span></label>
+</div></section>
+</div>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill suggested" id="save">Download PNG</button><button class="btn pill" id="copyimg">Copy Image</button></div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, img = null, cv = $("#cv"), ctx = cv.getContext("2d");
+  function sample() {
+    var c = document.createElement("canvas"); c.width = 1280; c.height = 800; var x = c.getContext("2d");
+    x.fillStyle = "#fafafb"; x.fillRect(0, 0, 1280, 800); x.fillStyle = "#1c71d8"; x.fillRect(0, 0, 1280, 90);
+    x.fillStyle = "#fff"; x.font = "700 40px Inter, sans-serif"; x.fillText("Your screenshot here", 60, 60);
+    x.fillStyle = "#dedde2"; for (var i = 0; i < 5; i++) x.fillRect(60, 160 + i * 110, 1160 - i * 120, 60);
+    img = c; draw();
+  }
+  function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+  function draw() {
+    if (!img) return;
+    var sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height, k = Math.min(1, 2400 / sw); sw = Math.round(sw * k); sh = Math.round(sh * k);
+    var frame = $("#frame").value, bar = frame === "none" ? 0 : Math.round(Math.max(36, sw * 0.035)), pad = Math.round(+$("#pad").value * sw / 1000), rad = Math.round(+$("#radius").value * sw / 1000);
+    var ww = sw, wh = sh + bar, W = ww + pad * 2, H = wh + pad * 2, shape = $("#shape").value;
+    if (shape !== "auto") { var a = +shape; if (W / H > a) H = Math.round(W / a); else W = Math.round(H * a); }
+    cv.width = W; cv.height = H; ctx.clearRect(0, 0, W, H);
+    var bt = $("#bgtype").value;
+    $("#c2-row").hidden = bt !== "grad"; $("#url-row").hidden = frame === "none";
+    if (bt === "grad") { var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, $("#c1").value); g.addColorStop(1, $("#c2").value); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    else if (bt === "solid") { ctx.fillStyle = $("#c1").value; ctx.fillRect(0, 0, W, H); }
+    var x = Math.round((W - ww) / 2), y = Math.round((H - wh) / 2);
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = +$("#shadow").value * sw / 1000; ctx.shadowOffsetY = +$("#shadow").value * sw / 3000;
+    rr(x, y, ww, wh, rad); ctx.fillStyle = frame === "dark" ? "#2e2e32" : "#ebebed"; ctx.fill(); ctx.restore();
+    ctx.save(); rr(x, y, ww, wh, rad); ctx.clip();
+    if (bar) {
+      ctx.fillStyle = frame === "dark" ? "#2e2e32" : "#ebebed"; ctx.fillRect(x, y, ww, bar);
+      ["#ff5f57", "#febc2e", "#28c840"].forEach(function (c, i) { ctx.beginPath(); ctx.arc(x + bar * 0.6 + i * bar * 0.45, y + bar / 2, bar * 0.14, 0, 7); ctx.fillStyle = c; ctx.fill(); });
+      var ux = x + bar * 2.2, uw = ww - bar * 3.4; ctx.fillStyle = frame === "dark" ? "#45454b" : "#fff"; rr(ux, y + bar * 0.2, uw, bar * 0.6, bar * 0.3); ctx.fill();
+      ctx.fillStyle = frame === "dark" ? "#c0bfbc" : "#5e5c64"; ctx.font = Math.round(bar * 0.32) + "px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText($("#url").value, ux + uw / 2, y + bar / 2);
+    }
+    ctx.drawImage(img, x, y + bar, sw, sh); ctx.restore();
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*", paste: true, onFiles: function (f) { T.decodeImage(f[0]).then(function (i) { img = i; draw(); }); } });
+  $("#pick").addEventListener("click", dz.open);
+  T.onInput(document.querySelector("main"), draw, 30);
+  $("#save").addEventListener("click", function () { T.canvasBlob(cv).then(function (b) { T.download(b, "mockup.png"); }); });
+  $("#copyimg").addEventListener("click", function () { if (!window.ClipboardItem) { T.toast("This browser cannot copy pictures"); return; } navigator.clipboard.write([new ClipboardItem({ "image/png": T.canvasBlob(cv) })]).then(function () { T.toast("Picture copied"); }, function () { T.toast("Could not copy the picture"); }); });
+  sample();
+})();
+</script>
+</body>
+</html>

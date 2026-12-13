@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Invoice Generator · Peti</title>
+<meta name="description" content="Make an invoice, quote or receipt with a live page preview, tax and discounts, and save it as a PDF.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="invoice-generator">
+<style>
+.pane-out { position: sticky; top: 64px; align-self: start; }
+.iv-wrap { background: var(--fill-neutral); border-radius: 14px; padding: 14px; overflow: hidden; }
+.iv-scale { transform-origin: top left; }
+.iv { width: 794px; min-height: 1123px; background: #fff; color: #222; font: 13px/1.45 Inter, system-ui, sans-serif; padding: 56px 60px; box-shadow: 0 2px 10px rgba(0,0,0,.15); position: relative; box-sizing: border-box; }
+.iv.letter { min-height: 1027px; width: 816px; }
+.iv-top { display: flex; justify-content: space-between; gap: 24px; }
+.iv-from { max-width: 55%; white-space: pre-line; color: #555; }
+.iv-from b { color: #222; font-size: 15px; display: block; margin-bottom: 2px; }
+.iv-logo { max-height: 64px; max-width: 200px; display: block; margin-bottom: 12px; }
+.iv-title { font-size: 30px; font-weight: 800; letter-spacing: .02em; text-align: right; color: var(--iv-accent); text-transform: uppercase; }
+.iv-meta { margin-left: auto; margin-top: 8px; border-collapse: collapse; }
+.iv-meta td { padding: 1px 0 1px 18px; text-align: right; } .iv-meta td:first-child { color: #777; }
+.iv-to { margin-top: 32px; white-space: pre-line; }
+.iv-label { font-size: 11px; letter-spacing: .08em; color: #777; text-transform: uppercase; margin-bottom: 4px; }
+.iv-items { width: 100%; border-collapse: collapse; margin-top: 28px; }
+.iv-items th { background: var(--iv-accent); color: #fff; text-align: left; font-weight: 600; padding: 7px 10px; }
+.iv-items td { padding: 7px 10px; border-bottom: 1px solid #e6e6e6; vertical-align: top; white-space: pre-line; }
+.iv-items .n { text-align: right; white-space: nowrap; }
+.iv-tot { margin: 16px 0 0 auto; border-collapse: collapse; min-width: 280px; }
+.iv-tot td { padding: 4px 10px; } .iv-tot td:last-child { text-align: right; white-space: nowrap; }
+.iv-tot .grand td { border-top: 2px solid var(--iv-accent); font-weight: 800; font-size: 16px; padding-top: 8px; }
+.iv-tot .due td { color: var(--iv-accent); font-weight: 700; }
+.iv-notes { margin-top: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; white-space: pre-line; color: #444; }
+.iv-stamp { position: absolute; top: 170px; right: 70px; transform: rotate(-12deg); border: 4px solid #2a9d5c; color: #2a9d5c; font-weight: 900; font-size: 34px; padding: 4px 18px; border-radius: 8px; letter-spacing: .1em; opacity: .85; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.iv-looks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.iv-look { display: grid; justify-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 12px; border: 2px solid transparent; background: var(--fill-neutral); color: var(--label); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color var(--duration-fast), transform var(--duration-fast) var(--ease-spring); }
+.iv-look:hover { background: var(--fill-neutral-hover); }
+.iv-look:active { transform: scale(.96); }
+.iv-look[aria-pressed="true"] { border-color: var(--accent-bg); }
+.iv-look:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.mini { display: flex; flex-direction: column; gap: 4px; width: 56px; height: 72px; padding: 8px 7px; background: #fff; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.25); overflow: hidden; box-sizing: border-box; }
+.mini i { display: block; flex: none; height: 3px; border-radius: 2px; background: #d8d8dc; }
+.mini .t { width: 22px; height: 5px; margin-left: auto; background: var(--iv-accent); }
+.mini .h { height: 6px; margin-top: 6px; background: var(--iv-accent); }
+.mini .s { width: 60%; margin-left: auto; }
+.mini-modern { padding-top: 0; } .mini-modern .t { width: auto; height: 18px; margin: 0 -7px 4px; border-radius: 0; } .mini-modern .h { background: #e6e6ea; box-shadow: inset 0 -2px var(--iv-accent); }
+.mini-minimal .t { background: #222; height: 4px; } .mini-minimal .h { height: 1px; background: #222; } .mini-minimal .s { box-shadow: inset 0 1px #222; }
+.mini-bold { border-left: 6px solid var(--iv-accent); padding-left: 6px; } .mini-bold .t { width: 30px; height: 7px; margin-left: 0; background: #222; } .mini-bold .h { background: #222; } .mini-bold .s { height: 5px; background: var(--iv-accent); }
+.iv-colour { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--card-border); }
+/* Invoice styles. The PDF draws the same four looks. */
+.iv.s-modern .iv-head { margin: -56px -60px 0; padding: 44px 60px 28px; background: var(--iv-accent); color: #fff; }
+.iv.s-modern .iv-from, .iv.s-modern .iv-meta td:first-child { color: rgba(255,255,255,.82); }
+.iv.s-modern .iv-from b, .iv.s-modern .iv-title { color: #fff; }
+.iv.s-modern .iv-items th { background: #f1f1f3; color: #222; box-shadow: inset 0 -2px var(--iv-accent); }
+.iv.s-minimal .iv-title { color: #222; font-weight: 400; font-size: 34px; text-transform: none; letter-spacing: 0; }
+.iv.s-minimal .iv-title::after { content: ""; display: block; width: 40px; height: 3px; margin: 8px 0 0 auto; background: var(--iv-accent); }
+.iv.s-minimal .iv-items th { background: none; color: #777; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid #222; }
+.iv.s-minimal .iv-items th:first-child, .iv.s-minimal .iv-items td:first-child { padding-left: 0; }
+.iv.s-minimal .iv-items th:last-child, .iv.s-minimal .iv-items td:last-child { padding-right: 0; }
+.iv.s-minimal .iv-tot .grand td { border-top: 1px solid #222; }
+.iv.s-minimal .iv-tot .due td { color: #222; }
+.iv.s-bold { border-left: 14px solid var(--iv-accent); padding-left: 46px; }
+.iv.s-bold .iv-title { color: #222; font-size: 44px; letter-spacing: -.01em; }
+.iv.s-bold .iv-items th { background: #241f31; }
+.iv.s-bold .iv-tot .grand td { background: var(--iv-accent); color: #fff; border-top: 0; padding: 10px; }
+.sw-btn { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; box-shadow: 0 0 0 1px var(--card-border) inset; }
+.sw-btn[aria-pressed="true"] { border-color: var(--label); }
+#items input { width: 100%; }
+@media (max-width: 960px) { .pane-out { position: static; } }
+</style>
+<main class="page"><div class="clamp xl">
+<div class="toggle-wrap"><div class="toggle-group" id="kind" aria-label="Document">
+  <button data-value="invoice" aria-pressed="true">Invoice</button>
+  <button data-value="quote">Quote</button>
+  <button data-value="receipt">Receipt</button>
+</div></div>
+<div class="split">
+<div class="pane-in">
+<section class="group"><div class="group-header"><h2 class="heading">Style</h2><p>Pick a look and a colour. The PDF matches the preview.</p></div>
+<div class="card" id="style-card">
+  <div class="iv-looks" id="looks" role="group" aria-label="Style">
+    <button class="iv-look" data-look="classic"><span class="mini"><i class="t"></i><i></i><i class="h"></i><i></i><i></i><i class="s"></i></span>Classic</button>
+    <button class="iv-look" data-look="modern"><span class="mini mini-modern"><i class="t"></i><i class="h"></i><i></i><i></i><i class="s"></i></span>Modern</button>
+    <button class="iv-look" data-look="minimal"><span class="mini mini-minimal"><i class="t"></i><i></i><i class="h"></i><i></i><i></i><i class="s"></i></span>Minimal</button>
+    <button class="iv-look" data-look="bold"><span class="mini mini-bold"><i class="t"></i><i></i><i class="h"></i><i></i><i></i><i class="s"></i></span>Bold</button>
+  </div>
+  <div class="iv-colour"><span>Colour</span><div class="swatches" id="accent"></div></div>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Details</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Number</span></span><span class="row-suffix grow"><input type="text" id="num" value="INV-001" aria-label="Number"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Date</span></span><span class="row-suffix"><input type="date" id="date" aria-label="Date"></span></label>
+  <label class="row" id="due-row"><span class="row-text"><span class="row-title">Due date</span></span><span class="row-suffix"><input type="date" id="due" aria-label="Due date"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Currency</span></span><span class="row-suffix"><select id="cur" aria-label="Currency" style="max-width:220px"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Paper</span></span><span class="row-suffix"><select id="paper" aria-label="Paper"><option value="letter">US Letter</option><option value="a4">A4</option></select></span></label>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">From</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Your name or business</span></span><span class="row-suffix grow"><input type="text" id="from-name" placeholder="Maple Repairs" aria-label="Your name or business" autocomplete="organization"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Address</span></span><span class="row-suffix grow"><textarea id="from-addr" rows="2" placeholder="12 Bank St&#10;Ottawa ON K1P 1A1" aria-label="Your address" class="view" style="min-height:0"></textarea></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Email or phone</span></span><span class="row-suffix grow"><input type="text" id="from-contact" aria-label="Your email or phone"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Tax number</span><span class="row-subtitle">Optional, such as a VAT, GST or sales tax number</span></span><span class="row-suffix grow"><input type="text" id="from-tax" aria-label="Tax number"></span></label>
+  <div class="row"><span class="row-text"><span class="row-title">Logo</span><span class="row-subtitle">Optional</span></span><span class="row-suffix"><button class="btn small" id="logo-btn">Choose…</button> <button class="btn small flat" id="logo-clear" hidden>Remove</button></span></div>
+</div></section>
+<section class="group" id="to-grp"><div class="group-header"><h2 class="heading">Bill to</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Name</span></span><span class="row-suffix grow"><input type="text" id="to-name" aria-label="Customer name"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Address</span></span><span class="row-suffix grow"><textarea id="to-addr" rows="2" aria-label="Customer address" class="view" style="min-height:0"></textarea></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Email</span></span><span class="row-suffix grow"><input type="text" id="to-contact" aria-label="Customer email"></span></label>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Items</h2></div>
+<div class="table-wrap card"><table class="data"><thead><tr><th>Description</th><th class="num" style="width:70px">Qty</th><th class="num" style="width:110px">Price</th><th class="num" style="width:100px">Amount</th><th style="width:40px"><span class="visually-hidden">Remove</span></th></tr></thead><tbody id="items"></tbody></table></div>
+<div class="button-row" style="margin-top:12px"><button class="btn" id="add">Add Item</button></div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Totals</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Tax name</span><span class="row-subtitle">Such as VAT, GST or sales tax. Leave the rate at 0 for no tax.</span></span><span class="row-suffix grow"><input type="text" id="tax-name" value="Tax" aria-label="Tax name"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Tax rate</span><span class="row-subtitle">Percent</span></span><span class="row-suffix"><input type="number" id="tax" value="0" min="0" step="0.01" style="width:90px" aria-label="Tax rate"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Prices include tax</span><span class="row-subtitle">Common in Europe, the UK and Australia.</span></span><span class="switch"><input type="checkbox" id="incl"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Discount</span></span><span class="row-suffix"><input type="number" id="disc" value="0" min="0" step="0.01" style="width:90px" aria-label="Discount"> <select id="disc-mode" aria-label="Discount type"><option value="amt">Amount</option><option value="pct">Percent</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Shipping or other fee</span></span><span class="row-suffix"><input type="number" id="ship" value="0" min="0" step="0.01" style="width:110px" aria-label="Shipping or other fee"></span></label>
+  <label class="row" id="paid-row"><span class="row-text"><span class="row-title">Amount already paid</span></span><span class="row-suffix"><input type="number" id="paid" value="0" min="0" step="0.01" style="width:110px" aria-label="Amount already paid"></span></label>
+  <div class="row"><span class="row-text"><span class="row-title">Subtotal</span></span><span class="value" id="sub">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Tax</span></span><span class="value" id="taxv">–</span></div>
+  <div class="row result"><span class="row-text"><span class="row-title">Total</span></span><span class="value" id="total">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Balance due</span></span><span class="value" id="bal">–</span></div>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Payment details and notes</h2></div>
+  <textarea class="view" id="pay" aria-label="Payment details" rows="3" placeholder="How to pay: bank details, payment link, cheque address"></textarea>
+  <textarea class="view" id="notes" aria-label="Notes" rows="3" placeholder="Terms, thank-you note or other details" style="margin-top:8px"></textarea>
+</section>
+</div>
+<div class="pane-out">
+  <div class="iv-wrap" id="wrap"><div class="iv-scale" id="scale"><div class="iv" id="paperview" aria-label="Preview of the document" role="img"></div></div></div>
+  <div class="button-row center" style="margin-top:14px"><button class="btn pill suggested" id="pdf">Download PDF</button><button class="btn pill" id="print">Print</button><button class="btn pill flat" id="reset">New</button></div>
+  <p class="caption dim-label" style="text-align:center">Your own details are saved in this browser for next time. Nothing is uploaded.</p>
+</div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, logo = null, kind = "invoice", look = "classic", accent = "#1a5fb4", items = [{ d: "Labour", q: 2, p: 85 }, { d: "Parts", q: 1, p: 40 }];
+  var ACCENTS = ["#1a5fb4", "#26a269", "#c64600", "#813d9c", "#a51d2d", "#3d3846"];
+  var TITLE = { invoice: "Invoice", quote: "Quote", receipt: "Receipt" }, DUE = { invoice: "Due date", quote: "Valid until", receipt: "" };
+  var FIELDS = ["from-name", "from-addr", "from-contact", "from-tax", "to-name", "to-addr", "to-contact", "num", "date", "due", "cur", "paper", "tax-name", "tax", "disc", "disc-mode", "ship", "paid", "pay", "notes"];
+  var today = new Date(), iso = function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+  $("#cur").innerHTML = T.currencyOptions(); $("#paper").value = T.PAPER; $("#date").value = iso(today); $("#due").value = iso(new Date(today.getTime() + 30 * 864e5));
+  var s = T.store("data");
+  if (s) { FIELDS.forEach(function (k) { if (s[k] != null && $("#" + k)) $("#" + k).value = s[k]; }); if (s.items) items = s.items; if (s.logo) logo = s.logo; if (s.kind) kind = s.kind; if (s.accent) accent = s.accent; if (s.look) look = s.look; $("#incl").checked = !!s.incl; }
+  $("#accent").innerHTML = ACCENTS.map(function (c) { return '<button class="sw-btn" data-c="' + c + '" style="background:' + c + '" aria-label="Colour ' + c + '" aria-pressed="' + (c === accent) + '"></button>'; }).join("");
+  $("#logo-clear").hidden = !logo;
+  var LOOKS = ["classic", "modern", "minimal", "bold"]; if (LOOKS.indexOf(look) < 0) look = "classic";
+  function showLook() { T.$$(".iv-look").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-look") === look); }); $("#style-card").style.setProperty("--iv-accent", accent); }
+  showLook();
+  $("#looks").addEventListener("click", function (e) { var b = e.target.closest(".iv-look"); if (!b) return; look = b.getAttribute("data-look"); showLook(); calc(); });
+  function n(id) { return Math.max(0, T.num($("#" + id).value, 0)); }
+  function totals() {
+    var sub = items.reduce(function (a, it) { return a + T.num(it.q, 0) * T.num(it.p, 0); }, 0);
+    var disc = $("#disc-mode").value === "pct" ? sub * Math.min(100, n("disc")) / 100 : Math.min(sub, n("disc")), base = sub - disc, r = n("tax") / 100, ship = n("ship"), tax, total;
+    if ($("#incl").checked) { tax = base - base / (1 + r); total = base + ship; } else { tax = base * r; total = base + tax + ship; }
+    var paid = kind === "receipt" ? total : kind === "quote" ? 0 : Math.min(total, n("paid"));
+    return { sub: sub, disc: disc, tax: tax, ship: ship, total: total, paid: paid, bal: total - paid };
+  }
+  window.__inv = { totals: totals, look: function () { return look; } };
+  function save() { var d = { items: items, logo: logo, kind: kind, look: look, accent: accent, incl: $("#incl").checked }; FIELDS.forEach(function (k) { d[k] = $("#" + k).value; }); T.store("data", d); }
+  function m(v) { return T.money(v, $("#cur").value, 2); }
+  function v(id) { return $("#" + id).value.trim(); }
+  function dstr(x) { if (!x) return ""; var p = x.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(T.LOCALE, { year: "numeric", month: "long", day: "numeric" }); }
+  /* The document as HTML: the live preview and the printed page. */
+  function docHTML() {
+    var t = totals(), e = T.esc, taxName = v("tax-name") || "Tax", rate = n("tax");
+    var meta = [[TITLE[kind] + " no.", v("num")], ["Date", dstr(v("date"))]];
+    if (DUE[kind] && v("due")) meta.push([DUE[kind], dstr(v("due"))]);
+    var rows = [["Subtotal", m(t.sub)]];
+    if (t.disc) rows.push(["Discount" + ($("#disc-mode").value === "pct" ? " (" + T.fmt(n("disc"), 2) + "%)" : ""), "−" + m(t.disc)]);
+    if (rate) rows.push([$("#incl").checked ? taxName + " included (" + T.fmt(rate, 2) + "%)" : taxName + " (" + T.fmt(rate, 2) + "%)", m(t.tax)]);
+    if (t.ship) rows.push(["Shipping and fees", m(t.ship)]);
+    var tot = rows.map(function (r) { return "<tr><td>" + e(r[0]) + "</td><td>" + e(r[1]) + "</td></tr>"; }).join("") + '<tr class="grand"><td>Total</td><td>' + e(m(t.total)) + "</td></tr>";
+    if (kind === "invoice" && t.paid) tot += "<tr><td>Paid</td><td>−" + e(m(t.paid)) + '</td></tr><tr class="due"><td>Balance due</td><td>' + e(m(t.bal)) + "</td></tr>";
+    if (kind === "receipt") tot += '<tr class="due"><td>Amount paid</td><td>' + e(m(t.total)) + "</td></tr>";
+    var lines = items.filter(function (it) { return String(it.d).trim() || T.num(it.p, 0); });
+    return (kind === "receipt" || (kind === "invoice" && t.total > 0 && t.bal <= 0.004) ? '<div class="iv-stamp">PAID</div>' : "") +
+      '<div class="iv-head"><div class="iv-top"><div class="iv-from">' + (logo ? '<img class="iv-logo" alt="" src="' + logo + '">' : "") + "<b>" + e(v("from-name") || "Your business") + "</b>" + e([v("from-addr"), v("from-contact"), v("from-tax") ? "Tax no. " + v("from-tax") : ""].filter(Boolean).join("\n")) + "</div>" +
+      '<div><div class="iv-title">' + TITLE[kind] + '</div><table class="iv-meta">' + meta.filter(function (r) { return r[1]; }).map(function (r) { return "<tr><td>" + e(r[0]) + "</td><td>" + e(r[1]) + "</td></tr>"; }).join("") + "</table></div></div></div>" +
+      '<div class="iv-to"><div class="iv-label">' + (kind === "receipt" ? "Received from" : kind === "quote" ? "Prepared for" : "Bill to") + "</div><b>" + e(v("to-name") || "Customer") + "</b>\n" + e([v("to-addr"), v("to-contact")].filter(Boolean).join("\n")) + "</div>" +
+      '<table class="iv-items"><thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Amount</th></tr></thead><tbody>' +
+      lines.map(function (it) { return "<tr><td>" + e(it.d) + '</td><td class="n">' + e(T.fmt(T.num(it.q, 0), 2)) + '</td><td class="n">' + e(m(T.num(it.p, 0))) + '</td><td class="n">' + e(m(T.num(it.q, 0) * T.num(it.p, 0))) + "</td></tr>"; }).join("") + "</tbody></table>" +
+      '<table class="iv-tot">' + tot + "</table>" +
+      (v("pay") || v("notes") ? '<div class="iv-notes">' + (v("pay") ? '<div><div class="iv-label">Payment details</div>' + e(v("pay")) + "</div>" : "<div></div>") + (v("notes") ? '<div><div class="iv-label">Notes</div>' + e(v("notes")) + "</div>" : "") + "</div>" : "");
+  }
+  function fit() {
+    var pv = $("#paperview"), w = $("#wrap").clientWidth - 28; if (w <= 0) return;
+    var k = Math.min(1, w / pv.offsetWidth || 1); $("#scale").style.transform = "scale(" + k + ")"; $("#scale").style.height = pv.offsetHeight * k + "px"; $("#scale").style.width = pv.offsetWidth * k + "px";
+  }
+  function preview() {
+    var pv = $("#paperview"); pv.className = "iv s-" + look + ($("#paper").value === "letter" ? " letter" : ""); pv.style.setProperty("--iv-accent", accent);
+    pv.innerHTML = docHTML(); pv.setAttribute("aria-label", TITLE[kind] + " preview, total " + m(totals().total)); fit();
+  }
+  function draw() {
+    $("#items").innerHTML = items.map(function (it, i) {
+      return '<tr><td><input type="text" data-i="' + i + '" data-k="d" value="' + T.esc(it.d) + '" aria-label="Description, item ' + (i + 1) + '"></td><td class="num"><input type="number" data-i="' + i + '" data-k="q" value="' + T.esc(it.q) + '" step="any" aria-label="Quantity, item ' + (i + 1) + '"></td><td class="num"><input type="number" data-i="' + i + '" data-k="p" value="' + T.esc(it.p) + '" step="0.01" aria-label="Price, item ' + (i + 1) + '"></td><td class="num"></td><td><button class="btn flat icon-only small" data-del="' + i + '" title="Remove Item" aria-label="Remove item ' + (i + 1) + '">' + T.icon("trash") + "</button></td></tr>";
+    }).join("");
+    calc();
+  }
+  function calc() {
+    var t = totals();
+    $("#sub").textContent = m(t.sub); $("#taxv").textContent = m(t.tax); $("#total").textContent = m(t.total); $("#bal").textContent = m(t.bal);
+    T.$$("#items tr").forEach(function (tr, i) { if (items[i]) tr.children[3].textContent = m(T.num(items[i].q, 0) * T.num(items[i].p, 0)); });
+    $("#due-row").hidden = !DUE[kind]; $("#due-row .row-title").textContent = DUE[kind] || "Due date"; $("#paid-row").hidden = kind !== "invoice"; $("#bal").closest(".row").hidden = kind !== "invoice";
+    $("#to-grp .heading").textContent = kind === "receipt" ? "Received from" : kind === "quote" ? "Prepared for" : "Bill to";
+    preview(); save();
+  }
+  $("#items").addEventListener("input", function (e) { var t = e.target, i = t.getAttribute("data-i"); if (i == null) return; items[i][t.getAttribute("data-k")] = t.value; calc(); });
+  $("#items").addEventListener("click", function (e) { var b = e.target.closest("[data-del]"); if (b) { items.splice(+b.getAttribute("data-del"), 1); if (!items.length) items.push({ d: "", q: 1, p: 0 }); draw(); } });
+  $("#items").addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches("input") && +e.target.getAttribute("data-i") === items.length - 1) { e.preventDefault(); $("#add").click(); } });
+  $("#add").addEventListener("click", function () { items.push({ d: "", q: 1, p: 0 }); draw(); var ins = T.$$("#items input[data-k=d]"); ins[ins.length - 1].focus(); });
+  $("#accent").addEventListener("click", function (e) { var b = e.target.closest(".sw-btn"); if (!b) return; accent = b.getAttribute("data-c"); T.$$(".sw-btn").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); showLook(); calc(); });
+  T.toggleGroup($("#kind"), function (k) {
+    var old = kind; kind = k;
+    var num = $("#num").value, pre = { invoice: "INV", quote: "QUO", receipt: "REC" };
+    if (new RegExp("^" + pre[old] + "-").test(num)) $("#num").value = num.replace(pre[old], pre[k]);
+    calc();
+  }, kind);
+  T.onInput(document.querySelector(".pane-in"), function (e) { if (e && e.target && e.target.closest && e.target.closest("#items")) return; calc(); }, 120);
+  var dz = T.dropzone($("#logo-btn"), { accept: "image/png,image/jpeg,image/webp", onFiles: function (f) { T.decodeImage(f[0]).then(function (img) { var w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height, k = Math.min(1, 400 / w0), c = document.createElement("canvas"); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); logo = c.toDataURL("image/png"); $("#logo-clear").hidden = false; calc(); T.toast("Logo added"); }, function () { T.toast("This picture could not be opened"); }); } });
+  $("#logo-btn").addEventListener("click", dz.open);
+  $("#logo-clear").addEventListener("click", function () { logo = null; $("#logo-clear").hidden = true; calc(); });
+  $("#reset").addEventListener("click", function () {
+    T.dialog("Start a New " + TITLE[kind] + "?", "<p>The customer, items, payment and notes are cleared. Your own details stay.</p>", [{ label: "Cancel" }, { label: "Start New", suggested: true, onClick: function () {
+      ["to-name", "to-addr", "to-contact", "notes"].forEach(function (k) { $("#" + k).value = ""; }); $("#paid").value = "0"; items = [{ d: "", q: 1, p: 0 }];
+      var mm = $("#num").value.match(/^(.*?)(\d+)$/); if (mm) $("#num").value = mm[1] + String(+mm[2] + 1).padStart(mm[2].length, "0");
+      $("#date").value = iso(new Date()); $("#due").value = iso(new Date(Date.now() + 30 * 864e5)); draw();
+    } }]);
+  });
+  function fileName(ext) { return (v("num") || TITLE[kind]).replace(/[^\w.-]+/g, "_") + ext; }
+  function printDoc() {
+    var css = [].map.call(document.querySelectorAll("style"), function (st) { return st.textContent; }).filter(function (c) { return c.indexOf(".iv-top") >= 0; }).join("");
+    var f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-modals allow-same-origin"); f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    f.srcdoc = "<!doctype html><html><head><meta charset='utf-8'><title>" + T.esc(fileName("")) + "</title><style>" + css + "body{margin:0}.iv{box-shadow:none;width:auto;min-height:0;padding:0}.iv.s-modern .iv-head{margin:0 0 0;padding:24px 28px;border-radius:6px}.iv.s-bold{padding-left:24px}@page{size:" + ($("#paper").value === "a4" ? "A4" : "letter") + ";margin:16mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><div class='iv s-" + look + "' style='--iv-accent:" + accent + "'>" + docHTML() + "</div></body></html>";
+    f.onload = function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { T.toast("Printing is blocked here"); } setTimeout(function () { f.remove(); }, 60000); };
+    document.body.appendChild(f);
+  }
+  $("#print").addEventListener("click", printDoc);
+
+  /* PDF file. The built-in PDF fonts cover Western European letters; other scripts go through Print. */
+  var WIN = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
+  function fitsPdf(s) { for (var ch of s) { var c = ch.codePointAt(0); if (c > 255 && WIN.indexOf(ch) < 0 || c >= 0x80 && c < 0xa0) return false; } return true; }
+  function pm(x) {
+    var s2 = m(x).replace(/[  ]/g, " ").replace("−", "-");
+    if (fitsPdf(s2)) return s2;
+    return $("#cur").value + " " + Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function hex(c) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
+  window.__invFits = fitsPdf;
+  $("#pdf").addEventListener("click", function () {
+    var all = FIELDS.map(function (k) { return $("#" + k).value; }).concat(items.map(function (it) { return it.d; })).join(" ");
+    if (!fitsPdf(all.replace(/[  −]/g, " "))) { T.toast("Some letters need the Print window. Pick Save as PDF there."); printDoc(); return; }
+    T.loadScript("vendor/jspdf.umd.min.js").then(function () {
+      var doc = new window.jspdf.jsPDF({ unit: "pt", format: $("#paper").value }), W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 48, y = M, A = hex(accent), t = totals();
+      doc.setProperties({ title: TITLE[kind] + " " + v("num"), creator: "Peti" });
+      var L = look, ON = L === "modern";
+      function strip() { if (L === "bold") { doc.setFillColor(A[0], A[1], A[2]); doc.rect(0, 0, 12, H, "F"); } }
+      function newPage() { doc.addPage(); strip(); }
+      strip();
+      /* Work out the header's height first, so the Modern band can sit behind it. */
+      doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+      var lp = null, lhh = 0; if (logo) { try { lp = doc.getImageProperties(logo); var lw0 = Math.min(160, lp.width * 48 / lp.height); lhh = lw0 * lp.height / lp.width + 12; } catch (e) { lp = null; } }
+      var fromParts = []; [v("from-addr"), v("from-contact"), v("from-tax") ? "Tax no. " + v("from-tax") : ""].filter(Boolean).join("\n").split("\n").forEach(function (l) { fromParts = fromParts.concat(doc.splitTextToSize(l, W / 2 - M)); });
+      var meta = [[TITLE[kind] + " no.", v("num")], ["Date", dstr(v("date"))]]; if (DUE[kind]) meta.push([DUE[kind], dstr(v("due"))]);
+      meta = meta.filter(function (r) { return r[1]; });
+      var titleSize = L === "bold" ? 34 : L === "minimal" ? 28 : 26, ry0 = M + 24 + titleSize;
+      var headBottom = Math.max(y + lhh + 26 + fromParts.length * 14, ry0 + meta.length * 14);
+      if (ON) { doc.setFillColor(A[0], A[1], A[2]); doc.rect(0, 0, W, headBottom + 8, "F"); }
+      var ink = ON ? 255 : 40, soft = ON ? 230 : 110;
+      doc.setFont("helvetica", L === "minimal" ? "normal" : "bold"); doc.setFontSize(titleSize);
+      if (L === "classic") doc.setTextColor(A[0], A[1], A[2]); else if (ON) doc.setTextColor(255); else doc.setTextColor(34);
+      doc.text(L === "minimal" ? TITLE[kind] : TITLE[kind].toUpperCase(), W - M, y + titleSize * 0.8, { align: "right" });
+      if (L === "minimal") { doc.setFillColor(A[0], A[1], A[2]); doc.rect(W - M - 40, y + titleSize * 0.8 + 8, 40, 3, "F"); }
+      if (lp) { try { var lw = Math.min(160, lp.width * 48 / lp.height); doc.addImage(logo, "PNG", M, y, lw, lw * lp.height / lp.width); y += lhh; } catch (e) { /* skip logo */ } }
+      doc.setFont("helvetica", "bold"); doc.setTextColor(ink); doc.setFontSize(12); doc.text(v("from-name") || " ", M, y + 10); doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+      var ly = y + 26; fromParts.forEach(function (part) { doc.text(part, M, ly); ly += 14; });
+      var ry = ry0;
+      meta.forEach(function (r) { doc.setTextColor(soft); doc.text(r[0], W - M - 170, ry); doc.setTextColor(ink); doc.text(r[1], W - M, ry, { align: "right" }); ry += 14; });
+      doc.setTextColor(40);
+      y = Math.max(ly, ry) + (ON ? 30 : 18);
+      doc.setTextColor(110); doc.text(kind === "receipt" ? "RECEIVED FROM" : kind === "quote" ? "PREPARED FOR" : "BILL TO", M, y); doc.setTextColor(40); y += 15; doc.setFont("helvetica", "bold"); doc.text(v("to-name") || " ", M, y); doc.setFont("helvetica", "normal"); y += 14;
+      [v("to-addr"), v("to-contact")].filter(Boolean).join("\n").split("\n").forEach(function (l) { var wl = doc.splitTextToSize(l, W / 2); doc.text(wl, M, y); y += 14 * Math.max(1, wl.length); });
+      if (kind === "receipt" || (kind === "invoice" && t.total > 0 && t.bal <= 0.004)) { doc.setTextColor(42, 157, 92); doc.setFont("helvetica", "bold"); doc.setFontSize(22); doc.text("PAID", W - M, y - 4, { align: "right" }); doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.setTextColor(40); }
+      y += 14;
+      var cx = [M, W - M - 230, W - M - 120, W - M];
+      function header() {
+        doc.setFont("helvetica", "bold");
+        if (L === "classic" || L === "bold") { if (L === "bold") doc.setFillColor(36, 31, 49); else doc.setFillColor(A[0], A[1], A[2]); doc.rect(M, y - 12, W - 2 * M, 20, "F"); doc.setTextColor(255); }
+        else if (ON) { doc.setFillColor(241, 241, 243); doc.rect(M, y - 12, W - 2 * M, 20, "F"); doc.setFillColor(A[0], A[1], A[2]); doc.rect(M, y + 6, W - 2 * M, 2, "F"); doc.setTextColor(34); }
+        else { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(120); doc.setDrawColor(34); doc.setLineWidth(0.8); doc.line(M, y + 7, W - M, y + 7); doc.setLineWidth(0.5); } doc.text("Description", cx[0] + 6, y + 2); doc.text("Qty", cx[1], y + 2, { align: "right" }); doc.text("Price", cx[2], y + 2, { align: "right" }); doc.text("Amount", cx[3] - 6, y + 2, { align: "right" }); doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(40); y += 24; }
+      header();
+      items.filter(function (it) { return String(it.d).trim() || T.num(it.p, 0); }).forEach(function (it) {
+        var lines = doc.splitTextToSize(String(it.d || ""), cx[1] - cx[0] - 60), hgt = Math.max(1, lines.length) * 13;
+        if (y + hgt > H - M - 40) { newPage(); y = M + 12; header(); }
+        doc.text(lines.length ? lines : [" "], cx[0] + 6, y); doc.text(T.fmt(T.num(it.q, 0), 2), cx[1], y, { align: "right" }); doc.text(pm(T.num(it.p, 0)), cx[2], y, { align: "right" }); doc.text(pm(T.num(it.q, 0) * T.num(it.p, 0)), cx[3] - 6, y, { align: "right" });
+        y += hgt + 6; doc.setDrawColor(222); doc.line(M, y - 10, W - M, y - 10);
+      });
+      if (y > H - M - 150) { newPage(); y = M; }
+      y += 6; var rows = [["Subtotal", pm(t.sub)]], rate = n("tax"), tn = v("tax-name") || "Tax";
+      if (t.disc) rows.push(["Discount", "-" + pm(t.disc)]);
+      if (rate) rows.push([$("#incl").checked ? tn + " included (" + T.fmt(rate, 2) + "%)" : tn + " (" + T.fmt(rate, 2) + "%)", pm(t.tax)]);
+      if (t.ship) rows.push(["Shipping and fees", pm(t.ship)]);
+      rows.forEach(function (r) { doc.setTextColor(110); doc.text(r[0], cx[2] - 80, y); doc.setTextColor(40); doc.text(r[1], cx[3] - 6, y, { align: "right" }); y += 16; });
+      if (L === "bold") { doc.setFillColor(A[0], A[1], A[2]); doc.rect(cx[2] - 88, y - 6, W - M - cx[2] + 88, 22, "F"); doc.setTextColor(255); }
+      else { if (L === "minimal") doc.setDrawColor(34); else doc.setDrawColor(A[0], A[1], A[2]); doc.setLineWidth(L === "minimal" ? 0.8 : 1.5); doc.line(cx[2] - 80, y - 8, W - M, y - 8); doc.setLineWidth(0.5); }
+      doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text("Total", cx[2] - 80, y + 8); doc.text(pm(t.total), cx[3] - 6, y + 8, { align: "right" }); doc.setFontSize(10); doc.setTextColor(40); y += 26;
+      if (kind === "invoice" && t.paid) { doc.setFont("helvetica", "normal"); doc.text("Paid", cx[2] - 80, y); doc.text("-" + pm(t.paid), cx[3] - 6, y, { align: "right" }); y += 16; doc.setFont("helvetica", "bold"); doc.setTextColor(A[0], A[1], A[2]); doc.text("Balance due", cx[2] - 80, y); doc.text(pm(t.bal), cx[3] - 6, y, { align: "right" }); doc.setTextColor(40); y += 16; }
+      doc.setFont("helvetica", "normal"); y += 18;
+      [["Payment details", v("pay")], ["Notes", v("notes")]].forEach(function (b) {
+        if (!b[1]) return; var nl = doc.splitTextToSize(b[1], W - 2 * M); if (y + 15 + nl.length * 13 > H - M) { newPage(); y = M; }
+        doc.setTextColor(110); doc.text(b[0].toUpperCase(), M, y); doc.setTextColor(40); doc.text(nl, M, y + 15); y += 28 + nl.length * 13;
+      });
+      doc.save(fileName(".pdf"));
+    }, function () { T.toast("The PDF maker could not load"); });
+  });
+  window.addEventListener("resize", fit);
+  draw();
+})();
+</script>
+</body>
+</html>

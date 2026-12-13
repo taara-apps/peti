@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>What Is My IP · Peti</title>
+<meta name="description" content="See your public IP address.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="my-ip">
+<main class="page"><div class="clamp">
+<div class="card big-result"><div class="caption dim-label">Your public IPv4 address</div><div class="value mono" id="v4">Checking…</div></div>
+<section class="group" style="margin-top:18px"><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">IPv6 address</span></span><span class="value" id="v6">–</span><button class="btn flat icon-only small" data-copy="v6" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+<div class="button-row center" style="margin-top:12px"><button class="btn pill suggested" data-copy="v4">Copy IPv4</button><button class="btn pill" id="again">Check Again</button></div>
+<p class="caption dim-label">To find your address, this page asks the free ipify service (api.ipify.org). That service sees your address, as every website you visit does. Nothing else is sent.</p>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  function get(url, el, none) {
+    $(el).textContent = "Checking…";
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 8000);
+    fetch(url, { signal: c.signal, cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) { clearTimeout(t); $(el).textContent = d.ip; }, function () { clearTimeout(t); $(el).textContent = none; });
+  }
+  function run() {
+    get("https://api.ipify.org?format=json", "#v4", "Could not check. Are you online?");
+    get("https://api6.ipify.org?format=json", "#v6", "None found");
+  }
+  $("#again").addEventListener("click", run); run();
+})();
+</script>
+</body>
+</html>

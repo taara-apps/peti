@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Resume Keyword Checker · Peti</title>
+<meta name="description" content="Compare your resume with a job posting, see the missing words marked, and check the basics recruiters look for.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="resume-keyword-checker">
+<style>
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kw { padding: 2px 10px; border-radius: 9999px; font-size: 14px; line-height: 24px; border: 0; font: inherit; font-size: 14px; cursor: pointer; color: var(--label); }
+.kw.ok { background: color-mix(in srgb, var(--success) 22%, transparent); }
+.kw.miss { background: color-mix(in srgb, var(--error) 18%, transparent); }
+.kw.off { background: var(--fill-neutral); color: var(--label-secondary); text-decoration: line-through; }
+.kw small { opacity: .7; margin-left: 4px; }
+.ring { --p: 0; width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 8px;
+  background: conic-gradient(var(--ring, var(--progress-fill)) calc(var(--p) * 1%), var(--progress-track) 0); }
+.ring > div { width: 104px; height: 104px; border-radius: 50%; background: var(--card-bg); display: grid; place-items: center; font-size: 30px; font-weight: 700; }
+.marked { white-space: pre-wrap; line-height: 1.6; max-height: 420px; overflow: auto; padding: 14px 16px; }
+.marked mark { border-radius: 4px; padding: 0 2px; color: inherit; }
+.marked mark.ok { background: color-mix(in srgb, var(--success) 26%, transparent); }
+.marked mark.miss { background: color-mix(in srgb, var(--error) 22%, transparent); }
+.check-ok { color: var(--success-text); } .check-warn { color: var(--warning); }
+</style>
+<main class="page"><div class="clamp xl">
+<div class="grid-2">
+  <div><h2 class="heading">Job posting</h2><textarea class="view" id="job" aria-label="Job posting" rows="12" placeholder="Paste the job posting here."></textarea>
+  <div class="button-row" style="margin-top:8px"><button class="btn" id="sample">Try an Example</button></div></div>
+  <div><h2 class="heading">Your resume</h2><textarea class="view" id="cv" aria-label="Your resume" rows="12" placeholder="Paste the text of your resume, or drop a PDF or text file here."></textarea>
+  <div class="button-row" style="margin-top:8px"><button class="btn" id="open">Open a PDF or Text File…</button><button class="btn flat" id="clear">Clear Both</button></div></div>
+</div>
+<div class="split" style="margin-top:18px">
+  <div class="pane-in">
+    <div class="card big-result" style="text-align:center">
+      <div class="ring" id="ring" role="img" aria-label="Keyword match"><div id="score">–</div></div>
+      <div class="caption dim-label" id="score-sub">Paste both texts to compare them.</div>
+    </div>
+    <section class="group"><div class="group-header"><h2 class="heading">Resume checks</h2><p>Simple checks that most recruiters look for.</p></div><div class="boxed-list" id="checks"></div></section>
+  </div>
+  <div class="pane-out">
+    <section class="group"><div class="group-header"><h2 class="heading">Missing from your resume</h2><p>Most important first. Add the ones that are true for you. Tap a word that does not apply to leave it out of the score.</p></div>
+      <div class="chips" id="missing"></div>
+      <div class="button-row" style="margin-top:10px"><button class="btn small" id="copy-miss">Copy Missing Words</button></div></section>
+    <section class="group"><div class="group-header"><h2 class="heading">Already in your resume</h2><p>The small number is how often the posting uses the word.</p></div><div class="chips" id="found"></div></section>
+    <section class="group"><div class="group-header"><h2 class="heading">The posting, marked</h2><p>Green words are in your resume. Red words are not.</p></div><div class="card marked" id="marked"></div></section>
+  </div>
+</div>
+<p class="caption dim-label">This counts matching words only, and nothing leaves your browser. Hiring systems differ, so use it as a checklist, not a score to chase.</p>
+</div></main>
+<script>
+(function () {
+  var $ = T.$;
+  var STOP = {};
+  ("a about above across after again against all also am an and any are as at be because been before being below between both but by can could did do does doing down during each either etc few for from further had has have having he her here hers him his how i if in into is it its itself just let may me more most must my no nor not now of off on once only or other our ours out over own per please same shall she should so some such than that the their theirs them then there these they this those through to too under until up upon us very via was we well were what when where which while who whom why will with within without would you your yours able ability work working job role team teams company candidate candidates include including includes strong excellent good great new use using used year years experience experienced plus preferred required requirement requirements responsibility responsibilities skill skills knowledge understanding looking join opportunity position apply applicant applicants based related relevant others ensure ideal day days time we're you'll you're it's what's minimum least etc. e.g i.e like one two three four five within across key make makes making help helps get gets want need needs part full other another every each would ll ve re www com http https similar someone something various plus etc").split(" ").forEach(function (w) { STOP[w] = 1; });
+  /* Different spellings of the same skill count as one. */
+  var SAME = { js: "javascript", ts: "typescript", k8s: "kubernetes", nodejs: "node.js", node: "node.js", postgres: "postgresql", "e-mail": "email", reactjs: "react", "react.js": "react", "vue.js": "vue", vuejs: "vue", golang: "go", excel: "excel", powerpoint: "powerpoint", cv: "resume", organisation: "organization", organisational: "organizational", analyse: "analyze", analysing: "analyzing", colour: "color", behaviour: "behavior", centre: "center", licence: "license", programme: "program", modelling: "modeling", organise: "organize", organised: "organized", organising: "organizing", prioritise: "prioritize", prioritising: "prioritizing", optimise: "optimize", optimising: "optimizing", recognise: "recognize", specialise: "specialize", customise: "customize", analysed: "analyzed", travelling: "traveling", enrol: "enroll" };
+  /* Common skills in many fields. One mention in the posting is enough for these. */
+  var KNOWN = {};
+  ("project management|customer service|data analysis|data entry|machine learning|problem solving|time management|team leadership|stakeholder management|account management|business development|social media|content creation|digital marketing|search engine|financial reporting|quality assurance|supply chain|inventory management|patient care|first aid|food safety|health safety|risk management|change management|product management|user research|software development|software engineering|web development|cloud computing|version control|unit testing|continuous integration|data visualization|power bi|google analytics|microsoft office|front end|back end|full stack|public speaking|sales targets|cash handling|point sale|forklift license|driving license|valid driver|written communication|verbal communication|attention detail|customer experience|technical support|help desk|network security|cyber security|personal care|early childhood|lesson planning|budget management|event planning|graphic design|video editing|copy writing|sql|python|java|javascript|typescript|react|aws|azure|docker|kubernetes|figma|excel|salesforce|sap|tableau|linux|git|agile|scrum|bilingual|french|spanish|german|mandarin|arabic|leadership|communication|teamwork|negotiation|bookkeeping|payroll|accounting|marketing|sales|nursing|teaching|recruiting").split("|").forEach(function (k) { KNOWN[k] = 1; });
+  function stem(w) {
+    w = w.replace(/'s$/, "");
+    if (SAME[w]) return SAME[w];
+    if (w.length > 4 && /ies$/.test(w)) return w.slice(0, -3) + "y";
+    if (w.length > 4 && /(ss|x|ch|sh)es$/.test(w)) return w.slice(0, -2);
+    if (w.length > 3 && /[^su]s$/.test(w) && !/(is|us|ss|ics)$/.test(w)) return w.slice(0, -1);
+    return SAME[w] || w;
+  }
+  /* Words with where they are, so the posting can be marked. */
+  function words(text) {
+    var out = [], re = /[\p{L}\p{N}][\p{L}\p{N}+#.\/'-]*[\p{L}\p{N}+#]|[\p{L}\p{N}]/gu, m;
+    while ((m = re.exec(text))) {
+      var raw = m[0], low = raw.toLowerCase().replace(/\.$/, "");
+      var gap = text.slice(out.length ? out[out.length - 1].end : 0, m.index);
+      out.push({ raw: raw, low: low, key: stem(low), start: m.index, end: m.index + raw.length, stop: !!STOP[low] || low.length < 2 && !/^[cr]$/.test(low) || /^\d+$/.test(low), joined: /^[ \t-]*$/.test(gap) });
+    }
+    return out;
+  }
+  /* Every term in a text: single words and two-word phrases, with counts. */
+  function termsOf(ws) {
+    var c = {}, label = {};
+    ws.forEach(function (w, i) {
+      if (w.stop) return;
+      c[w.key] = (c[w.key] || 0) + 1; label[w.key] = label[w.key] || w.low;
+      var n = ws[i + 1];
+      if (n && !n.stop && n.joined) { var k = w.key + " " + n.key; c[k] = (c[k] || 0) + 1; label[k] = label[k] || w.low + " " + n.low; }
+      /* "attention to detail", "point of sale": a known phrase with one small word inside. */
+      var m = ws[i + 2];
+      if (n && m && n.stop && /^(to|of|for|and|&|in|on)$/.test(n.low) && !m.stop && n.joined && m.joined) { var k2 = w.key + " " + m.key; if (KNOWN[k2]) { c[k2] = (c[k2] || 0) + 1; label[k2] = label[k2] || w.low + " " + n.low + " " + m.low; } }
+    });
+    return { count: c, label: label };
+  }
+  var ignored = {};
+  function pick(job) {
+    var t = termsOf(job), c = t.count, keys = Object.keys(c).filter(function (k) {
+      var phrase = k.indexOf(" ") > 0;
+      return KNOWN[k] || (phrase ? c[k] >= 2 : c[k] >= 2 || k.length > 5);
+    });
+    function weight(k) { return c[k] * (k.indexOf(" ") > 0 ? 1.6 : 1) + (KNOWN[k] ? 2 : 0); }
+    keys.sort(function (a, b) { return weight(b) - weight(a) || (a < b ? -1 : 1); });
+    /* Leave out a single word when a phrase that holds it is already a term and the word adds nothing. */
+    var phrases = keys.filter(function (k) { return k.indexOf(" ") > 0; });
+    keys = keys.filter(function (k) { return k.indexOf(" ") > 0 || KNOWN[k] || !phrases.some(function (p) { return p.split(" ").indexOf(k) >= 0 && c[p] >= c[k]; }); });
+    return { keys: keys.slice(0, 36), count: c, label: t.label };
+  }
+  function checks(cv) {
+    var n = (cv.match(/[\p{L}\p{N}]+/gu) || []).length, low = cv.toLowerCase(), lines = cv.split(/\n/).filter(function (l) { return l.trim(); });
+    var numbers = lines.filter(function (l) { return /\d/.test(l) && /(\d+\s*%|[$€£¥₹]\s*\d|\d+\s*(k|m|bn|million|people|clients|customers|users|staff|projects|hours|days|weeks)\b|\b(increase|reduc|grew|saved|cut|improv|led|manag)\w*\b.*\d)/i.test(l); }).length;
+    var list = [
+      [n >= 300 && n <= 1100, n >= 300 && n <= 1100 ? T.fmt(n, 0) + " words, a good length for one or two pages" : n < 300 ? T.fmt(n, 0) + " words. Most resumes have at least 300" : T.fmt(n, 0) + " words. Try to cut it to two pages"],
+      [/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(cv), /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(cv) ? "Has an email address" : "No email address found"],
+      [/(\+?\d[\d ().-]{7,}\d)/.test(cv), /(\+?\d[\d ().-]{7,}\d)/.test(cv) ? "Has a phone number" : "No phone number found"],
+      [/(linkedin\.com|github\.com|behance\.net|https?:\/\/|www\.)/i.test(cv), /(linkedin\.com|github\.com|behance\.net|https?:\/\/|www\.)/i.test(cv) ? "Has a profile or portfolio link" : "No profile or portfolio link"],
+      [/\b(experience|employment|work history|career)\b/.test(low), /\b(experience|employment|work history|career)\b/.test(low) ? "Has a work experience section" : "No work experience heading found"],
+      [/\b(education|qualifications?|degree|diploma|certificat)/.test(low), /\b(education|qualifications?|degree|diploma|certificat)/.test(low) ? "Has an education section" : "No education heading found"],
+      [/\bskills?\b/.test(low), /\bskills?\b/.test(low) ? "Has a skills section" : "No skills heading found"],
+      [numbers >= 3, numbers ? numbers + (numbers === 1 ? " line shows" : " lines show") + " a measurable result" + (numbers < 3 ? ". Add a few more numbers, such as sales, savings or people led" : "") : "No measurable results. Add numbers, such as sales, savings or people led"]
+    ];
+    $("#checks").innerHTML = list.map(function (c) {
+      return '<div class="row"><span class="' + (c[0] ? "check-ok" : "check-warn") + '" aria-hidden="true">' + T.icon(c[0] ? "check" : "warning") + '</span><div class="row-text"><div class="row-title">' + T.esc(c[1]) + "</div></div></div>";
+    }).join("");
+  }
+  var last = null;
+  function run() {
+    var jobText = $("#job").value, cvText = $("#cv").value;
+    if (cvText.trim()) checks(cvText); else $("#checks").innerHTML = '<div class="row"><div class="row-text"><div class="row-subtitle">Paste your resume to see the checks.</div></div></div>';
+    if (!jobText.trim() || !cvText.trim()) {
+      $("#score").textContent = "–"; $("#ring").style.setProperty("--p", 0); $("#score-sub").textContent = "Paste both texts to compare them.";
+      $("#missing").innerHTML = $("#found").innerHTML = ""; $("#marked").textContent = jobText || "The posting shows here."; last = null; return;
+    }
+    var jw = words(jobText), p = pick(jw), cvTerms = termsOf(words(cvText)).count;
+    var keys = p.keys.filter(function (k) { return !ignored[k]; });
+    var hit = keys.filter(function (k) { return cvTerms[k]; }), miss = keys.filter(function (k) { return !cvTerms[k]; });
+    var pct = keys.length ? Math.round(hit.length / keys.length * 100) : 0;
+    $("#score").textContent = keys.length ? pct + "%" : "–";
+    $("#ring").style.setProperty("--p", pct);
+    $("#ring").style.setProperty("--ring", pct >= 70 ? "var(--success)" : pct >= 45 ? "var(--warning)" : "var(--error)");
+    $("#ring").setAttribute("aria-label", "Keyword match " + pct + " percent");
+    $("#score-sub").textContent = hit.length + " of " + keys.length + " key terms found";
+    function chip(k, cls) { return '<button class="kw ' + cls + '" data-k="' + T.esc(k) + '" aria-pressed="' + (cls === "off") + '" title="' + (cls === "off" ? "Count this word again" : "Leave this word out") + '">' + T.esc(p.label[k]) + "<small>" + p.count[k] + "</small></button>"; }
+    var offs = p.keys.filter(function (k) { return ignored[k]; });
+    $("#missing").innerHTML = miss.map(function (k) { return chip(k, "miss"); }).join("") + offs.map(function (k) { return chip(k, "off"); }).join("") || '<span class="dim-label">Your resume has every key term.</span>';
+    $("#found").innerHTML = hit.map(function (k) { return chip(k, "ok"); }).join("") || '<span class="dim-label">None yet.</span>';
+    /* Mark the posting. */
+    var state = {}; hit.forEach(function (k) { state[k] = "ok"; }); miss.forEach(function (k) { state[k] = "miss"; });
+    var html = "", at = 0;
+    for (var i = 0; i < jw.length; i++) {
+      var w = jw[i], n = jw[i + 1], two = n && n.joined && !w.stop && !n.stop ? w.key + " " + n.key : null, end = 0, cls = null;
+      var m3 = jw[i + 2], three = n && m3 && n.stop && n.joined && m3.joined && !w.stop && !m3.stop ? w.key + " " + m3.key : null;
+      if (three && KNOWN[three] && state[three]) { cls = state[three]; end = m3.end; i += 2; }
+      else if (two && state[two]) { cls = state[two]; end = n.end; i++; } else if (!w.stop && state[w.key]) { cls = state[w.key]; end = w.end; }
+      if (!cls) continue;
+      html += T.esc(jobText.slice(at, w.start)) + '<mark class="' + cls + '">' + T.esc(jobText.slice(w.start, end)) + "</mark>"; at = end;
+    }
+    $("#marked").innerHTML = html + T.esc(jobText.slice(at));
+    last = { miss: miss.map(function (k) { return p.label[k]; }), hit: hit, keys: keys };
+    window.__rkc = last;
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".kw"); if (!b) return;
+    var k = b.getAttribute("data-k"); if (ignored[k]) delete ignored[k]; else ignored[k] = 1; run();
+  });
+  $("#copy-miss").addEventListener("click", function () { if (last && last.miss.length) T.copy(last.miss.join(", ")); else T.toast("Nothing is missing"); });
+  $("#clear").addEventListener("click", function () { $("#job").value = $("#cv").value = ""; ignored = {}; run(); });
+  $("#sample").addEventListener("click", function () {
+    $("#job").value = "Customer Success Manager\n\nWe are looking for a Customer Success Manager to look after a group of business clients.\n\nWhat you will do:\n- Own the onboarding of new clients and train their teams\n- Build strong relationships with stakeholders and run quarterly business reviews\n- Track customer health in Salesforce and act on churn risk\n- Work with Product and Support teams to solve customer problems\n- Report on renewals, upsell and customer retention\n\nWhat you bring:\n- 3+ years in customer success or account management\n- Clear written communication and verbal communication\n- Experience with Salesforce or a similar CRM\n- Data analysis in Excel or Google Sheets\n- Project management skills and attention to detail\n- Spanish or French is a plus";
+    $("#cv").value = "Alex Morgan\nalex.morgan@example.com  +1 555 010 2030  linkedin.com/in/alexmorgan\n\nSkills\nAccount management, customer onboarding, Excel, Google Sheets, HubSpot CRM, Spanish\n\nExperience\nAccount Manager, Northwind Supplies (2021 to now)\n- Looked after 60 business clients worth $2.4M a year\n- Raised renewals from 81% to 93% in two years\n- Ran onboarding sessions for new client teams\n- Worked with the support team to cut reply times by 30%\n\nSales Associate, Harbor Books (2018 to 2021)\n- Served 120 customers a day and handled cash\n\nEducation\nBA in Communication, 2018";
+    ignored = {}; run();
+  });
+  var dz = T.dropzone($("#cv"), { accept: ".pdf,.txt,.md", onFiles: function (f) {
+    var file = f[0];
+    if (/\.pdf$/i.test(file.name)) {
+      T.loadPdfJs().then(function (pdfjs) { return T.readArrayBuffer(file).then(function (buf) { return pdfjs.getDocument({ data: buf }).promise; }); })
+        .then(function (pdf) { var ps = []; for (var i = 1; i <= pdf.numPages; i++) ps.push(pdf.getPage(i).then(function (pg) { return pg.getTextContent(); }).then(function (tc) { return tc.items.map(function (x) { return x.str + (x.hasEOL ? "\n" : " "); }).join(""); })); return Promise.all(ps); })
+        .then(function (pages) { $("#cv").value = pages.join("\n"); run(); }, function () { T.toast("This PDF could not be read"); });
+    } else T.readText(file).then(function (t) { $("#cv").value = t; run(); });
+  } });
+  $("#open").addEventListener("click", dz.open);
+  T.onInput(document.querySelector(".grid-2"), run, 250); run();
+})();
+</script>
+</body>
+</html>

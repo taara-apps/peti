@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Number Base Converter · Peti</title>
+<meta name="description" content="Change numbers between decimal, binary, octal, hex and any base up to 36.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="number-base-converter">
+<style>
+.nb-bits { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; direction: ltr; }
+.nb-bits .byte { display: flex; gap: 2px; padding: 4px; border-radius: 8px; background: var(--card-bg); border: 1px solid var(--card-border); }
+.nb-bits button { width: 26px; height: 30px; border-radius: 6px; border: 0; font: 600 13px/1 var(--font-mono, monospace); background: var(--entry-bg); color: var(--label-secondary); cursor: pointer; transition: background .2s, color .2s, transform .2s var(--ease-spring); }
+.nb-bits button[aria-pressed="true"] { background: var(--accent-bg); color: #fff; transform: translateY(-1px); }
+.nb-in { width: 100%; font-family: var(--font-mono, monospace); }
+</style>
+<main class="page"><div class="clamp">
+<section class="group"><div class="group-header"><h2 class="heading">Number</h2><p>Type in any box. The others change as you type. Whole numbers of any size.</p></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Decimal</span><span class="row-subtitle">Base 10</span></span><span class="row-suffix grow"><input type="text" id="b10" class="nb-in" inputmode="numeric" value="2026" aria-label="Decimal" spellcheck="false"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Binary</span><span class="row-subtitle">Base 2</span></span><span class="row-suffix grow"><input type="text" id="b2" class="nb-in" aria-label="Binary" spellcheck="false"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Octal</span><span class="row-subtitle">Base 8</span></span><span class="row-suffix grow"><input type="text" id="b8" class="nb-in" aria-label="Octal" spellcheck="false"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Hexadecimal</span><span class="row-subtitle">Base 16</span></span><span class="row-suffix grow"><input type="text" id="b16" class="nb-in" aria-label="Hexadecimal" spellcheck="false"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Other base</span><span class="row-subtitle">2 to 36</span></span><span class="row-suffix grow"><input type="number" id="base" value="36" min="2" max="36" class="num-entry" aria-label="Base"><input type="text" id="bx" class="nb-in" aria-label="Number in the other base" spellcheck="false"></span></label>
+</div></section>
+<p class="banner" id="err" hidden></p>
+<section class="group"><div class="group-header"><h2 class="heading">Bits</h2><p id="bits-note">Tap a bit to turn it on or off.</p></div>
+<div class="nb-bits" id="bits"></div></section>
+<section class="group"><div class="group-header"><h2 class="heading">About this number</h2></div><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Bits needed</span></span><span class="value" id="nbits">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">Bytes</span></span><span class="value" id="nbytes">–</span></div>
+  <div class="row"><span class="row-text"><span class="row-title">As a signed 32-bit number</span></span><span class="value" id="s32">–</span><button class="btn flat icon-only small" data-copy="s32" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">Grouped binary</span></span><span class="value" id="grp">–</span><button class="btn flat icon-only small" data-copy="grp" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, DIG = "0123456789abcdefghijklmnopqrstuvwxyz", val = 2026n, neg = false;
+  function parse(s, b) {
+    s = s.trim().toLowerCase().replace(/[\s_,]/g, "");
+    var n = false; if (s[0] === "-") { n = true; s = s.slice(1); }
+    if (b === 16) s = s.replace(/^0x/, ""); if (b === 2) s = s.replace(/^0b/, ""); if (b === 8) s = s.replace(/^0o/, "");
+    if (!s) return null;
+    var B = BigInt(b), r = 0n;
+    for (var i = 0; i < s.length; i++) { var d = DIG.indexOf(s[i]); if (d < 0 || d >= b) throw new Error("“" + s[i] + "” is not a digit in base " + b + "."); r = r * B + BigInt(d); }
+    return { v: r, neg: n && r > 0n };
+  }
+  function show(v, b) { return (neg ? "-" : "") + v.toString(b); }
+  function draw(from) {
+    var b = Math.max(2, Math.min(36, Math.round(T.num($("#base").value, 36))));
+    var map = { b10: 10, b2: 2, b8: 8, b16: 16, bx: b };
+    Object.keys(map).forEach(function (id) { if (id !== from) $("#" + id).value = show(val, map[id]); });
+    if (from !== "b16") $("#b16").value = $("#b16").value.toUpperCase();
+    var bin = val.toString(2), nb = val === 0n ? 1 : bin.length;
+    $("#nbits").textContent = nb;
+    $("#nbytes").textContent = Math.ceil(nb / 8);
+    var s32 = neg ? (val <= 2n ** 31n ? -Number(val) : null) : val < 2n ** 32n ? Number(BigInt.asIntN(32, val)) : null;
+    $("#s32").textContent = s32 == null ? "Too big for 32 bits" : String(s32);
+    $("#grp").textContent = (neg ? "-" : "") + bin.padStart(Math.ceil(bin.length / 4) * 4, "0").replace(/(.{4})(?=.)/g, "$1 ");
+    var width = Math.max(8, Math.ceil(nb / 8) * 8); if (width > 64) { $("#bits").innerHTML = ""; $("#bits-note").textContent = "The bit view shows numbers up to 64 bits."; return; }
+    $("#bits-note").textContent = "Tap a bit to turn it on or off.";
+    var padded = bin.padStart(width, "0"), html = "";
+    for (var i = 0; i < width; i += 8) {
+      html += '<div class="byte">' + padded.slice(i, i + 8).split("").map(function (c, j) { var pos = width - 1 - (i + j); return '<button aria-pressed="' + (c === "1") + '" data-pos="' + pos + '" title="Bit ' + pos + ' (' + (2n ** BigInt(pos)).toString() + ')">' + c + "</button>"; }).join("") + "</div>";
+    }
+    $("#bits").innerHTML = html;
+  }
+  ["b10", "b2", "b8", "b16", "bx"].forEach(function (id) {
+    $("#" + id).addEventListener("input", function () {
+      var b = { b10: 10, b2: 2, b8: 8, b16: 16 }[id] || Math.max(2, Math.min(36, Math.round(T.num($("#base").value, 36))));
+      try { var r = parse($("#" + id).value, b); $("#err").hidden = true; if (!r) return; val = r.v; neg = r.neg; draw(id); }
+      catch (e) { $("#err").textContent = e.message; $("#err").hidden = false; }
+    });
+  });
+  $("#base").addEventListener("input", function () { draw("base"); });
+  $("#bits").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-pos]"); if (!b) return;
+    val = val ^ (1n << BigInt(b.getAttribute("data-pos"))); draw(null);
+  });
+  draw("b10");
+  window.__nb = { val: function () { return (neg ? "-" : "") + val.toString(); } };
+})();
+</script>
+</body>
+</html>

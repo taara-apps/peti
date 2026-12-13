@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Text to Speech · Peti</title>
+<meta name="description" content="Hear any text read out loud, with the voices on your device.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="text-to-speech">
+<main class="page"><div class="clamp wide">
+<textarea class="view" id="in" aria-label="Text to read aloud" rows="8">Peti reads this text out loud with a voice from your device. Pick a voice and a speed, then press Play.</textarea>
+<p class="caption dim-label" id="len"></p>
+<div class="button-row center" style="margin:12px 0">
+  <button class="btn pill suggested" id="play">Play</button><button class="btn pill" id="pause" disabled>Pause</button><button class="btn pill flat" id="stop" disabled>Stop</button>
+</div>
+<div id="bar" style="height:6px;border-radius:3px;background:var(--card-border);overflow:hidden"><div id="fill" style="height:100%;width:0;background:var(--accent-bg);transition:width .2s"></div></div>
+<div id="reading" style="margin-top:14px;padding:var(--space-3);border:1px solid var(--card-border);border-radius:var(--radius-card);background:var(--card-bg);line-height:1.7;font-size:1.05rem" hidden></div>
+<section class="group" style="margin-top:14px"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Language</span></span><span class="row-suffix"><select id="lang"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Voice</span></span><span class="row-suffix"><select id="voice"></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Speed</span></span><span class="row-suffix"><input type="range" id="rate" min="0.5" max="2" step="0.1" value="1"> <span id="rate-v" class="mono slider-v">1×</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Pitch</span></span><span class="row-suffix"><input type="range" id="pitch" min="0.5" max="1.5" step="0.1" value="1"> <span id="pitch-v" class="mono slider-v">1</span></span></label>
+</div></section>
+<p class="caption dim-label" id="note">Voices come from your browser and system, so each device has its own list. Saving the sound as a file is not possible in a browser.</p>
+</div></main>
+<style>#reading mark { background: color-mix(in srgb, var(--accent-bg) 30%, transparent); border-radius: 3px; color: inherit; }</style>
+<script>
+(function () {
+  var $ = T.$, ss = window.speechSynthesis, voices = [], u = null;
+  if (!ss) { $("#play").disabled = true; $("#note").textContent = "This browser cannot read text out loud. Try Chrome, Edge, Safari or Firefox."; return; }
+  var lname = new Intl.DisplayNames([T.LOCALE], { type: "language" });
+  function nice(code) { try { return lname.of(code.replace("_", "-")); } catch (e) { return code; } }
+  function load() {
+    voices = ss.getVoices(); if (!voices.length) return;
+    var langs = {}; voices.forEach(function (v) { langs[v.lang] = 1; });
+    var want = T.store("lang") || navigator.language, keys = Object.keys(langs).sort(function (a, b) { return nice(a).localeCompare(nice(b)); });
+    $("#lang").innerHTML = keys.map(function (l) { return '<option value="' + l + '">' + T.esc(nice(l)) + " (" + l + ")</option>"; }).join("");
+    var hit = keys.filter(function (l) { return l === want; })[0] || keys.filter(function (l) { return l.split("-")[0] === want.split("-")[0]; })[0] || keys[0];
+    $("#lang").value = hit; fill();
+  }
+  function fill() {
+    var l = $("#lang").value, list = voices.filter(function (v) { return v.lang === l; }), saved = T.store("voice");
+    $("#voice").innerHTML = list.map(function (v, i) { return '<option value="' + T.esc(v.name) + '">' + T.esc(v.name) + (v.localService ? "" : " (online)") + "</option>"; }).join("");
+    if (saved && list.some(function (v) { return v.name === saved; })) $("#voice").value = saved;
+  }
+  function count() { var t = $("#in").value, w = t.split(/\s+/).filter(Boolean).length, min = w / 160 / +$("#rate").value; $("#len").textContent = w + " words, about " + (min < 1 ? Math.max(1, Math.round(min * 60)) + " seconds" : Math.round(min) + (Math.round(min) === 1 ? " minute" : " minutes")) + " to read"; }
+  function state(playing, paused) { $("#play").textContent = paused ? "Go On" : "Play"; $("#play").disabled = playing && !paused; $("#pause").disabled = !playing || paused; $("#stop").disabled = !playing; }
+  $("#play").addEventListener("click", function () {
+    if (ss.paused && u) { ss.resume(); state(true, false); return; }
+    var text = $("#in").value.trim(); if (!text) return;
+    ss.cancel(); u = new SpeechSynthesisUtterance(text);
+    var v = voices.filter(function (x) { return x.name === $("#voice").value; })[0]; if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = +$("#rate").value; u.pitch = +$("#pitch").value;
+    var rd = $("#reading"); rd.hidden = false; rd.textContent = text;
+    u.onboundary = function (e) {
+      if (e.name && e.name !== "word") return; var end = text.slice(e.charIndex).search(/\s|$/) + e.charIndex;
+      rd.innerHTML = T.esc(text.slice(0, e.charIndex)) + "<mark>" + T.esc(text.slice(e.charIndex, end)) + "</mark>" + T.esc(text.slice(end));
+      $("#fill").style.width = Math.round(end / text.length * 100) + "%";
+    };
+    u.onend = u.onerror = function () { state(false, false); $("#fill").style.width = "100%"; rd.textContent = text; setTimeout(function () { $("#fill").style.width = "0"; }, 800); };
+    ss.speak(u); state(true, false);
+  });
+  $("#pause").addEventListener("click", function () { ss.pause(); state(true, true); });
+  $("#stop").addEventListener("click", function () { ss.cancel(); state(false, false); });
+  $("#lang").addEventListener("change", function () { T.store("lang", this.value); fill(); });
+  $("#voice").addEventListener("change", function () { T.store("voice", this.value); });
+  $("#rate").addEventListener("input", function () { $("#rate-v").textContent = this.value + "×"; count(); });
+  $("#pitch").addEventListener("input", function () { $("#pitch-v").textContent = this.value; });
+  T.onInput($("#in"), count, 100); count();
+  load(); if (ss.onvoiceschanged !== undefined) ss.onvoiceschanged = load;
+})();
+</script>
+</body>
+</html>

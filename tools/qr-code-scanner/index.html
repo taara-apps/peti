@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>QR Code Scanner · Peti</title>
+<meta name="description" content="Read a QR code with your camera or from a picture, and see Wi-Fi, contact and event details laid out.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="qr-code-scanner">
+<style>#video-wrap { position: relative; max-width: 480px; margin: 0 auto; border-radius: var(--radius-card); overflow: hidden; background: #000; } #video-wrap video { width: 100%; display: block; } #result { white-space: pre-wrap; overflow-wrap: anywhere; }</style>
+<main class="page"><div class="clamp">
+<div class="toggle-wrap"><div class="toggle-group" id="src" aria-label="Source">
+  <button data-value="camera" aria-pressed="true">Camera</button><button data-value="file">Picture</button>
+</div></div>
+<div id="cam">
+  <div id="video-wrap" hidden><video id="video" playsinline muted></video></div>
+  <div class="button-row center" style="margin-top:12px"><button class="btn pill suggested" id="start">Start Camera</button><button class="btn pill" id="stop" hidden>Stop Camera</button></div>
+</div>
+<div id="file" hidden>
+  <div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-2">Open a Picture of a QR Code</h2><p>Drop it here, paste it, or choose a file.</p><div class="button-row center"><button class="btn pill suggested" id="pick">Choose Picture…</button></div></div>
+</div>
+<section class="group" id="out" hidden><div class="group-header"><h2 class="heading">What the code says</h2></div>
+  <div class="view-box mono" id="result"></div>
+  <div class="boxed-list" id="fields" style="margin-top:12px" hidden></div>
+  <p class="caption dim-label" id="kind-line"></p>
+  <div class="button-row" style="margin-top:12px"><button class="btn suggested" data-copy="result">Copy</button><a class="btn" id="open-link" target="_blank" rel="noopener noreferrer" hidden>Open Link</a><button class="btn" id="save" hidden>Save</button></div>
+  <p class="caption dim-label" id="link-note" hidden>Check the address before you open it. QR codes can lead to fake sites.</p>
+</section>
+<section class="group" id="hist-g" hidden><div class="group-header"><h2 class="heading">Earlier scans</h2><p>Kept on this device only.</p></div><div class="boxed-list" id="hist"></div>
+  <div class="button-row" style="margin-top:8px"><button class="btn flat" id="hist-clear">Clear List</button></div></section>
+<p class="caption dim-label" id="cam-note">The camera picture stays on your device.</p>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, stream = null, raf = 0, canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true }), lib = T.loadScript("vendor/jsQR.js");
+  $("#drop-icon").innerHTML = T.icon("image", "status-icon");
+  function unesc(v) { return v.replace(/\\([\\;,:"])/g, "$1"); }
+  function wifiField(t, k) { var m = t.match(new RegExp("[:;]" + k + ":((?:\\\\.|[^;])*)")); return m ? unesc(m[1]) : ""; }
+  function vField(t, k) { var m = t.match(new RegExp("^" + k + "(?:;[^:\\r\\n]*)?:(.*)$", "im")); return m ? m[1].replace(/\\([,;\\])/g, "$1").replace(/\\n/gi, " ").trim() : ""; }
+  function row(title, value, copy) { return '<div class="row"><span class="row-text"><span class="row-title">' + T.esc(title) + '</span><span class="row-subtitle mono" style="word-break:break-all">' + T.esc(value || "–") + "</span></span>" + (copy && value ? '<button class="btn flat circular" data-copytext="' + T.esc(value) + '" aria-label="Copy ' + T.esc(title) + '">' + T.icon("copy") + "</button>" : "") + "</div>"; }
+  /* Works out what kind of code it is, and lays the parts out so each can be copied. */
+  function read(text) {
+    var t = text.trim(), f = [], kind = "Text", save = null, link = null;
+    if (/^WIFI:/i.test(t)) { kind = "Wi-Fi network"; var sec = wifiField(t, "T"); f = [["Network name", wifiField(t, "S"), 1], ["Password", wifiField(t, "P"), 1], ["Security", sec === "nopass" || !sec ? "None" : sec]]; if (/H:true/i.test(t)) f.push(["Hidden", "Yes"]); }
+    else if (/^BEGIN:VCARD/i.test(t)) { kind = "Contact card"; f = [["Name", vField(t, "FN") || vField(t, "N").split(";").reverse().join(" ").trim(), 1], ["Phone", vField(t, "TEL"), 1], ["Email", vField(t, "EMAIL"), 1], ["Company", vField(t, "ORG")], ["Website", vField(t, "URL"), 1], ["Address", vField(t, "ADR").replace(/;+/g, " ").trim()]].filter(function (x) { return x[1]; }); save = ["Save Contact", "contact.vcf", "text/vcard"]; }
+    else if (/^MECARD:/i.test(t)) { kind = "Contact card"; ["N", "TEL", "EMAIL", "ADR", "URL"].forEach(function (k) { var v = wifiField(t.replace(/^MECARD/i, ""), k); if (v) f.push([{ N: "Name", TEL: "Phone", EMAIL: "Email", ADR: "Address", URL: "Website" }[k], v.replace(/,/g, " "), 1]); }); }
+    else if (/BEGIN:VEVENT/i.test(t)) { kind = "Calendar event"; var dt = function (v) { var m = v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/); if (!m) return v; var d = m[7] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0))) : new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)); return d.toLocaleString(T.LOCALE, m[4] ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }); };
+      f = [["Title", vField(t, "SUMMARY"), 1], ["Starts", dt(vField(t, "DTSTART"))], ["Ends", dt(vField(t, "DTEND"))], ["Place", vField(t, "LOCATION"), 1]].filter(function (x) { return x[1]; }); save = ["Add to Calendar", "event.ics", "text/calendar"]; }
+    else if (/^geo:/i.test(t)) { kind = "Place on a map"; var g = t.match(/^geo:(-?[\d.]+),(-?[\d.]+)/i); if (g) { f = [["Latitude", g[1], 1], ["Longitude", g[2], 1]]; var q = t.match(/\(([^)]*)\)/); if (q) f.unshift(["Name", decodeURIComponent(q[1])]); link = ["Open in a Map", "https://www.openstreetmap.org/?mlat=" + g[1] + "&mlon=" + g[2] + "#map=17/" + g[1] + "/" + g[2]]; } }
+    else if (/^mailto:/i.test(t)) { kind = "Email"; var mu = t.slice(7).split("?"), qs = new URLSearchParams(mu[1] || ""); f = [["To", decodeURIComponent(mu[0]), 1], ["Subject", qs.get("subject") || ""], ["Message", qs.get("body") || "", 1]].filter(function (x) { return x[1]; }); link = ["Write Email", t]; }
+    else if (/^(tel:|SMSTO:|sms:)/i.test(t)) { var sm = /^(SMSTO:|sms:)/i.test(t); kind = sm ? "Text message" : "Phone number"; var parts = t.replace(/^(tel:|SMSTO:|sms:)/i, "").split(":"); f = [["Number", parts[0], 1]]; if (sm && parts[1]) f.push(["Message", parts.slice(1).join(":"), 1]); link = [sm ? "Send Text" : "Call", (sm ? "sms:" : "tel:") + parts[0]]; }
+    else if (/^https?:\/\/\S+$/i.test(t)) { kind = "Web link"; try { var u = new URL(t); f = [["Site", u.hostname]]; if (/^xn--|\.xn--/.test(u.hostname)) f.push(["Note", "This address uses look-alike letters. Check it with care."]); } catch (e) {} link = ["Open Link", t]; }
+    else if (/^\d{8,14}$/.test(t)) kind = "Product number";
+    return { kind: kind, fields: f, save: save, link: link };
+  }
+  var lastText = "";
+  function show(text, fmt) {
+    lastText = text; var info = read(text);
+    $("#out").hidden = false; $("#result").textContent = text;
+    $("#kind-line").textContent = info.kind + (fmt ? " · " + fmt : "");
+    $("#fields").hidden = !info.fields.length; $("#fields").innerHTML = info.fields.map(function (x) { return row(x[0], x[1], x[2]); }).join("");
+    $("#open-link").hidden = !info.link; $("#link-note").hidden = info.kind !== "Web link";
+    if (info.link) { $("#open-link").href = info.link[1]; $("#open-link").textContent = info.link[0]; }
+    $("#save").hidden = !info.save; if (info.save) { $("#save").textContent = info.save[0]; $("#save").dataset.name = info.save[1]; $("#save").dataset.type = info.save[2]; }
+    addHist(text, info.kind);
+  }
+  var hist = []; try { hist = JSON.parse(T.store("hist") || "[]"); } catch (e) {}
+  function drawHist() {
+    $("#hist-g").hidden = !hist.length;
+    $("#hist").innerHTML = hist.map(function (h, i) { return '<button class="row" data-h="' + i + '"><span class="row-text"><span class="row-title" style="word-break:break-all">' + T.esc(h.t.length > 80 ? h.t.slice(0, 80) + "…" : h.t) + '</span><span class="row-subtitle">' + T.esc(h.k) + " · " + new Date(h.at).toLocaleString(T.LOCALE, { dateStyle: "short", timeStyle: "short" }) + "</span></span></button>"; }).join("");
+  }
+  function addHist(t, k) { hist = hist.filter(function (h) { return h.t !== t; }); hist.unshift({ t: t, k: k, at: Date.now() }); hist = hist.slice(0, 15); T.store("hist", JSON.stringify(hist)); drawHist(); }
+  $("#hist").addEventListener("click", function (e) { var b = e.target.closest("[data-h]"); if (b) { var h = hist[+b.dataset.h]; show(h.t); window.scrollTo && window.scrollTo(0, 0); } });
+  $("#hist-clear").addEventListener("click", function () { hist = []; T.store("hist", "[]"); drawHist(); });
+  $("#fields").addEventListener("click", function (e) { var b = e.target.closest("[data-copytext]"); if (b) T.copy(b.getAttribute("data-copytext")); });
+  $("#save").addEventListener("click", function () { var t = lastText.trim(); if (/^BEGIN:VEVENT/i.test(t)) t = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Peti//QR//EN\r\n" + t + "\r\nEND:VCALENDAR"; T.download(T.textBlob(t + "\r\n", this.dataset.type), this.dataset.name); });
+  drawHist();
+  /* Chrome on Android and some other browsers can also read ordinary barcodes. */
+  var detector = null;
+  if ("BarcodeDetector" in window) { try { window.BarcodeDetector.getSupportedFormats().then(function (f) { if (f && f.length) { detector = new window.BarcodeDetector({ formats: f }); $("#cam-note").textContent = "This browser can also read product barcodes. The camera picture stays on your device."; } }); } catch (e) {} }
+  var FMT = { ean_13: "EAN-13", ean_8: "EAN-8", upc_a: "UPC-A", upc_e: "UPC-E", code_128: "Code 128", code_39: "Code 39", code_93: "Code 93", itf: "ITF", codabar: "Codabar", qr_code: "QR code", data_matrix: "Data Matrix", pdf417: "PDF417", aztec: "Aztec" };
+  function scan(img, w, h, blur) { canvas.width = w; canvas.height = h; ctx.filter = blur ? "blur(" + blur + "px)" : "none"; ctx.drawImage(img, 0, 0, w, h); ctx.filter = "none"; var d = ctx.getImageData(0, 0, w, h); return window.jsQR(d.data, w, h, { inversionAttempts: "attemptBoth" }); }
+  function loop() {
+    var v = $("#video");
+    if (v.readyState >= 2 && v.videoWidth && detector && !loop.busy) {
+      loop.busy = true;
+      detector.detect(v).then(function (codes) { loop.busy = false; if (codes.length && stream) { show(codes[0].rawValue, FMT[codes[0].format] || codes[0].format); stop(); if (navigator.vibrate) navigator.vibrate(80); T.toast("Code found"); } }, function () { loop.busy = false; detector = null; });
+    } else if (v.readyState >= 2 && v.videoWidth && !detector) {
+      var s = Math.min(1, 800 / v.videoWidth), r = scan(v, Math.round(v.videoWidth * s), Math.round(v.videoHeight * s));
+      if (r && r.data) { show(r.data); stop(); if (navigator.vibrate) navigator.vibrate(80); T.toast("QR code found"); return; }
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  function start() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { T.toast("This browser cannot use the camera here. Try the Picture option."); return; }
+    lib.then(function () { return navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); }).then(function (s) {
+      stream = s; var v = $("#video"); v.srcObject = s; v.play(); $("#video-wrap").hidden = false; $("#start").hidden = true; $("#stop").hidden = false; loop();
+    }, function () { T.toast("The camera could not start. Allow it in your browser's site settings."); });
+  }
+  function stop() { cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; $("#video-wrap").hidden = true; $("#start").hidden = false; $("#stop").hidden = true; }
+  $("#start").addEventListener("click", start); $("#stop").addEventListener("click", stop);
+  T.toggleGroup($("#src"), function (v) { $("#cam").hidden = v !== "camera"; $("#file").hidden = v !== "file"; if (v !== "camera") stop(); });
+  var dz = T.dropzone($("#drop"), { accept: "image/*", paste: true, onFiles: function (f) {
+    Promise.all([lib, T.loadImage(f[0])]).then(function (r) {
+      var img = r[1], W = img.naturalWidth, H = img.naturalHeight, s = Math.min(1, 1600 / Math.max(W, H)), res = null;
+      /* Codes with round dots or a logo read better a little smaller or softened, so several tries are made. */
+      [[s, 0], [1, 0], [s * 0.6, 0], [s, 2], [s * 0.5, 1], [s * 0.35, 1]].some(function (t) { res = scan(img, Math.max(1, Math.round(W * t[0])), Math.max(1, Math.round(H * t[0])), t[1]); return !!res; });
+      if (res) { show(res.data); return; }
+      if (detector) return detector.detect(img).then(function (codes) { if (codes.length) show(codes[0].rawValue, FMT[codes[0].format] || codes[0].format); else T.toast("No code found in this picture"); });
+      T.toast("No QR code found in this picture");
+    }, function () { T.toast("This picture could not be opened"); });
+  } });
+  $("#pick").addEventListener("click", dz.open);
+})();
+</script>
+</body>
+</html>

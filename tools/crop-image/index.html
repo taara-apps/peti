@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Crop Image · Peti</title>
+<meta name="description" content="Crop a picture freely or to a set shape such as square or 16:9.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="crop-image">
+<main class="page"><div class="clamp wide">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a Picture</h2><p>Drop a picture here, paste it, or choose a file.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Picture…</button></div></div>
+<div id="work" hidden>
+<div class="toggle-wrap"><div class="toggle-group" id="ratio" aria-label="Shape">
+  <button data-value="0" aria-pressed="true">Free</button><button data-value="1">1:1</button><button data-value="1.3333">4:3</button><button data-value="1.7778">16:9</button><button data-value="0.8">4:5</button><button data-value="0.6667">2:3</button>
+</div></div>
+<div class="crop-stage"><div id="crop"></div></div>
+<div class="button-row center" style="margin-top:12px">
+  <button class="btn" id="rotl" title="Turn Left" aria-label="Turn Left">⟲</button><button class="btn" id="rotr" title="Turn Right" aria-label="Turn Right">⟳</button><button class="btn" id="flip">Mirror</button><button class="btn flat" id="other">Open Another…</button>
+</div>
+<section class="group"><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Crop size</span></span><span class="value" id="dims">–</span></div>
+  <label class="row"><span class="row-text"><span class="row-title">Save as</span></span><span class="row-suffix"><select id="type"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Resize the result</span><span class="row-subtitle">Width in pixels. Leave empty to keep the crop size.</span></span><span class="row-suffix"><input type="number" id="outw" min="16" placeholder="Same" style="width:100px"></span></label>
+</div></section>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill suggested" id="save">Download Cropped Picture</button></div>
+</div>
+</div></main>
+<script src="../../assets/js/cropper.js"></script>
+<script>
+(function () {
+  var $ = T.$, img = null, turns = 0, flip = false, name = "picture", crop = new T.Cropper($("#crop"), { onChange: function (r) { $("#dims").textContent = r.w + " × " + r.h + " px"; } });
+  $("#drop-icon").innerHTML = T.icon("image", "status-icon");
+  function show() { crop.setSource(T.Cropper.transform(img, turns, flip)); }
+  function open(f) { T.decodeImage(f[0]).then(function (i) { img = i; turns = 0; flip = false; name = T.baseName(f[0].name); $("#drop").hidden = true; $("#work").hidden = false; show(); }, function () { T.toast("This picture could not be opened"); }); }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", paste: true, onFiles: open });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+  T.toggleGroup($("#ratio"), function (v) { crop.setAspect(+v); });
+  $("#rotl").addEventListener("click", function () { turns--; show(); }); $("#rotr").addEventListener("click", function () { turns++; show(); });
+  $("#flip").addEventListener("click", function () { flip = !flip; show(); });
+  $("#save").addEventListener("click", function () {
+    var r = crop.rect(), w = T.num($("#outw").value), type = $("#type").value;
+    if (!isFinite(w) || w <= 0) w = r.w; var h = Math.round(r.h * w / r.w);
+    var c = T.Cropper.render(crop.source(), r, w, h, type === "image/jpeg" ? "#ffffff" : null);
+    T.canvasBlob(c, type, 0.92).then(function (b) { T.download(b, name + "-cropped." + { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[type]); });
+  });
+})();
+</script>
+</body>
+</html>

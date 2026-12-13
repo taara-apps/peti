@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Add Page Numbers · Peti</title>
+<meta name="description" content="Number the pages of a PDF, with a preview of each page.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="add-page-numbers">
+<main class="page"><div class="clamp">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a PDF</h2><p id="drop-text">Drop a PDF here, or choose it. It stays on your device.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose File…</button></div></div>
+</div>
+<div class="clamp xl split" id="work" hidden>
+<div class="pane-out">
+  <div class="preview-area pdf-stage"><canvas role="img" aria-label="Preview" id="cv"></canvas></div>
+  <div class="button-row center pager"><button class="btn flat icon-only" id="prev" title="Previous page" aria-label="Previous page"></button><span class="caption" id="pg">–</span><button class="btn flat icon-only" id="next" title="Next page" aria-label="Next page"></button></div>
+</div>
+<div class="pane-in">
+<p class="caption" id="info"></p>
+<div class="toggle-wrap"><div class="toggle-group" id="kind" aria-label="What to add">
+  <button data-value="numbers" aria-pressed="true">Page Numbers</button><button data-value="watermark">Watermark</button>
+</div></div>
+<div id="num-opts">
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Where</span></span><span class="row-suffix"><select id="pos"><option value="bc">Bottom middle</option><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tc">Top middle</option><option value="tr">Top right</option><option value="tl">Top left</option><option value="out">Bottom, outer corner</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Style</span></span><span class="row-suffix"><select id="fmt"><option value="{n}">1</option><option value="Page {n}">Page 1</option><option value="Page {n} of {t}">Page 1 of 12</option><option value="{n} / {t}">1 / 12</option><option value="- {n} -">- 1 -</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">First number</span></span><span class="row-suffix"><input type="number" id="start" value="1" style="width:80px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Skip the first pages</span><span class="row-subtitle">For a cover or a contents page</span></span><span class="row-suffix"><input type="number" id="skip" value="0" min="0" style="width:80px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Count the skipped pages</span><span class="row-subtitle">Off: numbering starts on the first numbered page</span></span><span class="switch"><input type="checkbox" id="count-skipped"><span></span></span></label>
+</div></section>
+</div>
+<div id="wm-opts" hidden>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Text</span></span><span class="row-suffix grow"><input type="text" id="wm-text" value="DRAFT"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Layout</span></span><span class="row-suffix"><select id="wm-layout"><option value="diag">Across the middle</option><option value="flat">Flat in the middle</option><option value="tile">Repeat across the page</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Strength</span></span><span class="row-suffix"><input type="range" id="wm-alpha" min="5" max="100" value="20"> <span id="wm-alpha-v" class="mono slider-v">20%</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Pages</span><span class="row-subtitle">Leave empty for every page, or type such as 1-3, 5</span></span><span class="row-suffix"><input type="text" id="wm-pages" placeholder="All pages" style="width:140px"></span></label>
+</div></section>
+</div>
+<section class="group"><div class="group-header"><h2 class="heading">Text look</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Size</span></span><span class="row-suffix"><input type="range" id="size" min="6" max="96" value="11"> <span id="size-v" class="mono slider-v">11 pt</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Colour</span></span><span class="row-suffix"><input type="color" id="color" value="#3d3846"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Font</span></span><span class="row-suffix"><select id="font"><option value="Helvetica">Sans</option><option value="HelveticaBold">Sans bold</option><option value="TimesRoman">Serif</option><option value="Courier">Mono</option></select></span></label>
+  <label class="row" id="margin-row"><span class="row-text"><span class="row-title">Edge space</span></span><span class="row-suffix"><input type="range" id="margin" min="12" max="72" value="28"> <span id="margin-v" class="mono slider-v">28 pt</span></span></label>
+</div></section>
+<div class="button-row center"><button class="btn pill flat" id="other">Open Another…</button><button class="btn pill suggested" id="go">Save PDF</button></div>
+</div>
+</div></main>
+<script src="../../assets/js/pdfpages.js"></script>
+<script>
+(function () {
+  var $ = T.$, buf = null, src = null, pdf = null, count = 0, view = 1, name = "document", kind = "numbers", libs = null;
+  $("#drop-icon").innerHTML = T.icon("pdf", "status-icon");
+  $("#prev").innerHTML = T.icon("go-previous"); $("#next").innerHTML = T.icon("go-next");
+  var tg = T.toggleGroup($("#kind"), function (v) { kind = v; if (v === "watermark" && $("#size").value === "11") { $("#size").value = 60; $("#color").value = "#c01c28"; } if (v === "numbers" && $("#size").value === "60") { $("#size").value = 11; $("#color").value = "#3d3846"; } update(); });
+  if (T.params().get("mode") === "watermark") { T.setTitle("Add Watermark to PDF"); tg.select("watermark", true); kind = "watermark"; $("#size").value = 60; $("#color").value = "#c01c28"; }
+  function ready() { if (!libs) libs = Promise.all([T.loadPdfJs(), T.loadScript("vendor/pdf-lib.min.js")]).then(function (r) { return { pdfjs: r[0], L: window.PDFLib }; }); return libs; }
+  function rgb(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+  function wmPages() { var v = $("#wm-pages").value.trim(); if (!v) return null; var s = {}; PdfPages.parseRanges(v, count).forEach(function (r) { for (var i = r[0]; i <= r[1]; i++) s[i] = 1; }); return s; }
+  /* Writes the numbers or the watermark onto the pages listed in "only" (1-based), or every page. */
+  function stamp(doc, L, only) {
+    return doc.embedFont(L.StandardFonts[$("#font").value]).then(function (font) {
+      var size = +$("#size").value, col = L.rgb.apply(null, rgb($("#color").value)), m = +$("#margin").value, pages = doc.getPages();
+      var skip = Math.max(0, Math.round(T.num($("#skip").value, 0))), start = Math.round(T.num($("#start").value, 1)), counted = $("#count-skipped").checked;
+      var total = counted ? count + start - 1 : count - skip + start - 1, sel = kind === "watermark" ? wmPages() : null;
+      pages.forEach(function (pg, k) {
+        var n = only ? only[k] : k + 1;
+        var rot = (pg.getRotation().angle % 360 + 360) % 360, sz = pg.getSize(), W = rot % 180 ? sz.height : sz.width, H = rot % 180 ? sz.width : sz.height;
+        /* Draw in the page's upright view, then map to the page's own space when it is turned. */
+        function put(text, x, y, opt) {
+          var a = (opt.rotate || 0), px = x, py = y;
+          if (rot === 90) { px = sz.width - y; py = x; } else if (rot === 180) { px = sz.width - x; py = sz.height - y; } else if (rot === 270) { px = y; py = sz.height - x; }
+          pg.drawText(text, { x: px, y: py, size: opt.size, font: font, color: col, opacity: opt.opacity == null ? 1 : opt.opacity, rotate: L.degrees(a + rot) });
+        }
+        if (kind === "numbers") {
+          if (n <= skip) return;
+          var num = counted ? n + start - 1 : n - skip + start - 1, text = $("#fmt").value.replace("{n}", num).replace("{t}", total), tw = font.widthOfTextAtSize(text, size), pos = $("#pos").value;
+          if (pos === "out") pos = n % 2 ? "br" : "bl";
+          var x = pos[1] === "l" ? m : pos[1] === "r" ? W - m - tw : (W - tw) / 2, y = pos[0] === "t" ? H - m - size * 0.75 : m;
+          put(text, x, y, { size: size });
+        } else {
+          if (sel && !sel[n]) return;
+          var t = $("#wm-text").value; if (!t.trim()) return;
+          var op = +$("#wm-alpha").value / 100, lay = $("#wm-layout").value, w = font.widthOfTextAtSize(t, size), h = size * 0.7;
+          if (lay === "tile") {
+            var gx = w + size * 2, gy = size * 4, ang = 30 * Math.PI / 180;
+            for (var yy = -H; yy < H * 2; yy += gy) for (var xx = -W; xx < W * 2; xx += gx) {
+              var rx = xx * Math.cos(ang) - yy * Math.sin(ang), ry = xx * Math.sin(ang) + yy * Math.cos(ang);
+              if (rx > -w && rx < W + w && ry > -w && ry < H + w) put(t, rx, ry, { size: size, opacity: op, rotate: 30 });
+            }
+          } else {
+            var a = lay === "diag" ? Math.atan2(H, W) : 0, cx = W / 2 - (w / 2) * Math.cos(a) + (h / 2) * Math.sin(a), cy = H / 2 - (w / 2) * Math.sin(a) - (h / 2) * Math.cos(a);
+            put(t, cx, cy, { size: size, opacity: op, rotate: a * 180 / Math.PI });
+          }
+        }
+      });
+    });
+  }
+  var token = 0;
+  /* The preview is the real result: one page is stamped with the same code as the saved file, then drawn. */
+  var update = T.debounce(function () {
+    $("#num-opts").hidden = kind !== "numbers"; $("#wm-opts").hidden = kind !== "watermark"; $("#margin-row").hidden = kind !== "numbers";
+    $("#size-v").textContent = $("#size").value + " pt"; $("#margin-v").textContent = $("#margin").value + " pt"; $("#wm-alpha-v").textContent = $("#wm-alpha").value + "%";
+    if (!src) return; var my = ++token;
+    ready().then(function (lib) {
+      return lib.L.PDFDocument.create().then(function (one) {
+        return one.copyPages(src, [view - 1]).then(function (p) { one.addPage(p[0]); return stamp(one, lib.L, [view]); }).then(function () { return one.save(); });
+      }).then(function (bytes) { return lib.pdfjs.getDocument({ data: bytes }).promise; }).then(function (d) { return d.getPage(1); }).then(function (pg) {
+        if (my !== token) return;
+        var vp0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 900 / Math.max(vp0.width, vp0.height) }), cv = $("#cv");
+        var tmp = document.createElement("canvas"); tmp.width = Math.round(vp.width); tmp.height = Math.round(vp.height);
+        var x = tmp.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, tmp.width, tmp.height);
+        return pg.render({ canvasContext: x, viewport: vp }).promise.then(function () { if (my !== token) return; cv.width = tmp.width; cv.height = tmp.height; cv.getContext("2d").drawImage(tmp, 0, 0); });
+      });
+    }).catch(function (e) { $("#pg").textContent = e && e.message && /Pages go/.test(e.message) ? e.message : $("#pg").textContent; });
+    $("#pg").textContent = "Page " + view + " of " + count; $("#prev").disabled = view <= 1; $("#next").disabled = view >= count;
+  }, 150);
+  $("#prev").addEventListener("click", function () { if (view > 1) { view--; update(); } });
+  $("#next").addEventListener("click", function () { if (view < count) { view++; update(); } });
+  T.onInput($("#work"), update);
+  function open(f) {
+    name = T.baseName(f[0].name);
+    ready().then(function (lib) { return T.readArrayBuffer(f[0]).then(function (b) { buf = b; return lib.L.PDFDocument.load(b, { ignoreEncryption: true }); }); }).then(function (d) {
+      src = d; count = d.getPageCount(); view = 1; $("#info").textContent = f[0].name + " · " + count + " page" + (count === 1 ? "" : "s");
+      $("#drop").hidden = true; $("#work").hidden = false; update();
+    }, function () { T.toast("This file is not a readable PDF"); });
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: ".pdf,application/pdf", onFiles: open });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+  $("#go").addEventListener("click", function () {
+    if (!buf) return; $("#go").disabled = true;
+    ready().then(function (lib) { return lib.L.PDFDocument.load(buf.slice(0), { ignoreEncryption: true }).then(function (d) { return stamp(d, lib.L).then(function () { return d.save(); }); }); })
+      .then(function (bytes) { T.download(new Blob([bytes], { type: "application/pdf" }), name + (kind === "numbers" ? "-numbered" : "-watermarked") + ".pdf"); }, function (e) { T.toast(e && /Pages go|is not a page/.test(e.message) ? e.message : "This PDF could not be saved. A locked PDF may be the cause."); })
+      .then(function () { $("#go").disabled = false; });
+  });
+  update();
+})();
+</script>
+</body>
+</html>

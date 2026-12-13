@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>CSV Viewer · Peti</title>
+<meta name="description" content="Open a CSV file as a table you can search and sort.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="csv-viewer">
+<style>#tbl th { cursor: pointer; user-select: none; } #tbl th.sorted::after { content: " ▲"; font-size: 10px; } #tbl th.sorted.desc::after { content: " ▼"; } .table-wrap { max-height: 70vh; overflow: auto; }</style>
+<main class="page"><div class="clamp wide">
+<div class="status-page" id="empty">
+  <div id="empty-icon"></div>
+  <h2 class="title-1">Open a CSV File</h2>
+  <p>Drop a file here, or paste CSV text below. The file stays on your device.</p>
+  <div class="button-row center"><button class="btn pill suggested" id="open">Open File…</button><button class="btn pill" id="paste">Paste Text…</button></div>
+</div>
+<div id="view" hidden>
+  <div class="button-row" style="flex-wrap:wrap">
+    <input type="search" class="search-entry" id="filter" aria-label="Search rows" placeholder="Search rows" style="flex:1;min-width:180px">
+    <button class="btn" id="open2">Open Another…</button>
+    <button class="btn" id="dl">Download Shown Rows</button>
+  </div>
+  <p class="caption dim-label" id="info"></p>
+  <div class="table-wrap card"><table class="data" id="tbl"><thead></thead><tbody></tbody></table></div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, rows = [], head = [], shown = [], sortCol = -1, desc = false, name = "data";
+  $("#empty-icon").innerHTML = T.icon("folder", "status-icon");
+  function load(text, n) {
+    var all = T.parseCSV(text); if (!all.length) { T.toast("No rows found"); return; }
+    name = n || "data"; head = all[0]; rows = all.slice(1); sortCol = -1;
+    $("#empty").hidden = true; $("#view").hidden = false; draw();
+  }
+  function draw() {
+    var q = $("#filter").value.toLowerCase();
+    shown = rows.filter(function (r) { return !q || r.join("\u0001").toLowerCase().indexOf(q) >= 0; });
+    if (sortCol >= 0) shown.sort(function (a, b) { var x = a[sortCol] || "", y = b[sortCol] || "", nx = T.num(x), ny = T.num(y), c = isFinite(nx) && isFinite(ny) ? nx - ny : x.localeCompare(y, undefined, { numeric: true }); return desc ? -c : c; });
+    $("#tbl thead").innerHTML = "<tr>" + head.map(function (h, i) { return '<th data-i="' + i + '" class="' + (i === sortCol ? "sorted" + (desc ? " desc" : "") : "") + '">' + T.esc(h) + "</th>"; }).join("") + "</tr>";
+    var lim = shown.slice(0, 2000);
+    $("#tbl tbody").innerHTML = lim.map(function (r) { return "<tr>" + head.map(function (_, i) { return "<td>" + T.esc(r[i] == null ? "" : r[i]) + "</td>"; }).join("") + "</tr>"; }).join("");
+    $("#info").textContent = T.fmt(shown.length, 0) + " of " + T.fmt(rows.length, 0) + " rows, " + head.length + " columns" + (shown.length > 2000 ? ". Showing the first 2,000; search to narrow it down." : ".");
+  }
+  $("#tbl").addEventListener("click", function (e) { var th = e.target.closest("th"); if (!th) return; var i = +th.getAttribute("data-i"); if (sortCol === i) desc = !desc; else { sortCol = i; desc = false; } draw(); });
+  $("#filter").addEventListener("input", T.debounce(draw, 150));
+  var dz = T.dropzone(document.querySelector("main"), { accept: ".csv,.tsv,.txt", onFiles: function (f) { T.readText(f[0]).then(function (t) { load(t, T.baseName(f[0].name)); }); } });
+  $("#open").addEventListener("click", dz.open); $("#open2").addEventListener("click", dz.open);
+  $("#paste").addEventListener("click", function () {
+    T.dialog("Paste CSV Text", '<textarea class="view mono" id="pasted" rows="10" style="width:100%"></textarea>', [{ label: "Cancel" }, { label: "Show Table", suggested: true, onClick: function (d) { load(d.querySelector("#pasted").value, "pasted"); } }]);
+  });
+  $("#dl").addEventListener("click", function () { T.download(T.textBlob(T.toCSV([head].concat(shown)), "text/csv"), name + "-filtered.csv"); });
+})();
+</script>
+</body>
+</html>

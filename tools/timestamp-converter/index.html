@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Unix Timestamp · Peti</title>
+<meta name="description" content="Turn a Unix timestamp into a date, and a date into a timestamp.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="timestamp-converter">
+<main class="page"><div class="clamp wide">
+<section class="group"><div class="group-header"><h2 class="heading">Now</h2></div><div class="boxed-list">
+  <div class="row result"><span class="row-text"><span class="row-title">Unix time (seconds)</span></span><span class="value" id="now-s">–</span><button class="btn flat icon-only small" data-copy="now-s" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">Milliseconds</span></span><span class="value" id="now-ms">–</span><button class="btn flat icon-only small" data-copy="now-ms" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">Freeze the clock</span></span><span class="row-suffix"><button class="btn flat" id="pause">Pause</button></span></div>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Timestamp to date</h2><p>Seconds, milliseconds, microseconds or nanoseconds. The size of the number tells which.</p></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Timestamp</span></span><span class="row-suffix grow"><input type="text" id="ts" class="mono" inputmode="numeric" value="1700000000"></span></label>
+  <div class="row"><span class="row-text"><span class="row-title">Read as</span></span><span class="value" id="unit">–</span></div>
+  <div class="row result"><span class="row-text"><span class="row-title">Your time</span></span><span class="value" id="loc">–</span><button class="btn flat icon-only small" data-copy="loc" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">UTC</span></span><span class="value" id="utc">–</span><button class="btn flat icon-only small" data-copy="utc" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">ISO 8601</span></span><span class="value" id="iso">–</span><button class="btn flat icon-only small" data-copy="iso" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">How long ago</span></span><span class="value" id="rel">–</span></div>
+  <label class="row"><span class="row-text"><span class="row-title">Also show in</span></span><span class="row-suffix"><select id="zone"></select></span></label>
+  <div class="row"><span class="row-text"><span class="row-title">That time zone</span></span><span class="value" id="zoned">–</span><button class="btn flat icon-only small" data-copy="zoned" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Date to timestamp</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Date and time</span></span><span class="row-suffix"><input type="datetime-local" id="dt" step="1"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Read the date as</span></span><span class="row-suffix"><select id="dz"><option value="local">My time zone</option><option value="utc">UTC</option></select></span></label>
+  <div class="row result"><span class="row-text"><span class="row-title">Seconds</span></span><span class="value" id="out-s">–</span><button class="btn flat icon-only small" data-copy="out-s" title="Copy" aria-label="Copy"></button></div>
+  <div class="row"><span class="row-text"><span class="row-title">Milliseconds</span></span><span class="value" id="out-ms">–</span><button class="btn flat icon-only small" data-copy="out-ms" title="Copy" aria-label="Copy"></button></div>
+</div></section>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, paused = false;
+  var zones = (Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : ["UTC", "America/New_York", "America/Los_Angeles", "Europe/London", "Europe/Berlin", "Asia/Tokyo", "Australia/Sydney"]);
+  if (zones.indexOf("UTC") < 0) zones = ["UTC"].concat(zones);
+  var here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  $("#zone").innerHTML = zones.map(function (z) { return "<option" + (z === "UTC" ? " selected" : "") + ">" + z + "</option>"; }).join("");
+  var saved = T.store("zone"); if (saved && zones.indexOf(saved) >= 0) $("#zone").value = saved;
+  function tick() { if (paused) return; var n = Date.now(); $("#now-s").textContent = Math.floor(n / 1000); $("#now-ms").textContent = n; }
+  setInterval(tick, 1000); tick();
+  $("#pause").addEventListener("click", function () { paused = !paused; this.textContent = paused ? "Start Again" : "Pause"; tick(); });
+  var full = { dateStyle: "full", timeStyle: "long" };
+  function rel(ms) {
+    var d = (ms - Date.now()) / 1000, a = Math.abs(d), rtf = new Intl.RelativeTimeFormat(T.LOCALE, { numeric: "auto" });
+    var u = [[60, "second", 1], [3600, "minute", 60], [86400, "hour", 3600], [604800, "day", 86400], [2629800, "week", 604800], [31557600, "month", 2629800], [Infinity, "year", 31557600]];
+    for (var i = 0; i < u.length; i++) if (a < u[i][0]) return rtf.format(Math.round(d / u[i][2]), u[i][1]);
+  }
+  /* Picks the unit from the number of digits: 10 digits is seconds until the year 2286. */
+  function toMs(s) {
+    s = s.trim().replace(/[\s,_]/g, ""); if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
+    var n = +s, a = Math.abs(n), digits = s.replace(/^-/, "").split(".")[0].length;
+    if (digits <= 11) return [n * 1000, "seconds"]; if (digits <= 14) return [n, "milliseconds"];
+    if (digits <= 17) return [n / 1000, "microseconds"]; return [n / 1e6, "nanoseconds"];
+  }
+  function show() {
+    var r = toMs($("#ts").value), ids = ["unit", "loc", "utc", "iso", "rel", "zoned"];
+    if (!r || !isFinite(new Date(r[0]).getTime())) { ids.forEach(function (id) { $("#" + id).textContent = "–"; }); $("#unit").textContent = "Type a whole number, such as 1700000000"; return; }
+    var d = new Date(r[0]);
+    $("#unit").textContent = r[1]; $("#loc").textContent = d.toLocaleString(T.LOCALE, Object.assign({ timeZone: here }, full));
+    $("#utc").textContent = d.toLocaleString(T.LOCALE, Object.assign({ timeZone: "UTC" }, full)); $("#iso").textContent = d.toISOString(); $("#rel").textContent = rel(r[0]);
+    $("#zoned").textContent = d.toLocaleString(T.LOCALE, Object.assign({ timeZone: $("#zone").value }, full));
+  }
+  function back() {
+    var v = $("#dt").value; if (!v) { $("#out-s").textContent = $("#out-ms").textContent = "–"; return; }
+    if (v.length === 16) v += ":00";
+    var ms = $("#dz").value === "utc" ? Date.parse(v + "Z") : new Date(v).getTime();
+    $("#out-s").textContent = Math.floor(ms / 1000); $("#out-ms").textContent = ms;
+  }
+  function pad(n) { return ("0" + n).slice(-2); }
+  var n = new Date(); $("#dt").value = n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate()) + "T" + pad(n.getHours()) + ":" + pad(n.getMinutes()) + ":00";
+  T.onInput($("#ts"), show, 80); $("#zone").addEventListener("change", function () { T.store("zone", this.value); show(); });
+  T.onInput($("#dt").closest(".group"), back, 80);
+  var p = T.params(); if (p.get("t")) $("#ts").value = p.get("t");
+  show(); back();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Add Watermark · Peti</title>
+<meta name="description" content="Put your name or logo on photos before you share them.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="watermark-image">
+<main class="page"><div class="clamp wide">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Add Pictures</h2><p>Drop pictures here, paste them, or choose files. The same mark goes on every picture.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Pictures…</button></div></div>
+</div>
+<div class="clamp xl split" id="work" hidden>
+<div class="pane-out">
+  <div class="preview-area checker photo-stage"><canvas role="img" aria-label="Preview" id="cv"></canvas></div>
+  <div class="thumb-grid" id="grid" style="margin-top:12px"></div>
+  <div class="button-row center" style="margin-top:12px"><button class="btn" id="more">Add More…</button><button class="btn flat" id="clear">Clear</button></div>
+</div>
+<div class="pane-in">
+<div class="toggle-wrap"><div class="toggle-group" id="kind" aria-label="Kind of mark">
+  <button data-value="text" aria-pressed="true">Text</button><button data-value="logo">Logo</button>
+</div></div>
+<section class="group" id="text-grp"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Text</span></span><span class="row-suffix grow"><input type="text" id="text" value="© Your Name"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Colour</span></span><span class="row-suffix"><input type="color" id="color" value="#ffffff"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Dark outline</span><span class="row-subtitle">Keeps light text readable on bright parts</span></span><span class="switch"><input type="checkbox" id="shadow" checked><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Font</span></span><span class="row-suffix"><select id="font"><option value="600 {s}px Inter, system-ui, sans-serif">Sans</option><option value="italic 600 {s}px Georgia, serif">Serif</option><option value="600 {s}px ui-monospace, Menlo, monospace">Mono</option></select></span></label>
+</div></section>
+<section class="group" id="logo-grp" hidden><div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Logo picture</span><span class="row-subtitle">A PNG with a see-through background works best</span></span><span class="row-suffix"><button class="btn" id="logo-pick">Choose…</button></span></div>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Place</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Position</span></span><span class="row-suffix"><select id="pos"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option><option value="c">Middle</option><option value="tile">Repeat across</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Size</span></span><span class="row-suffix"><input type="range" id="size" min="2" max="40" value="6"> <span id="size-v" class="mono slider-v">6%</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Strength</span></span><span class="row-suffix"><input type="range" id="alpha" min="10" max="100" value="70"> <span id="alpha-v" class="mono slider-v">70%</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Edge space</span></span><span class="row-suffix"><input type="range" id="margin" min="0" max="10" value="3"> <span id="margin-v" class="mono slider-v">3%</span></span></label>
+  <label class="row" id="tilt-row" hidden><span class="row-text"><span class="row-title">Tilt</span></span><span class="row-suffix"><input type="range" id="tilt" min="-60" max="60" value="-30"> <span id="tilt-v" class="mono slider-v">-30°</span></span></label>
+</div></section>
+<section class="group"><div class="group-header"><h2 class="heading">Save</h2></div><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Save as</span></span><span class="row-suffix"><select id="type"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></span></label>
+</div></section>
+<div class="button-row center"><button class="btn pill suggested" id="save">Download</button></div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, files = [], sel = 0, cv = $("#cv"), kind = "text", logo = null;
+  $("#drop-icon").innerHTML = T.icon("image", "status-icon");
+  var saved = T.store("wm-text"); if (saved) $("#text").value = saved;
+  /* Sizes are a share of the picture's shorter side, so the preview matches the full-size file. */
+  function render(src) {
+    var c = document.createElement("canvas"), W = src.width, H = src.height; c.width = W; c.height = H;
+    var x = c.getContext("2d"), short = Math.min(W, H), size = short * +$("#size").value / 100, m = short * +$("#margin").value / 100, pos = $("#pos").value;
+    x.drawImage(src, 0, 0); x.globalAlpha = +$("#alpha").value / 100;
+    var mw, mh, drawMark;
+    if (kind === "text") {
+      var t = $("#text").value; if (!t.trim()) return c;
+      x.font = $("#font").value.replace("{s}", Math.max(6, Math.round(size))); mw = x.measureText(t).width; mh = size;
+      drawMark = function (X, Y) {
+        x.textBaseline = "middle"; x.textAlign = "center";
+        if ($("#shadow").checked) { x.lineWidth = Math.max(1, size / 12); x.strokeStyle = "rgba(0,0,0,0.6)"; x.lineJoin = "round"; x.strokeText(t, X, Y); }
+        x.fillStyle = $("#color").value; x.fillText(t, X, Y);
+      };
+    } else {
+      if (!logo) return c;
+      mh = size * 2; mw = mh * logo.width / logo.height;
+      if (mw > W * 0.9) { mw = W * 0.9; mh = mw * logo.height / logo.width; }
+      drawMark = function (X, Y) { x.drawImage(logo, X - mw / 2, Y - mh / 2, mw, mh); };
+    }
+    if (pos === "tile") {
+      var a = +$("#tilt").value * Math.PI / 180, gx = mw + size * 3, gy = mh + size * 3, R = Math.hypot(W, H);
+      x.save(); x.translate(W / 2, H / 2); x.rotate(a);
+      for (var yy = -R / 2, row = 0; yy < R / 2 + gy; yy += gy, row++) for (var xx = -R / 2 + (row % 2) * gx / 2; xx < R / 2 + gx; xx += gx) drawMark(xx, yy);
+      x.restore(); return c;
+    }
+    var X = pos[1] === "l" ? m + mw / 2 : pos[1] === "r" ? W - m - mw / 2 : W / 2, Y = pos[0] === "t" ? m + mh / 2 : pos[0] === "b" ? H - m - mh / 2 : H / 2;
+    if (pos === "c") { X = W / 2; Y = H / 2; }
+    drawMark(X, Y); return c;
+  }
+  function small(img) { var s = Math.min(1, 1000 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s)); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c; }
+  var queued = false;
+  function draw() {
+    $("#size-v").textContent = $("#size").value + "%"; $("#alpha-v").textContent = $("#alpha").value + "%"; $("#margin-v").textContent = $("#margin").value + "%"; $("#tilt-v").textContent = $("#tilt").value + "°";
+    $("#tilt-row").hidden = $("#pos").value !== "tile"; $("#text-grp").hidden = kind !== "text"; $("#logo-grp").hidden = kind !== "logo";
+    var item = files[sel]; if (!item || !item.small || queued) return; queued = true;
+    requestAnimationFrame(function () { queued = false; var c = render(item.small); cv.width = c.width; cv.height = c.height; cv.getContext("2d").drawImage(c, 0, 0); });
+  }
+  function add(list) {
+    list.forEach(function (f) {
+      var item = { file: f, el: T.h('<button type="button" class="thumb"><div class="thumb-img"></div><div class="thumb-name"></div></button>') };
+      item.el.querySelector(".thumb-name").textContent = f.name; $("#grid").appendChild(item.el); files.push(item);
+      item.ready = T.decodeImage(f).then(function (img) { item.img = img; item.small = small(img); item.el.querySelector(".thumb-img").appendChild(small(img)); draw(); },
+        function () { item.el.classList.add("error"); item.el.querySelector(".thumb-name").textContent = "Cannot open " + f.name; });
+    });
+    $("#drop").hidden = files.length > 0; $("#work").hidden = !files.length; mark();
+  }
+  function mark() { T.$$(".thumb", $("#grid")).forEach(function (t, i) { t.classList.toggle("selected", i === sel); }); }
+  $("#grid").addEventListener("click", function (e) { var t = e.target.closest(".thumb"); if (!t) return; sel = T.$$(".thumb", $("#grid")).indexOf(t); mark(); draw(); });
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", multiple: true, paste: true, onFiles: add });
+  $("#pick").addEventListener("click", dz.open); $("#more").addEventListener("click", dz.open);
+  $("#clear").addEventListener("click", function () { files = []; sel = 0; $("#grid").innerHTML = ""; $("#drop").hidden = false; $("#work").hidden = true; });
+  var lp = document.createElement("input"); lp.type = "file"; lp.accept = "image/*"; lp.hidden = true; document.body.appendChild(lp);
+  $("#logo-pick").addEventListener("click", function () { lp.click(); });
+  lp.addEventListener("change", function () { if (!lp.files[0]) return; T.decodeImage(lp.files[0]).then(function (i) { logo = i; $("#logo-pick").textContent = T.baseName(lp.files[0].name); draw(); }, function () { T.toast("This logo could not be opened"); }); });
+  T.toggleGroup($("#kind"), function (v) { kind = v; if (v === "logo" && !logo) lp.click(); draw(); });
+  var lastPos = "br";
+  T.onInput($("#work"), function () {
+    var pos = $("#pos").value;
+    if (pos === "tile" && lastPos !== "tile" && $("#alpha").value === "70") { $("#alpha").value = 30; $("#size").value = 5; }
+    lastPos = pos; T.store("wm-text", $("#text").value); draw();
+  });
+  var EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+  $("#save").addEventListener("click", function () {
+    var t = $("#type").value;
+    Promise.all(files.map(function (f) { return f.ready; })).then(function () {
+      return Promise.all(files.filter(function (f) { return f.img; }).map(function (f) { return T.canvasBlob(render(f.img), t, 0.92).then(function (b) { return { name: T.baseName(f.file.name) + "-marked." + EXT[t], blob: b }; }); }));
+    }).then(function (out) { if (out.length === 1) T.download(out[0].blob, out[0].name); else if (out.length) T.zipAndDownload(out, "marked-pictures.zip"); });
+  });
+})();
+</script>
+</body>
+</html>

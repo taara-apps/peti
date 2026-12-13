@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Compare Images · Peti</title>
+<meta name="description" content="Compare two pictures with a slider, or join them side by side.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<script src="../../assets/js/registry.js"></script>
+<script src="../../assets/js/core.js"></script>
+</head>
+<body data-tool="compare-images">
+<style>
+.cmp { position: relative; max-width: 100%; display: inline-block; line-height: 0; border-radius: var(--radius-button); overflow: hidden; touch-action: none; }
+.cmp canvas { max-width: 100%; max-height: 70vh; display: block; }
+.cmp .top { position: absolute; inset: 0; overflow: hidden; }
+.cmp .top canvas { max-width: none; max-height: none; }
+.cmp .line { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 4px rgba(0,0,0,.6); pointer-events: none; }
+.slots { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.slot { min-height: 90px; display: grid; place-items: center; text-align: center; padding: 12px; }
+</style>
+<main class="page"><div class="clamp wide">
+<div class="slots">
+  <div class="card slot" id="slot-a"><div><div class="heading">Before</div><p class="caption dim-label" id="name-a">Drop or choose a picture</p><button class="btn small" id="pick-a">Choose…</button></div></div>
+  <div class="card slot" id="slot-b"><div><div class="heading">After</div><p class="caption dim-label" id="name-b">Drop or choose a picture</p><button class="btn small" id="pick-b">Choose…</button></div></div>
+</div>
+<div id="work" hidden>
+<div class="toggle-wrap"><div class="toggle-group" id="view" aria-label="View">
+  <button data-value="slider" aria-pressed="true">Slider</button><button data-value="side">Side by Side</button><button data-value="diff">Difference</button>
+</div></div>
+<div class="crop-stage" id="stage"></div>
+<p class="caption dim-label" id="note" style="text-align:center"></p>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, A = null, B = null, view = "slider", pos = 0.5;
+  function pick(which) {
+    var d = T.dropzone($("#slot-" + which), { accept: "image/*,.heic,.heif", onFiles: function (f) {
+      T.decodeImage(f[0]).then(function (img) { if (which === "a") A = img; else B = img; $("#name-" + which).textContent = f[0].name + " · " + img.naturalWidth + " × " + img.naturalHeight; draw(); }, function () { T.toast("This picture could not be opened"); });
+    } });
+    $("#pick-" + which).addEventListener("click", d.open);
+  }
+  pick("a"); pick("b");
+  function canvasOf(img, w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h); return c; }
+  function draw() {
+    if (!A || !B) return; $("#work").hidden = false;
+    var w = A.naturalWidth, h = A.naturalHeight, st = $("#stage");
+    $("#note").textContent = A.naturalWidth !== B.naturalWidth || A.naturalHeight !== B.naturalHeight ? "The pictures differ in size, so the After picture is stretched to match the Before picture." : "";
+    var a = canvasOf(A, w, h), b = canvasOf(B, w, h); st.innerHTML = "";
+    if (view === "side") { var g = T.h('<div class="grid-2"></div>'); a.style.maxWidth = b.style.maxWidth = "100%"; g.appendChild(a); g.appendChild(b); st.appendChild(g); return; }
+    if (view === "diff") {
+      var da = a.getContext("2d").getImageData(0, 0, w, h), db = b.getContext("2d").getImageData(0, 0, w, h), changed = 0;
+      for (var i = 0; i < da.data.length; i += 4) {
+        var d = Math.abs(da.data[i] - db.data[i]) + Math.abs(da.data[i + 1] - db.data[i + 1]) + Math.abs(da.data[i + 2] - db.data[i + 2]);
+        if (d > 30) { changed++; da.data[i] = 224; da.data[i + 1] = 27; da.data[i + 2] = 36; da.data[i + 3] = 255; }
+        else { var gr = (da.data[i] + da.data[i + 1] + da.data[i + 2]) / 3 * 0.35 + 160; da.data[i] = da.data[i + 1] = da.data[i + 2] = gr; }
+      }
+      a.getContext("2d").putImageData(da, 0, 0); a.style.maxWidth = "100%"; st.appendChild(a);
+      $("#note").textContent = (changed ? T.fmt(changed / (w * h) * 100, 2) + "% of the pixels changed. Changes are red." : "No visible differences found.") + " " + $("#note").textContent;
+      return;
+    }
+    var wrap = T.h('<div class="cmp"><div class="top"></div><div class="line"></div></div>');
+    wrap.insertBefore(b, wrap.firstChild); wrap.querySelector(".top").appendChild(a); st.appendChild(wrap);
+    function place() { var W = b.clientWidth; a.style.width = W + "px"; wrap.querySelector(".top").style.width = pos * W + "px"; wrap.querySelector(".line").style.left = pos * W + "px"; }
+    requestAnimationFrame(place);
+    function move(e) { var rc = wrap.getBoundingClientRect(); pos = Math.max(0, Math.min(1, (e.clientX - rc.left) / rc.width)); place(); }
+    var down = false;
+    wrap.addEventListener("pointerdown", function (e) { down = true; wrap.setPointerCapture(e.pointerId); move(e); });
+    wrap.addEventListener("pointermove", function (e) { if (down) move(e); });
+    wrap.addEventListener("pointerup", function () { down = false; });
+    window.addEventListener("resize", place);
+  }
+  T.toggleGroup($("#view"), function (v) { view = v; draw(); });
+})();
+</script>
+</body>
+</html>
