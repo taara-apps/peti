@@ -7,6 +7,8 @@ Peti (पेटी, a box or chest) is a set of small tools that run in the brow
 Files, photos and text stay on the visitor's device.
 The site is plain HTML, CSS and JavaScript, so it works on GitHub Pages with no build step.
 
+**Live website:** https://taara-apps.github.io/peti/
+
 ## Preview on your computer
 
 Open a terminal in this folder and run one of these, then open http://localhost:8000
