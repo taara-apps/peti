@@ -9,9 +9,9 @@
 <meta name="description" content="Change words across a text, with a preview of every change.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215e">
-<script src="../../assets/js/registry.js?v=20261215e"></script>
-<script src="../../assets/js/core.js?v=20261215e"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215f">
+<script src="../../assets/js/registry.js?v=20261215f"></script>
+<script src="../../assets/js/core.js?v=20261215f"></script>
 </head>
 <body data-tool="find-replace">
 <main class="page"><div class="clamp xl split">
@@ -19,8 +19,8 @@
   <section class="group"><div class="boxed-list">
     <label class="row"><span class="row-text"><span class="row-title">Find</span></span><span class="row-suffix grow"><input type="text" id="find" value="colour"></span></label>
     <label class="row"><span class="row-text"><span class="row-title">Replace with</span><span class="row-subtitle">Leave empty to delete what is found</span></span><span class="row-suffix grow"><input type="text" id="rep" value="color"></span></label>
-    <label class="row"><span class="row-text"><span class="row-title">Match capitals</span><span class="row-subtitle">Off: Colour and colour are both found</span></span><span class="switch"><input type="checkbox" id="case"><span></span></span></label>
-    <label class="row"><span class="row-text"><span class="row-title">Whole words only</span><span class="row-subtitle">On: “art” does not match inside “start”</span></span><span class="switch"><input type="checkbox" id="word"><span></span></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Match capitals</span><span class="row-subtitle">When on, Colour and colour count as different words</span></span><span class="switch"><input type="checkbox" id="case"><span></span></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Whole words only</span><span class="row-subtitle">When on, “art” does not match inside “start”</span></span><span class="switch"><input type="checkbox" id="word"><span></span></span></label>
     <label class="row"><span class="row-text"><span class="row-title">Keep the capitals of each match</span><span class="row-subtitle">Colour becomes Color, COLOUR becomes COLOR</span></span><span class="switch"><input type="checkbox" id="keepcase" checked><span></span></span></label>
     <label class="row"><span class="row-text"><span class="row-title">Use a regular expression</span><span class="row-subtitle">For example \d+ finds any number. $1 uses a group.</span></span><span class="switch"><input type="checkbox" id="regex"><span></span></span></label>
   </div></section>

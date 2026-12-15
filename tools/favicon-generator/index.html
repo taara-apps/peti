@@ -9,9 +9,9 @@
 <meta name="description" content="Make a website icon from letters, an emoji or a picture, with favicon.ico, phone icons and the code to add.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215e">
-<script src="../../assets/js/registry.js?v=20261215e"></script>
-<script src="../../assets/js/core.js?v=20261215e"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215f">
+<script src="../../assets/js/registry.js?v=20261215f"></script>
+<script src="../../assets/js/core.js?v=20261215f"></script>
 </head>
 <body data-tool="favicon-generator">
 <style>
@@ -30,7 +30,7 @@
 .fv-home .round canvas { border-radius: 50%; }
 .fv-emoji { display: flex; flex-wrap: wrap; gap: 6px; }
 .fv-emoji button { width: 38px; height: 38px; border-radius: 10px; font-size: 20px; line-height: 1; }
-pre.fv-code { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--entry-bg); font: 12.5px/1.6 var(--font-mono, monospace); overflow: auto; white-space: pre; }
+pre.fv-code { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--entry-bg); font: 12.5px/1.6 var(--font-mono, monospace); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 <main class="page"><div class="clamp wide">
 <div class="split">
@@ -65,7 +65,7 @@ pre.fv-code { margin: 0; padding: 12px 14px; border-radius: 12px; background: va
   <div class="button-row" style="margin-top:10px"><button class="btn flat small" id="theme">See on Dark</button></div>
 </section>
 <section class="group"><div class="group-header"><h2 class="heading">Download</h2><p>Seven files: favicon.ico, PNGs in five sizes and a web manifest.</p></div>
-  <div class="button-row"><button class="btn suggested pill" id="zip">Download All as ZIP</button><button class="btn" id="ico">favicon.ico Only</button></div>
+  <div class="button-row"><button class="btn suggested pill" id="zip">Download All as ZIP</button><button class="btn pill" id="ico">favicon.ico Only</button></div>
 </section>
 <section class="group"><div class="group-header"><h2 class="heading">Put this in your page</h2><p>Inside the &lt;head&gt; tag, with the files in your site's top folder.</p></div>
   <pre class="fv-code" id="code"></pre>

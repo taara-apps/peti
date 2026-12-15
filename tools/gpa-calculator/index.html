@@ -9,9 +9,9 @@
 <meta name="description" content="Work out your GPA from grades and credits.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215e">
-<script src="../../assets/js/registry.js?v=20261215e"></script>
-<script src="../../assets/js/core.js?v=20261215e"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215f">
+<script src="../../assets/js/registry.js?v=20261215f"></script>
+<script src="../../assets/js/core.js?v=20261215f"></script>
 </head>
 <body data-tool="gpa-calculator">
 <main class="page"><div class="clamp xl split">
@@ -46,7 +46,7 @@
     $("#scale-note").textContent = SCALES[scale].note;
     $("#courses").innerHTML = rows.map(function (r, i) {
       return '<div class="row"><span class="row-suffix grow"><input type="text" data-i="' + i + '" data-k="name" value="' + T.esc(r.name) + '" aria-label="Course name"></span>' +
-        '<input type="number" data-i="' + i + '" data-k="cr" value="' + r.cr + '" min="0" step="0.5" style="width:70px" aria-label="Credits" title="Credits">' +
+        '<input type="number" data-i="' + i + '" data-k="cr" value="' + r.cr + '" min="0" step="0.5" style="width:64px;flex:none" aria-label="Credits" title="Credits">' +
         '<select data-i="' + i + '" data-k="g" aria-label="Grade">' + g.map(function (x, j) { return '<option value="' + j + '"' + (j === +r.g ? " selected" : "") + ">" + x[0] + " (" + x[1] + ")</option>"; }).join("") + "</select>" +
         '<button class="btn flat icon-only small" data-del="' + i + '" title="Remove Course" aria-label="Remove Course">' + T.icon("trash") + "</button></div>";
     }).join("");
