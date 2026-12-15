@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Redact PDF · Peti</title>
+<meta name="description" content="Black out names, numbers and other private parts of a PDF, so the text under the boxes is gone for good. The file stays on your device.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215k">
+<script src="../../assets/js/registry.js?v=20261215k"></script>
+<script src="../../assets/js/core.js?v=20261215k"></script>
+</head>
+<body data-tool="redact-pdf">
+<main class="page"><div class="clamp">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a PDF to Redact</h2><p>Drop a PDF here, or choose it. It stays on your device.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose File…</button></div></div>
+</div>
+<div class="clamp xl split" id="work" hidden>
+<div class="pane-out">
+  <div class="preview-area pdf-stage" id="stage"></div>
+  <div class="button-row center pager"><button class="btn flat icon-only" id="prev" title="Previous page" aria-label="Previous page"></button><span class="caption" id="pg">–</span><button class="btn flat icon-only" id="next" title="Next page" aria-label="Next page"></button></div>
+  <p class="caption dim-label" style="text-align:center">Tap the page to add a black box. Drag a box to move it, or drag its corner to resize it.</p>
+</div>
+<div class="pane-in">
+<p class="caption" id="info"></p>
+<h2 class="heading">Find and black out</h2>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Words</span><span class="row-subtitle">Separate several with commas</span></span><span class="row-suffix grow"><input type="text" id="find" placeholder="Name, account number…" autocomplete="off"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Email addresses</span></span><span class="switch"><input type="checkbox" id="f-mail"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Phone numbers</span></span><span class="switch"><input type="checkbox" id="f-phone"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Long numbers</span><span class="row-subtitle">8 digits or more, such as card or account numbers</span></span><span class="switch"><input type="checkbox" id="f-num"><span></span></span></label>
+</div></section>
+<div class="button-row"><button class="btn" id="mark">Mark on All Pages</button></div>
+<p class="caption dim-label" id="found" aria-live="polite"></p>
+
+<h2 class="heading">Boxes</h2>
+<p class="caption dim-label" id="count">No boxes yet.</p>
+<div class="button-row"><button class="btn flat" id="clear-page" disabled>Remove from This Page</button><button class="btn flat" id="clear-all" disabled>Remove All</button></div>
+
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Remove document details</span><span class="row-subtitle">Title, author, subject and keywords</span></span><span class="switch"><input type="checkbox" id="meta" checked><span></span></span></label>
+</div></section>
+
+<div class="button-row center"><button class="btn pill flat" id="other">Open Another…</button><button class="btn pill suggested" id="go" disabled>Save Redacted PDF</button></div>
+<p class="caption dim-label">Pages with boxes are saved as pictures, so the text under the boxes is removed and cannot be copied back. You can no longer select or search the text on those pages. Other pages stay as they are. Check the saved file before you share it.</p>
+</div>
+</div></main>
+<script src="../../assets/js/pdfstage.js?v=20261215k"></script>
+<script>
+(function () {
+  var $ = T.$, name = "document", BOX = "#000000";
+  $("#drop-icon").innerHTML = T.icon("pdf", "status-icon");
+  $("#prev").innerHTML = T.icon("go-previous"); $("#next").innerHTML = T.icon("go-next");
+
+  var stage = new PdfStage($("#stage"), {
+    onPage: function (v, n) { $("#pg").textContent = "Page " + (v + 1) + " of " + n; $("#prev").disabled = v <= 0; $("#next").disabled = v >= n - 1; counts(); },
+    onChange: counts,
+    onPlace: function (page, fx, fy) {
+      var w = 0.3, h = 16 / stage.pageSize.h;
+      stage.add({ fill: BOX, label: "Black box", x: Math.max(0, Math.min(1 - w, fx - w / 2)), y: Math.max(0, Math.min(1 - h, fy - h / 2)), w: w, h: h });
+    }
+  });
+  function pagesWithBoxes() { var s = {}; stage.items.forEach(function (x) { s[x.page] = 1; }); return Object.keys(s).length; }
+  function counts() {
+    var all = stage.items.length, here = stage.items.filter(function (x) { return x.page === stage.view; }).length, pw = pagesWithBoxes();
+    $("#count").textContent = all ? all + " box" + (all === 1 ? "" : "es") + " on " + pw + " page" + (pw === 1 ? "" : "s") + ", " + here + " on this page." : "No boxes yet.";
+    $("#clear-page").disabled = !here; $("#clear-all").disabled = !all; $("#go").disabled = !all;
+  }
+
+  /* Text search: turns each match into a box over the upright page. */
+  function patterns() {
+    var list = [];
+    $("#find").value.split(",").forEach(function (w) { w = w.trim(); if (w) list.push(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*"), "gi")); });
+    if ($("#f-mail").checked) list.push(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g);
+    if ($("#f-phone").checked) list.push(/(\+?\d[\d ().-]{7,}\d)/g);
+    if ($("#f-num").checked) list.push(/\d(?:[ -]?\d){7,}/g);
+    return list;
+  }
+  var mctx = document.createElement("canvas").getContext("2d");
+  function boxesOnPage(pg, list) {
+    return pg.getTextContent().then(function (tc) {
+      var vp = pg.getViewport({ scale: 1 }), out = [];
+      tc.items.forEach(function (it) {
+        if (!it.str || !it.width) return;
+        var t = it.transform, fh = Math.hypot(t[2], t[3]) || Math.hypot(t[0], t[1]), st = tc.styles[it.fontName] || {};
+        mctx.font = "100px " + (st.fontFamily || "sans-serif");
+        var full = mctx.measureText(it.str).width || it.str.length, at = function (n) { return mctx.measureText(it.str.slice(0, n)).width / full; }, padX = 0.2 * fh / it.width;
+        list.forEach(function (re) {
+          re.lastIndex = 0; var m;
+          while ((m = re.exec(it.str))) {
+            if (!m[0]) { re.lastIndex++; continue; }
+            var a = at(m.index) - padX, b = at(m.index + m[0].length) + padX, ux = t[0] / (Math.hypot(t[0], t[1]) || 1), uy = t[1] / (Math.hypot(t[0], t[1]) || 1);
+            // Corners of the match along the text's own direction, then the page's view.
+            var pts = [[a, -0.25], [b, -0.25], [b, 1.0], [a, 1.0]].map(function (q) {
+              var px = t[4] + ux * it.width * q[0] - uy * fh * q[1], py = t[5] + uy * it.width * q[0] + ux * fh * q[1];
+              return vp.convertToViewportPoint(px, py);
+            });
+            var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; }), pad = 1;
+            var x0 = Math.min.apply(0, xs) - pad, x1 = Math.max.apply(0, xs) + pad, y0 = Math.min.apply(0, ys) - pad, y1 = Math.max.apply(0, ys) + pad;
+            out.push({ x: Math.max(0, x0 / vp.width), y: Math.max(0, y0 / vp.height), w: Math.min(1, (x1 - x0) / vp.width), h: Math.min(1, (y1 - y0) / vp.height), text: m[0] });
+          }
+        });
+      });
+      return out;
+    });
+  }
+  $("#mark").addEventListener("click", function () {
+    var list = patterns();
+    if (!list.length) { T.toast("Type a word, or turn on a kind of text to find"); $("#find").focus(); return; }
+    $("#mark").disabled = true; $("#found").textContent = "Looking…";
+    var total = 0, pages = 0, chain = Promise.resolve();
+    for (var i = 0; i < stage.count; i++) (function (i) {
+      chain = chain.then(function () { return stage.pdf.getPage(i + 1); }).then(function (pg) { return boxesOnPage(pg, list); }).then(function (bs) {
+        var added = 0;
+        bs.forEach(function (b) {
+          var dup = stage.items.some(function (x) { return x.page === i && Math.abs(x.x - b.x) < 0.002 && Math.abs(x.y - b.y) < 0.002 && Math.abs(x.w - b.w) < 0.002; });
+          if (!dup) { stage.items.push({ id: String(++stage._seq), page: i, fill: BOX, label: "Black box over found text", x: b.x, y: b.y, w: b.w, h: b.h }); added++; }
+        });
+        total += added; if (added) pages++;
+      });
+    })(i);
+    chain.then(function () {
+      stage.drawItems(); stage._changed();
+      $("#found").textContent = total ? "Marked " + total + " match" + (total === 1 ? "" : "es") + " on " + pages + " page" + (pages === 1 ? "" : "s") + ". Check each page, because text inside pictures or scans is not found." : "No matches found. Text inside pictures or scans cannot be found, so add boxes by hand there.";
+    }, function () { $("#found").textContent = "The text of this PDF could not be read. Add boxes by hand."; })
+      .then(function () { $("#mark").disabled = false; });
+  });
+
+  $("#clear-page").addEventListener("click", function () { stage.clear(stage.view); });
+  $("#clear-all").addEventListener("click", function () { stage.clear(); });
+  $("#prev").addEventListener("click", function () { stage.show(stage.view - 1); });
+  $("#next").addEventListener("click", function () { stage.show(stage.view + 1); });
+
+  function open(f) {
+    name = T.baseName(f[0].name); $("#found").textContent = "";
+    T.readArrayBuffer(f[0]).then(function (b) { return stage.open(b); }).then(function () {
+      $("#info").textContent = f[0].name + " · " + stage.count + " page" + (stage.count === 1 ? "" : "s");
+      $("#drop").hidden = true; $("#work").hidden = false; counts();
+    }, function () { T.toast("This file is not a readable PDF"); });
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: ".pdf,application/pdf", onFiles: open });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+
+  /* Draws one page upright at about 200 dots per inch, paints its boxes, and returns JPEG bytes. */
+  function flatten(i, items) {
+    return stage.pdf.getPage(i + 1).then(function (pg) {
+      var vp0 = pg.getViewport({ scale: 1 }), s = Math.min(200 / 72, 5000 / Math.max(vp0.width, vp0.height)), vp = pg.getViewport({ scale: s });
+      var c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+      return pg.render({ canvasContext: x, viewport: vp }).promise.then(function () {
+        x.fillStyle = BOX;
+        items.forEach(function (b) { x.fillRect(Math.floor(b.x * c.width), Math.floor(b.y * c.height), Math.ceil(b.w * c.width) + 1, Math.ceil(b.h * c.height) + 1); });
+        return T.canvasBlob(c, "image/jpeg", 0.9);
+      }).then(function (blob) { return T.readArrayBuffer(blob); }).then(function (buf) { return { buf: buf, w: vp0.width, h: vp0.height }; });
+    });
+  }
+  $("#go").addEventListener("click", function () {
+    if (!stage.items.length) return; $("#go").disabled = true; $("#go").textContent = "Saving…";
+    var byPage = {}; stage.items.forEach(function (b) { (byPage[b.page] = byPage[b.page] || []).push(b); });
+    var nums = Object.keys(byPage).map(Number).sort(function (a, b) { return a - b; });
+    PdfStage.ready().then(function (lib) {
+      var L = lib.L;
+      return L.PDFDocument.load(stage.buf.slice(0), { ignoreEncryption: true }).then(function (doc) {
+        return nums.reduce(function (p, i) {
+          return p.then(function () { return flatten(i, byPage[i]); }).then(function (r) {
+            return doc.embedJpg(r.buf).then(function (img) {
+              doc.removePage(i); var np = doc.insertPage(i, [r.w, r.h]); np.drawImage(img, { x: 0, y: 0, width: r.w, height: r.h });
+            });
+          });
+        }, Promise.resolve()).then(function () {
+          if ($("#meta").checked) { doc.setTitle(""); doc.setAuthor(""); doc.setSubject(""); doc.setKeywords([]); doc.setCreator("Peti"); doc.setProducer("Peti"); }
+          return doc.save();
+        });
+      });
+    }).then(function (bytes) {
+      T.download(new Blob([bytes], { type: "application/pdf" }), name + "-redacted.pdf");
+      T.toast("Redacted PDF saved. " + nums.length + " page" + (nums.length === 1 ? " was" : "s were") + " saved as pictures.");
+    }, function () { T.toast("This PDF could not be saved. A locked PDF may be the cause."); })
+      .then(function () { $("#go").disabled = false; $("#go").textContent = "Save Redacted PDF"; });
+  });
+})();
+</script>
+</body>
+</html>

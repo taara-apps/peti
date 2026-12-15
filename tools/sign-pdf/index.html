@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Sign PDF · Peti</title>
+<meta name="description" content="Put your signature, initials or the date on a PDF, and save it. The file stays on your device.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215k">
+<script src="../../assets/js/registry.js?v=20261215k"></script>
+<script src="../../assets/js/core.js?v=20261215k"></script>
+<style>
+.sig-pad { display: block; width: 100%; height: 150px; background: #fff; border: 1px solid var(--card-border); border-radius: var(--radius-card); touch-action: none; cursor: crosshair; }
+.sig-preview { display: flex; align-items: center; justify-content: center; min-height: 70px; padding: 8px; background: #fff; border: 1px solid var(--card-border); border-radius: var(--radius-card); }
+.sig-preview img { max-width: 100%; max-height: 90px; }
+</style>
+</head>
+<body data-tool="sign-pdf">
+<main class="page"><div class="clamp">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a PDF to Sign</h2><p>Drop a PDF here, or choose it. It stays on your device.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose File…</button></div></div>
+</div>
+<div class="clamp xl split" id="work" hidden>
+<div class="pane-out">
+  <div class="preview-area pdf-stage" id="stage"></div>
+  <div class="button-row center pager"><button class="btn flat icon-only" id="prev" title="Previous page" aria-label="Previous page"></button><span class="caption" id="pg">–</span><button class="btn flat icon-only" id="next" title="Next page" aria-label="Next page"></button></div>
+  <p class="caption dim-label" style="text-align:center">Tap the page to put your signature there. Drag a box to move it, or drag its corner to resize it.</p>
+</div>
+<div class="pane-in">
+<p class="caption" id="info"></p>
+<h2 class="heading">Your signature</h2>
+<div class="toggle-wrap"><div class="toggle-group" id="how" aria-label="How to make the signature">
+  <button data-value="draw" aria-pressed="true">Draw</button><button data-value="type">Type</button><button data-value="picture">Picture</button>
+</div></div>
+<div id="draw-box"><canvas class="sig-pad" id="pad" aria-label="Draw your signature here"></canvas>
+  <div class="button-row"><button class="btn flat" id="pad-clear">Clear</button></div></div>
+<div id="type-box" hidden><section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Name</span></span><span class="row-suffix grow"><input type="text" id="name" placeholder="Your name" autocomplete="name"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Style</span></span><span class="row-suffix"><select id="font"><option>Dancing Script</option><option>Caveat</option><option>Great Vibes</option></select></span></label>
+</div></section></div>
+<div id="pic-box" hidden><div class="button-row"><button class="btn" id="pic-pick">Choose Picture…</button></div>
+  <p class="caption dim-label">A photo of your signature on white paper works. The paper becomes clear.</p></div>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Ink</span></span><span class="row-suffix"><select id="ink"><option value="#111111">Black</option><option value="#1a3f9e">Blue</option></select></span></label>
+</div></section>
+<div class="sig-preview" id="sig-preview"><span class="dim-label">Your signature shows here</span></div>
+<div class="button-row"><button class="btn suggested" id="add-sig" disabled>Add Signature</button></div>
+
+<h2 class="heading">Text</h2>
+<section class="group"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Text</span><span class="row-subtitle">Such as the date, your initials or your printed name</span></span><span class="row-suffix grow"><input type="text" id="txt"></span></label>
+</div></section>
+<div class="button-row"><button class="btn" id="add-txt">Add Text</button><button class="btn flat" id="add-date">Add Today's Date</button></div>
+
+<h2 class="heading">Boxes on the page</h2>
+<p class="caption dim-label" id="count">No boxes yet.</p>
+<div class="button-row"><button class="btn" id="every" disabled>Copy to Every Page</button><button class="btn flat" id="clear-page" disabled>Remove from This Page</button></div>
+
+<div class="button-row center"><button class="btn pill flat" id="other">Open Another…</button><button class="btn pill suggested" id="go" disabled>Save Signed PDF</button></div>
+<p class="caption dim-label">The signature is drawn onto the pages. It is not a certified digital signature.</p>
+</div>
+</div></main>
+<script src="../../assets/js/pdfstage.js?v=20261215k"></script>
+<script>
+(function () {
+  var $ = T.$, name = "document", how = "draw", sig = null, picImg = null;
+  $("#drop-icon").innerHTML = T.icon("pen", "status-icon");
+  $("#prev").innerHTML = T.icon("go-previous"); $("#next").innerHTML = T.icon("go-next");
+  var today = new Date().toLocaleDateString(T.LOCALE, { year: "numeric", month: "long", day: "numeric" });
+  $("#txt").value = today;
+  [["Caveat", "caveat"], ["Dancing Script", "dancing-script"], ["Great Vibes", "great-vibes"]].forEach(function (f) {
+    if (!window.FontFace || !document.fonts) return;
+    var ff = new FontFace(f[0], "url(../../assets/fonts/hand/" + f[1] + ".woff2)"); document.fonts.add(ff); ff.load().then(function () { if (how === "type") makeSig(); }, function () {});
+  });
+
+  var stage = new PdfStage($("#stage"), {
+    onPage: function (v, n) { $("#pg").textContent = "Page " + (v + 1) + " of " + n; $("#prev").disabled = v <= 0; $("#next").disabled = v >= n - 1; counts(); },
+    onChange: counts,
+    onSelect: counts,
+    onPlace: function (page, fx, fy) { if (sig) addPic(sig, "Signature", 0.3, fx, fy); }
+  });
+  function counts() {
+    var all = stage.items.length, here = stage.items.filter(function (x) { return x.page === stage.view; }).length;
+    $("#count").textContent = all ? all + " box" + (all === 1 ? "" : "es") + " in all, " + here + " on this page." : "No boxes yet.";
+    $("#every").disabled = !stage.get(stage.sel) || stage.count < 2; $("#clear-page").disabled = !here; $("#go").disabled = !all;
+  }
+
+  /* Cuts a canvas down to its inked part, with a little space round it. */
+  function trim(c) {
+    var x = c.getContext("2d"), d = x.getImageData(0, 0, c.width, c.height).data, l = c.width, t = c.height, r = -1, b = -1;
+    for (var y = 0; y < c.height; y++) for (var i = 0; i < c.width; i++) if (d[(y * c.width + i) * 4 + 3] > 8) { if (i < l) l = i; if (i > r) r = i; if (y < t) t = y; if (y > b) b = y; }
+    if (r < 0) return null;
+    var p = Math.round(Math.max(r - l, b - t) * 0.04) + 2; l = Math.max(0, l - p); t = Math.max(0, t - p); r = Math.min(c.width - 1, r + p); b = Math.min(c.height - 1, b + p);
+    var o = document.createElement("canvas"); o.width = r - l + 1; o.height = b - t + 1; o.getContext("2d").drawImage(c, l, t, o.width, o.height, 0, 0, o.width, o.height);
+    return { src: o.toDataURL("image/png"), w: o.width, h: o.height };
+  }
+
+  /* Drawing pad */
+  var pad = $("#pad"), pctx = pad.getContext("2d"), strokes = [], curStroke = null;
+  function sizePad() { var r = pad.getBoundingClientRect(); if (!r.width) return; pad.width = Math.round(r.width * 3); pad.height = Math.round(r.height * 3); paint(); }
+  function paint() {
+    pctx.clearRect(0, 0, pad.width, pad.height); pctx.strokeStyle = $("#ink").value; pctx.lineCap = pctx.lineJoin = "round"; pctx.lineWidth = pad.width / 160;
+    strokes.forEach(function (s) {
+      pctx.beginPath(); pctx.moveTo(s[0][0] * pad.width, s[0][1] * pad.height);
+      for (var i = 1; i < s.length - 1; i++) { var mx = (s[i][0] + s[i + 1][0]) / 2, my = (s[i][1] + s[i + 1][1]) / 2; pctx.quadraticCurveTo(s[i][0] * pad.width, s[i][1] * pad.height, mx * pad.width, my * pad.height); }
+      var e = s[s.length - 1]; pctx.lineTo(e[0] * pad.width + (s.length === 1 ? 0.5 : 0), e[1] * pad.height); pctx.stroke();
+    });
+  }
+  function pt(e) { var r = pad.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
+  pad.addEventListener("pointerdown", function (e) { e.preventDefault(); pad.setPointerCapture && pad.setPointerCapture(e.pointerId); curStroke = [pt(e)]; strokes.push(curStroke); paint(); });
+  pad.addEventListener("pointermove", function (e) { if (!curStroke) return; curStroke.push(pt(e)); paint(); });
+  function endStroke() { if (!curStroke) return; curStroke = null; makeSig(); }
+  pad.addEventListener("pointerup", endStroke); pad.addEventListener("pointercancel", endStroke);
+  $("#pad-clear").addEventListener("click", function () { strokes = []; paint(); makeSig(); });
+
+  function makeSig() {
+    var out = null;
+    if (how === "draw") { paint(); out = strokes.length ? trim(pad) : null; }
+    else if (how === "type") {
+      var t = $("#name").value.trim();
+      if (t) { var c = document.createElement("canvas"); c.width = 1600; c.height = 360; var x = c.getContext("2d"); x.fillStyle = $("#ink").value; x.font = "160px '" + $("#font").value + "', cursive"; x.textBaseline = "middle"; x.fillText(t, 40, 180, 1520); out = trim(c); }
+    } else if (picImg) {
+      var s = Math.min(1, 1600 / Math.max(picImg.width, picImg.height)), c2 = document.createElement("canvas"); c2.width = Math.round(picImg.width * s); c2.height = Math.round(picImg.height * s);
+      var x2 = c2.getContext("2d"); x2.drawImage(picImg, 0, 0, c2.width, c2.height);
+      var id = x2.getImageData(0, 0, c2.width, c2.height), d = id.data, ink = parseInt($("#ink").value.slice(1), 16);
+      for (var i = 0; i < d.length; i += 4) {
+        var lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2], a = Math.max(0, Math.min(255, (200 - lum) * 2.2));
+        d[i] = ink >> 16 & 255; d[i + 1] = ink >> 8 & 255; d[i + 2] = ink & 255; d[i + 3] = Math.min(d[i + 3], a);
+      }
+      x2.putImageData(id, 0, 0); out = trim(c2);
+    }
+    sig = out;
+    $("#sig-preview").innerHTML = sig ? '<img alt="Your signature" src="' + sig.src + '">' : '<span class="dim-label">Your signature shows here</span>';
+    $("#add-sig").disabled = !sig;
+  }
+  T.toggleGroup($("#how"), function (v) { how = v; $("#draw-box").hidden = v !== "draw"; $("#type-box").hidden = v !== "type"; $("#pic-box").hidden = v !== "picture"; if (v === "draw") sizePad(); makeSig(); });
+  $("#name").addEventListener("input", makeSig); $("#font").addEventListener("change", makeSig); $("#ink").addEventListener("change", makeSig);
+  var picIn = document.createElement("input"); picIn.type = "file"; picIn.accept = "image/*";
+  picIn.addEventListener("change", function () {
+    var f = picIn.files[0]; picIn.value = ""; if (!f) return;
+    T.decodeImage(f).then(function (im) { picImg = im; makeSig(); }, function () { T.toast("This picture could not be opened"); });
+  });
+  $("#pic-pick").addEventListener("click", function () { picIn.click(); });
+
+  /* Puts a picture on the current page, w wide (a fraction of the page), centred on fx, fy. */
+  function addPic(p, label, w, fx, fy) {
+    var ps = stage.pageSize, h = w * (p.h / p.w) * (ps.w / ps.h);
+    if (h > 0.5) { w = w * 0.5 / h; h = 0.5; }
+    var x = Math.max(0, Math.min(1 - w, (fx == null ? 0.5 : fx) - w / 2)), y = Math.max(0, Math.min(1 - h, (fy == null ? 0.72 : fy) - h / 2));
+    stage.add({ src: p.src, label: label, x: x, y: y, w: w, h: h, keepRatio: true });
+  }
+  $("#add-sig").addEventListener("click", function () { if (sig) addPic(sig, "Signature", 0.3); });
+  function addText(t) {
+    t = String(t || "").trim(); if (!t) { $("#txt").focus(); return; }
+    var c = document.createElement("canvas"); c.width = 2400; c.height = 160; var x = c.getContext("2d");
+    x.fillStyle = $("#ink").value; x.font = "500 96px Inter, Helvetica, Arial, sans-serif"; x.textBaseline = "middle"; x.fillText(t, 20, 80, 2360);
+    var p = trim(c); if (!p) return;
+    var ps = stage.pageSize, h = 13 / ps.h * 1.25, w = h * (p.w / p.h) * (ps.h / ps.w);
+    if (w > 0.9) { h = h * 0.9 / w; w = 0.9; }
+    stage.add({ src: p.src, label: "Text: " + t, x: Math.max(0, 0.5 - w / 2), y: 0.82, w: w, h: h, keepRatio: true });
+  }
+  $("#add-txt").addEventListener("click", function () { addText($("#txt").value); });
+  $("#add-date").addEventListener("click", function () { addText(today); });
+  $("#every").addEventListener("click", function () {
+    var it = stage.get(stage.sel); if (!it) return;
+    for (var p = 0; p < stage.count; p++) if (p !== it.page) stage.items.push({ id: String(++stage._seq), page: p, src: it.src, fill: it.fill, label: it.label, x: it.x, y: it.y, w: it.w, h: it.h, keepRatio: it.keepRatio });
+    stage._changed(); T.toast("Copied to " + (stage.count - 1) + " more page" + (stage.count === 2 ? "" : "s"));
+  });
+  $("#clear-page").addEventListener("click", function () { stage.clear(stage.view); });
+  $("#prev").addEventListener("click", function () { stage.show(stage.view - 1); });
+  $("#next").addEventListener("click", function () { stage.show(stage.view + 1); });
+
+  function open(f) {
+    name = T.baseName(f[0].name);
+    T.readArrayBuffer(f[0]).then(function (b) { return stage.open(b).then(function () { return PdfStage.ready(); }).then(function (lib) { return lib.L.PDFDocument.load(b.slice(0), { ignoreEncryption: true }); }).then(function (d) {
+      if (d.isEncrypted) T.toast("This PDF is locked, so it may not save");
+      $("#info").textContent = f[0].name + " · " + stage.count + " page" + (stage.count === 1 ? "" : "s");
+    }); }).then(function () { $("#drop").hidden = true; $("#work").hidden = false; sizePad(); counts(); }, function () { T.toast("This file is not a readable PDF"); });
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: ".pdf,application/pdf", onFiles: open });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+  window.addEventListener("resize", T.debounce(function () { if (!$("#work").hidden && how === "draw") sizePad(); }, 200));
+
+  $("#go").addEventListener("click", function () {
+    if (!stage.buf || !stage.items.length) return; $("#go").disabled = true;
+    PdfStage.ready().then(function (lib) {
+      return lib.L.PDFDocument.load(stage.buf.slice(0), { ignoreEncryption: true }).then(function (d) { return PdfStage.stampImages(d, lib.L, stage.items).then(function () { return d.save(); }); });
+    }).then(function (bytes) { T.download(new Blob([bytes], { type: "application/pdf" }), name + "-signed.pdf"); T.toast("Signed PDF saved"); },
+      function () { T.toast("This PDF could not be saved. A locked PDF may be the cause."); })
+      .then(function () { $("#go").disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

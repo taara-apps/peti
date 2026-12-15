@@ -9,9 +9,9 @@
 <meta name="description" content="Make strong random passwords and passphrases.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215j">
-<script src="../../assets/js/registry.js?v=20261215j"></script>
-<script src="../../assets/js/core.js?v=20261215j"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215k">
+<script src="../../assets/js/registry.js?v=20261215k"></script>
+<script src="../../assets/js/core.js?v=20261215k"></script>
 </head>
 <body data-tool="password-generator">
 <main class="page"><div class="clamp xl split">
@@ -32,11 +32,12 @@
   <label class="row"><span class="row-text"><span class="row-title">Leave out look-alikes</span><span class="row-subtitle">Skips I, l, 1, O and 0</span></span><span class="switch"><input type="checkbox" id="similar"><span></span></span></label>
 </div></section>
 <section class="group" id="ph-opts" hidden><div class="boxed-list">
-  <label class="row"><span class="row-text"><span class="row-title">Words</span></span><span class="row-suffix"><input type="range" id="words" min="3" max="12" value="7" style="width:160px"> <span id="words-v" class="mono">7</span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Words</span></span><span class="row-suffix"><input type="range" id="words" min="3" max="12" value="6" style="width:160px"> <span id="words-v" class="mono">6</span></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Separator</span></span><span class="row-suffix"><select id="sep"><option value="-">Hyphen</option><option value=" ">Space</option><option value=".">Dot</option><option value="_">Underscore</option></select></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Capitalise each word</span></span><span class="switch"><input type="checkbox" id="cap" checked><span></span></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Add a number</span></span><span class="switch"><input type="checkbox" id="num" checked><span></span></span></label>
 </div></section>
+<p class="caption dim-label" id="ph-src" hidden></p>
 <p class="caption dim-label">Made on your device with your browser's secure random numbers. Nothing is saved or sent.</p>
 </div>
 </div></main>
@@ -69,10 +70,15 @@
     var label = bits < 50 ? "Weak" : bits < 70 ? "Fair" : bits < 100 ? "Strong" : "Very strong";
     $("#strength").textContent = label + " · about " + Math.round(bits) + " bits of randomness";
   }
-  T.toggleGroup($("#mode"), function (v) { mode = v; $("#pw-opts").hidden = v !== "password"; $("#ph-opts").hidden = v !== "phrase"; make(); });
+  T.toggleGroup($("#mode"), function (v) { mode = v; $("#pw-opts").hidden = v !== "password"; $("#ph-opts").hidden = v !== "phrase"; $("#ph-src").hidden = v !== "phrase"; make(); });
   T.onInput(document.querySelector("main"), function (e) { if (e && e.target && e.target.closest && e.target.closest("[data-copy]")) return; $("#len-v").textContent = $("#len").value; $("#words-v").textContent = $("#words").value; make(); });
   $("#again").addEventListener("click", make);
   make();
+  /* The EFF long list has 7,776 words, so each word adds about 12.9 bits. The short list above stays as a fallback. */
+  fetch(T.ROOT + "assets/data/eff-large-wordlist.txt").then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (t) {
+    var list = t.split(/\r?\n/).filter(function (w) { return /^[a-z-]+$/.test(w); });
+    if (list.length >= 7776) { WORDS = list; $("#ph-src").textContent = "Words come from the EFF long word list of 7,776 words."; if (mode === "phrase") make(); }
+  }, function () {});
 })();
 </script>
 </body>

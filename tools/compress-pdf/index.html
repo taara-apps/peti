@@ -9,9 +9,9 @@
 <meta name="description" content="Make a PDF smaller by saving its pages as lighter pictures.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215j">
-<script src="../../assets/js/registry.js?v=20261215j"></script>
-<script src="../../assets/js/core.js?v=20261215j"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215k">
+<script src="../../assets/js/registry.js?v=20261215k"></script>
+<script src="../../assets/js/core.js?v=20261215k"></script>
 </head>
 <body data-tool="compress-pdf">
 <main class="page"><div class="clamp xl">
@@ -21,8 +21,9 @@
 <div class="pane-in">
 <p class="caption" id="info"></p>
 <div class="toggle-wrap"><div class="toggle-group" id="level" aria-label="Strength">
-  <button data-value="light">Light</button><button data-value="medium" aria-pressed="true">Medium</button><button data-value="strong">Strong</button>
+  <button data-value="light">Light</button><button data-value="medium" aria-pressed="true">Medium</button><button data-value="strong">Strong</button><button data-value="size">Set Size</button>
 </div></div>
+<section class="group" id="size-box" hidden><div class="boxed-list"><div class="row"><span class="row-text"><label class="row-title" for="target">Largest size</label><span class="row-subtitle">Many forms take 1 MB or 2 MB at most</span></span><span class="row-suffix"><input type="number" id="target" value="1" min="0.01" step="any" style="width:80px" aria-label="Largest size"><select id="unit" aria-label="Unit"><option value="1024">KB</option><option value="1048576" selected>MB</option></select></span></div></div></section>
 <p class="caption dim-label" id="level-note" style="text-align:center"></p>
 <section class="group"><div class="boxed-list"><label class="row"><span class="row-text"><span class="row-title">Black and white</span><span class="row-subtitle">Makes scans much smaller</span></span><span class="switch"><input type="checkbox" id="gray"><span></span></span></label></div></section>
 <progress id="prog" max="100" value="0" hidden style="width:100%;margin-top:12px"></progress>
@@ -45,8 +46,15 @@
 (function () {
   var $ = T.$, file = null, buf = null, out = null, level = "medium", pdf = null, origCanvas = null, newCanvas = null;
   var L = { light: [150, 0.8, "150 DPI, good for printing"], medium: [110, 0.65, "110 DPI, good for reading on screen"], strong: [80, 0.5, "80 DPI, smallest, text may blur"] };
+  /* For a set size: steps from sharpest to smallest. The best step that fits is used. */
+  var STEPS = [[150, 0.8], [130, 0.72], [110, 0.65], [96, 0.58], [80, 0.5], [72, 0.42], [60, 0.36], [50, 0.3]], step = 2, fits = true;
+  function target() { var n = T.num($("#target").value) * +$("#unit").value; return n > 0 ? n : 0; }
+  function settings() { return level === "size" ? STEPS[step] : L[level]; }
   $("#drop-icon").innerHTML = T.icon("pdf", "status-icon");
-  function note() { $("#level-note").textContent = L[level][2]; }
+  function note() {
+    $("#size-box").hidden = level !== "size";
+    $("#level-note").textContent = level !== "size" ? L[level][2] : !pdf ? "" : (fits ? "Uses " : "Even the smallest setting is too big. Uses ") + STEPS[step][0] + " DPI" + (STEPS[step][0] < 80 ? ", text may blur" : "");
+  }
   /* Draws one page as a JPG at the chosen sharpness, the same way the saved file is made. */
   function pageJpeg(n, dpi, q, gray) {
     return pdf.getPage(n).then(function (page) {
@@ -63,25 +71,42 @@
   var token = 0;
   /* Makes the first few pages at the chosen strength to show the look and guess the new size. */
   var estimate = T.debounce(function () {
-    if (!pdf) return; var my = ++token, dpi = L[level][0], q = L[level][1], gray = $("#gray").checked, n = Math.min(3, pdf.numPages), total = 0, i = 1;
+    if (!pdf) return; var my = ++token, gray = $("#gray").checked, n = Math.min(3, pdf.numPages);
     $("#estimate").textContent = "Working out the new size…";
-    function step() {
-      if (i > n) return Promise.resolve();
-      return pageJpeg(i, dpi, q, gray).then(function (r) {
-        if (my !== token) return; total += r.blob.size;
-        if (i === 1) { var u = URL.createObjectURL(r.blob), im = new Image(); im.onload = function () { if (my !== token) return; newCanvas = im; paint(im); URL.revokeObjectURL(u); }; im.src = u; }
-        i++; return step();
-      });
+    /* Guesses the whole file's size at one setting, from the first few pages. */
+    function guessAt(s, show) {
+      var total = 0, i = 1;
+      function one() {
+        if (i > n || my !== token) return Promise.resolve(total / n * pdf.numPages + 2000);
+        return pageJpeg(i, s[0], s[1], gray).then(function (r) {
+          total += r.blob.size;
+          if (i === 1 && show) { var u = URL.createObjectURL(r.blob), im = new Image(); im.onload = function () { if (my !== token) return; newCanvas = im; paint(im); URL.revokeObjectURL(u); }; im.src = u; }
+          i++; return one();
+        });
+      }
+      return one();
     }
-    step().then(function () {
+    var pick = Promise.resolve();
+    if (level === "size") {
+      var lo = 0, hi = STEPS.length - 1, goal = target() * 0.95, best = -1;
+      var search = function () {
+        if (lo > hi || my !== token) return Promise.resolve();
+        var mid = (lo + hi) >> 1;
+        return guessAt(STEPS[mid], false).then(function (g) { if (g <= goal) { best = mid; hi = mid - 1; } else lo = mid + 1; return search(); });
+      };
+      pick = search().then(function () { if (my !== token) return; fits = best >= 0; step = fits ? best : STEPS.length - 1; note(); });
+    }
+    pick.then(function () { return my === token ? guessAt(settings(), true) : 0; }).then(function (guess) {
       if (my !== token) return;
-      var guess = total / n * pdf.numPages + 2000, pct = Math.round((1 - guess / file.size) * 100);
+      var pct = Math.round((1 - guess / file.size) * 100);
       $("#estimate").textContent = "About " + T.fmtBytes(guess) + ", " + pct + "% smaller than " + T.fmtBytes(file.size) + ".";
+      if (level === "size" && target()) $("#estimate").textContent += fits ? " Your limit is " + T.fmtBytes(target()) + "." : " This may not fit under " + T.fmtBytes(target()) + ". Try Black and white.";
       if (pct <= 3) $("#estimate").textContent = "This would not make the file smaller (about " + T.fmtBytes(guess) + ", now " + T.fmtBytes(file.size) + "). Try Strong, or Black and white.";
     }, function () { if (my === token) $("#estimate").textContent = ""; });
   }, 200);
   T.toggleGroup($("#level"), function (v) { level = v; note(); estimate(); }); note();
   $("#gray").addEventListener("change", estimate);
+  T.onInput($("#target"), estimate); $("#unit").addEventListener("change", estimate);
   function hold(on) { paint(on ? origCanvas : newCanvas); }
   $("#orig").addEventListener("pointerdown", function () { hold(true); });
   ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { $("#orig").addEventListener(ev, function () { hold(false); }); });
@@ -89,7 +114,7 @@
     file = f[0]; out = null;
     Promise.all([T.loadPdfJs(), T.readArrayBuffer(file)]).then(function (r) { buf = r[1]; return r[0].getDocument({ data: new Uint8Array(buf.slice(0)) }).promise; }).then(function (d) {
       pdf = d; $("#info").textContent = file.name + " · " + d.numPages + " page" + (d.numPages === 1 ? "" : "s") + " · " + T.fmtBytes(file.size);
-      $("#drop").hidden = true; $("#work").hidden = false; $("#result").hidden = true; $("#dl-row").hidden = true;
+      $("#drop").hidden = true; $("#work").hidden = false; $("#result").hidden = true; $("#dl-row").hidden = true; note();
       return pageJpeg(1, 110, 0.95, false).then(function (r) { origCanvas = r.canvas; paint(origCanvas); estimate(); });
     }, function () { T.toast("This PDF could not be read. It may be locked with a password."); });
   }
@@ -98,8 +123,8 @@
   $("#go").addEventListener("click", function () {
     if (!pdf) return;
     $("#go").disabled = true; $("#prog").hidden = false; $("#prog").value = 0;
-    var dpi = L[level][0], q = L[level][1], gray = $("#gray").checked;
-    T.loadScript("vendor/pdf-lib.min.js").then(function () {
+    var gray = $("#gray").checked, goal = level === "size" ? target() : 0, tries = 0;
+    function build(dpi, q) {
       return window.PDFLib.PDFDocument.create().then(function (doc) {
         var i = 1;
         function next() {
@@ -114,13 +139,24 @@
         }
         return next();
       });
-    }).then(function (bytes) {
+    }
+    /* With a set size, tries smaller steps until the file fits, at most three more times. */
+    function run() {
+      var s = settings();
+      return build(s[0], s[1]).then(function (bytes) {
+        if (goal && bytes.length > goal && step < STEPS.length - 1 && tries < 3) { tries++; step++; note(); $("#prog").value = 0; return run(); }
+        return bytes;
+      });
+    }
+    T.loadScript("vendor/pdf-lib.min.js").then(run).then(function (bytes) {
       out = new Blob([bytes], { type: "application/pdf" });
       $("#result").hidden = false; $("#before").textContent = T.fmtBytes(file.size);
       var pct = Math.round((1 - out.size / file.size) * 100);
       $("#after").textContent = T.fmtBytes(out.size) + (pct > 0 ? " (" + pct + "% smaller)" : " (not smaller)");
       $("#dl-row").hidden = pct <= 0;
-      if (pct <= 0) T.toast("This PDF is already small. Try Strong, or keep the original.");
+      if (goal) $("#after").textContent += out.size <= goal ? ", fits under " + T.fmtBytes(goal) : ", still over " + T.fmtBytes(goal);
+      if (goal && out.size > goal) T.toast("The file is still over " + T.fmtBytes(goal) + ". Try Black and white, or split the PDF.");
+      else if (pct <= 0) T.toast("This PDF is already small. Try Strong, or keep the original.");
     }, function () { T.toast("This PDF could not be read. It may be locked with a password."); })
       .then(function () { $("#go").disabled = false; $("#prog").hidden = true; });
   });

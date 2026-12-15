@@ -612,6 +612,7 @@
           '<a class="menu-item" data-home-link>All Tools</a>' +
           '<a class="menu-item" href="' + ROOT + 'tools/widget-maker/index.html">Website Widgets</a>' +
           '<a class="menu-item" href="' + ROOT + 'taara.html">More from Taara</a>' +
+          '<button class="menu-item" data-offline hidden>Use Offline…</button>' +
           '<button class="menu-item" data-about>About ' + esc(window.SITE.name) + "</button>" +
         "</div>" +
       "</div>"
@@ -677,6 +678,8 @@
     anchor.querySelector("[data-about]").addEventListener("click", function () {
       setMenu(false); menuBtn.focus(); aboutDialog();
     });
+    var offBtn = anchor.querySelector("[data-offline]");
+    if (OFFLINE_OK) { offBtn.hidden = false; offBtn.addEventListener("click", function () { setMenu(false); menuBtn.focus(); offlineDialog(); }); }
 
     var footer = h('<footer class="site-footer no-print"></footer>');
     footer.innerHTML = esc(window.SITE.tagline) + ' · A <a href="' + ROOT + 'taara.html">' + esc(window.SITE.developer || "Taara") + '</a> app · <a href="https://github.com/taara-apps" target="_blank" rel="noopener">GitHub</a> · <a href="' + ROOT + 'credits.html">Credits</a>';
@@ -696,6 +699,64 @@
     parseCSV: parseCSV, toCSV: toCSV, debounce: debounce, onInput: onInput, params: params,
     EMBED: EMBED, store: store, toggleGroup: toggleGroup, setTitle: setTitle, dialog: dialog
   };
+
+  /* ---------- Offline use ---------- */
+  /* The service worker keeps each page and file you open. "Save All Tools" fetches the rest now. */
+  var VER = (scriptSrc && (scriptSrc.match(/[?&]v=([\w.-]+)/) || [])[1]) || "1";
+  var OFFLINE_OK = !!(window.caches && navigator.serviceWorker && window.isSecureContext && /^https?:$/.test(location.protocol)) && !EMBED && window.top === window.self;
+  if (OFFLINE_OK) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register(ROOT + "sw.js?v=" + VER).catch(function () {}); });
+  }
+  var OFFLINE_CACHE = "peti-files";
+  var OFFLINE_EXTRA = ["vendor/pdf-lib.min.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs", "vendor/jspdf.umd.min.js", "vendor/jszip.min.js",
+    "vendor/qrcode.js", "vendor/JsBarcode.all.min.js", "vendor/jsQR.js", "vendor/js-yaml.min.js", "vendor/marked.umd.js", "vendor/heic2any.min.js", "vendor/gifenc.js",
+    "assets/data/eff-large-wordlist.txt", "assets/js/pdfstage.js?v=" + VER, "assets/fonts/jetbrains-mono-latin-wght-normal.woff2",
+    "assets/fonts/hand/caveat.woff2", "assets/fonts/hand/dancing-script.woff2", "assets/fonts/hand/great-vibes.woff2",
+    "assets/taara/taara-mark.svg"].concat(["FoxitDingbats.pfb", "FoxitFixed.pfb", "FoxitFixedBold.pfb", "FoxitFixedBoldItalic.pfb", "FoxitFixedItalic.pfb",
+    "FoxitSerif.pfb", "FoxitSerifBold.pfb", "FoxitSerifBoldItalic.pfb", "FoxitSerifItalic.pfb", "FoxitSymbol.pfb", "LiberationSans-Bold.ttf",
+    "LiberationSans-BoldItalic.ttf", "LiberationSans-Italic.ttf", "LiberationSans-Regular.ttf"].map(function (f) { return "vendor/standard_fonts/" + f; }));
+  function offlineList() {
+    var pages = (window.TOOLS || []).filter(function (t) { return !t.path; }).map(function (t) { return { url: ROOT + "tools/" + t.id + "/index.html", page: true }; });
+    var icons = (window.TOOLS || []).map(function (t) { return { url: toolIconSrc(t) }; });
+    return pages.concat(icons, OFFLINE_EXTRA.map(function (p) { return { url: ROOT + p }; }));
+  }
+  function offlineCount() {
+    var pages = (window.TOOLS || []).filter(function (t) { return !t.path; });
+    return caches.open(OFFLINE_CACHE).then(function (c) {
+      return Promise.all(pages.map(function (t) { return c.match(new URL(ROOT + "tools/" + t.id + "/index.html", location.href).href); }));
+    }).then(function (hits) { return { saved: hits.filter(Boolean).length, total: pages.length }; });
+  }
+  function offlineDialog() {
+    var saving = false;
+    var scrim = dialog("Use Offline",
+      '<p>Peti keeps each tool you open, so it works again without a connection. You can also save every tool now. It takes about 7 MB on this device.</p>' +
+      '<div class="boxed-list"><div class="row"><span class="row-text"><span class="row-title">Saved tools</span></span><span class="value" data-off-count>…</span></div></div>' +
+      '<progress data-off-prog max="100" value="0" hidden style="width:100%;margin-top:12px"></progress>' +
+      '<p class="caption dim-label" data-off-note>Your files never leave your device, online or offline. Remove Photo Background still needs a connection the first time.</p>',
+      [{ label: "Close" }, { label: "Save All Tools", suggested: true, onClick: function (sc) {
+        if (saving) return false; saving = true;
+        var btn = sc.querySelectorAll(".button-row .btn")[1], prog = sc.querySelector("[data-off-prog]"), list = offlineList(), done = 0, failed = 0;
+        btn.disabled = true; btn.textContent = "Saving…"; prog.hidden = false;
+        caches.open(OFFLINE_CACHE).then(function (c) {
+          var i = 0;
+          function worker() {
+            if (i >= list.length) return Promise.resolve();
+            var item = list[i++], abs = new URL(item.url, location.href).href;
+            return fetch(abs, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return c.put(abs, r); }).catch(function () { failed++; })
+              .then(function () { done++; prog.value = done / list.length * 100; return worker(); });
+          }
+          return Promise.all([worker(), worker(), worker(), worker()]);
+        }).then(function () {
+          return offlineCount().then(function (n) {
+            sc.querySelector("[data-off-count]").textContent = n.saved + " of " + n.total;
+            sc.querySelector("[data-off-note]").textContent = failed ? failed + " files could not be saved. Check your connection and try again." : "Every tool is saved. Peti now works without a connection in this browser.";
+          });
+        }).then(function () { prog.hidden = true; btn.textContent = failed ? "Try Again" : "Saved"; btn.disabled = !failed; saving = false; });
+        return false;
+      } }]);
+    offlineCount().then(function (n) { var el = document.querySelector("[data-off-count]"); if (el) el.textContent = n.saved + " of " + n.total; }, function () {});
+    return scrim;
+  }
 
   /* A result that changes gives a small pop, so the eye finds it. */
   function watchResults() {

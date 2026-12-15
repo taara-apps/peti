@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Remove Photo Background · Peti</title>
+<meta name="description" content="Cut the person or thing out of a photo, and get a clear, white or coloured background. The photo stays on your device.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215k">
+<script src="../../assets/js/registry.js?v=20261215k"></script>
+<script src="../../assets/js/core.js?v=20261215k"></script>
+<style>
+.rb-view { min-height: 240px; border-radius: 12px; display: grid; place-items: center; padding: 14px; background: repeating-conic-gradient(#e6e6e6 0 25%, #fff 0 50%) 0 0 / 16px 16px; position: relative; }
+.rb-view canvas { max-width: 100%; max-height: 60vh; display: block; }
+.rb-busy { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; background: rgba(255,255,255,.85); color: #241f31; border-radius: 12px; }
+.rb-busy[hidden] { display: none; }
+</style>
+</head>
+<body data-tool="remove-background">
+<main class="page"><div class="clamp">
+<div class="status-page" id="drop"><div id="drop-icon"></div><h2 class="title-1">Open a Photo</h2><p>Drop a photo of a person, a pet or a thing. The photo stays on your device.</p>
+<div class="button-row center"><button class="btn pill suggested" id="pick">Choose Photo…</button></div></div>
+</div>
+<div class="clamp xl split" id="work" hidden>
+<div class="pane-out">
+  <div class="toggle-wrap"><div class="toggle-group" id="view" aria-label="Show">
+    <button data-value="after" aria-pressed="true">Result</button><button data-value="before">Original</button>
+  </div></div>
+  <div class="rb-view" id="frame"><canvas role="img" aria-label="Photo with the background removed" id="cv"></canvas>
+    <div class="rb-busy" id="busy" hidden><p id="busy-text">Finding the subject…</p></div></div>
+  <p class="caption dim-label" id="info" style="text-align:center;margin-top:6px"></p>
+</div>
+<div class="pane-in">
+<h2 class="heading">Background</h2>
+<div class="toggle-wrap"><div class="toggle-group" id="bg" aria-label="Background">
+  <button data-value="clear" aria-pressed="true">Clear</button><button data-value="white">White</button><button data-value="colour">Colour</button>
+</div></div>
+<section class="group"><div class="boxed-list">
+  <label class="row" id="colour-row" hidden><span class="row-text"><span class="row-title">Colour</span></span><span class="row-suffix"><input type="color" id="colour" value="#3584e4" aria-label="Background colour"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Fit</span><span class="row-subtitle">Move left to keep more of the edges, right to cut closer</span></span><span class="row-suffix"><input type="range" id="fit" min="-100" max="100" value="0" style="width:160px" aria-label="Fit"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Sharp edges</span><span class="row-subtitle">Good for things. Leave off for hair and fur.</span></span><span class="switch"><input type="checkbox" id="sharp"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Trim empty space</span></span><span class="switch"><input type="checkbox" id="trim"><span></span></span></label>
+</div></section>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill flat" id="other">Open Another…</button><button class="btn pill" id="copyimg">Copy Image</button><button class="btn pill suggested" id="save" disabled>Download PNG</button></div>
+<p class="caption dim-label">This works best when the subject stands out from the background. The first time, it downloads about 20 MB to this device. After that it works offline too.</p>
+</div>
+</div></main>
+<script src="../../assets/js/cutout.js?v=20261215k"></script>
+<script>
+(function () {
+  var $ = T.$, name = "photo", src = null, alpha = null, view = "after", bg = T.store("bg") || "clear", cv = $("#cv"), token = 0;
+  $("#drop-icon").innerHTML = T.icon("portrait", "status-icon");
+  if (T.store("colour")) $("#colour").value = T.store("colour");
+
+  function busy(text) { $("#busy").hidden = !text; if (text) $("#busy-text").textContent = text; }
+
+  /* The full-size mask: the model's small mask, scaled up smoothly to the photo's size. */
+  function fullMask(small) {
+    var S = Cutout.SIZE, m = document.createElement("canvas"); m.width = m.height = S;
+    var mx = m.getContext("2d"), id = mx.createImageData(S, S);
+    for (var i = 0; i < S * S; i++) { id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = small[i]; id.data[i * 4 + 3] = 255; }
+    mx.putImageData(id, 0, 0);
+    var big = document.createElement("canvas"); big.width = src.width; big.height = src.height;
+    var bx = big.getContext("2d"); bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = "high"; bx.drawImage(m, 0, 0, big.width, big.height);
+    var d = bx.getImageData(0, 0, big.width, big.height).data, a = new Uint8ClampedArray(big.width * big.height);
+    for (var j = 0; j < a.length; j++) a[j] = d[j * 4];
+    return a;
+  }
+
+  /* Builds the result at full size: the photo, its new alpha, and the chosen background. */
+  function result() {
+    var w = src.width, h = src.height, out = document.createElement("canvas"); out.width = w; out.height = h;
+    var x = out.getContext("2d"), px = src.getContext("2d").getImageData(0, 0, w, h), d = px.data;
+    var shift = T.num($("#fit").value) / 100, sharp = $("#sharp").checked, fill = bg === "white" ? [255, 255, 255] : bg === "colour" ? hex($("#colour").value) : null;
+    var minX = w, minY = h, maxX = -1, maxY = -1;
+    for (var i = 0, p = 0; i < alpha.length; i++, p += 4) {
+      var a = Cutout.curve(alpha[i], shift, sharp);
+      if (a > 16) { var X = i % w, Y = (i - X) / w; if (X < minX) minX = X; if (X > maxX) maxX = X; if (Y < minY) minY = Y; if (Y > maxY) maxY = Y; }
+      if (fill) { var k = a / 255; d[p] = d[p] * k + fill[0] * (1 - k); d[p + 1] = d[p + 1] * k + fill[1] * (1 - k); d[p + 2] = d[p + 2] * k + fill[2] * (1 - k); d[p + 3] = 255; }
+      else d[p + 3] = a;
+    }
+    x.putImageData(px, 0, 0);
+    if ($("#trim").checked && maxX >= 0) {
+      var pad = Math.round(Math.max(maxX - minX, maxY - minY) * 0.03), l = Math.max(0, minX - pad), t = Math.max(0, minY - pad), r = Math.min(w - 1, maxX + pad), b = Math.min(h - 1, maxY + pad);
+      var tc = document.createElement("canvas"); tc.width = r - l + 1; tc.height = b - t + 1; tc.getContext("2d").drawImage(out, l, t, tc.width, tc.height, 0, 0, tc.width, tc.height);
+      out = tc;
+    }
+    return out;
+  }
+  function hex(v) { var n = parseInt(String(v).slice(1), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+
+  var last = null;
+  function draw() {
+    if (!src) return;
+    var shown = view === "before" || !alpha ? src : (last = result());
+    cv.width = shown.width; cv.height = shown.height; var cx = cv.getContext("2d"); cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(shown, 0, 0);
+    cv.setAttribute("aria-label", view === "before" || !alpha ? "Original photo" : "Photo with the background removed");
+    $("#frame").style.background = view === "after" && alpha && bg !== "clear" ? "var(--card-bg)" : "";
+    $("#save").disabled = !alpha; $("#copyimg").disabled = !alpha;
+    if (alpha && last) $("#info").textContent = last.width + " × " + last.height + " px";
+  }
+  var redraw = T.debounce(draw, 60);
+
+  var viewGroup = T.toggleGroup($("#view"), function (v) { view = v; draw(); });
+  T.toggleGroup($("#bg"), function (v) { bg = v; T.store("bg", v); $("#colour-row").hidden = v !== "colour"; draw(); }, bg);
+  $("#colour-row").hidden = bg !== "colour";
+  $("#colour").addEventListener("input", function () { T.store("colour", $("#colour").value); redraw(); });
+  $("#fit").addEventListener("input", redraw); $("#sharp").addEventListener("change", draw); $("#trim").addEventListener("change", draw);
+
+  function open(files) {
+    var f = files[0], my = ++token; name = T.baseName(f.name); alpha = null; last = null;
+    T.decodeImage(f).then(function (im) {
+      if (my !== token) return;
+      var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.min(1, 2500 / Math.max(iw, ih));
+      src = document.createElement("canvas"); src.width = Math.round(iw * k); src.height = Math.round(ih * k);
+      src.getContext("2d").drawImage(im, 0, 0, src.width, src.height);
+      $("#drop").hidden = true; $("#work").hidden = false; $("#info").textContent = ""; draw();
+      busy(Cutout.ready ? "Finding the subject…" : "Getting the cutout model ready. This takes a moment the first time.");
+      return Cutout.maskOf(src).then(function (small) {
+        Cutout.ready = true; if (my !== token) return;
+        busy(""); alpha = fullMask(small); view = "after"; viewGroup.select("after", true); draw();
+      });
+    }).catch(function () {
+      if (my !== token) return; busy("");
+      if (!src) T.toast("This photo could not be opened");
+      else { $("#info").textContent = "The cutout model could not load. Check your connection and open the photo again."; }
+    });
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", onFiles: open, paste: true });
+  $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
+  $("#save").addEventListener("click", function () {
+    if (!alpha) return; var out = result();
+    T.canvasBlob(out, "image/png").then(function (b) { T.download(b, name + "-cutout.png"); });
+  });
+  $("#copyimg").addEventListener("click", function () { if (alpha) T.copyImage(result(), "Picture copied"); });
+})();
+</script>
+</body>
+</html>

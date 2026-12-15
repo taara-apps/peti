@@ -9,9 +9,9 @@
 <meta name="description" content="Add sales tax, VAT or GST to a price, or take it out of a price that already has it.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215j">
-<script src="../../assets/js/registry.js?v=20261215j"></script>
-<script src="../../assets/js/core.js?v=20261215j"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215k">
+<script src="../../assets/js/registry.js?v=20261215k"></script>
+<script src="../../assets/js/core.js?v=20261215k"></script>
 </head>
 <body data-tool="sales-tax-calculator">
 <main class="page"><div class="clamp xl split">
@@ -20,10 +20,15 @@
   <div class="row"><span class="row-text"><span class="row-title">The price I have</span></span><span class="row-suffix"><div class="toggle-group" id="mode"><button data-value="add">Before Tax</button><button data-value="remove">With Tax</button></div></span></div>
   <label class="row"><span class="row-text"><span class="row-title">Currency</span></span><span class="row-suffix"><select id="cur"></select></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Price</span></span><span class="row-suffix"><input type="number" id="price" value="100" min="0" step="0.01" style="width:140px" aria-label="Price"></span></label>
-  <label class="row"><span class="row-text"><span class="row-title">Tax rate</span><span class="row-subtitle">Sales tax, VAT or GST, in percent</span></span><span class="row-suffix"><input type="number" id="rate" value="13" min="0" max="100" step="0.01" style="width:96px" aria-label="Tax rate"></span></label>
-  <div class="row"><span class="row-text"><span class="row-title">Common rates</span></span><span class="row-suffix"><div class="toggle-group" id="quick"><button data-value="5">5%</button><button data-value="8">8%</button><button data-value="10">10%</button><button data-value="13">13%</button><button data-value="20">20%</button></div></span></div>
   <label class="row"><span class="row-text"><span class="row-title">Quantity</span></span><span class="row-suffix"><input type="number" id="qty" value="1" min="1" style="width:80px" aria-label="Quantity"></span></label>
 </div></section>
+<h2 class="heading">Tax lines</h2>
+<p class="caption dim-label" style="padding:0 6px">Add a line for each tax on the receipt, such as GST and PST.</p>
+<div class="boxed-list" id="lines"></div>
+<div class="button-row"><button class="btn" id="add-line">Add Tax Line</button></div>
+<div class="boxed-list">
+  <div class="row"><span class="row-text"><span class="row-title">Common rates</span><span class="row-subtitle">Sets the first line</span></span><span class="row-suffix"><div class="toggle-group" id="quick"><button data-value="5">5%</button><button data-value="8">8%</button><button data-value="10">10%</button><button data-value="13">13%</button><button data-value="20">20%</button></div></span></div>
+</div>
 <p class="caption dim-label">Rates change by country, state and product. Check the rate on your receipt or your tax office's website.</p>
 </div>
 <div class="pane-out">
@@ -31,7 +36,8 @@
 <div class="chart" id="donut"></div>
 <section class="group"><div class="boxed-list">
   <div class="row"><span class="row-text"><span class="row-title">Price before tax</span></span><span class="value" id="net">–</span><button class="btn flat icon-only small" data-copy="net" title="Copy" aria-label="Copy"></button></div>
-  <div class="row result"><span class="row-text"><span class="row-title">Tax</span></span><span class="value" id="tax">–</span><button class="btn flat icon-only small" data-copy="tax" title="Copy" aria-label="Copy"></button></div>
+  <div id="tax-rows" style="display:contents"></div>
+  <div class="row result"><span class="row-text"><span class="row-title" id="tax-l">Tax</span></span><span class="value" id="tax">–</span><button class="btn flat icon-only small" data-copy="tax" title="Copy" aria-label="Copy"></button></div>
   <div class="row"><span class="row-text"><span class="row-title">Price with tax</span></span><span class="value" id="gross">–</span><button class="btn flat icon-only small" data-copy="gross" title="Copy" aria-label="Copy"></button></div>
 </div></section>
 </div>
@@ -41,19 +47,48 @@
   var $ = T.$;
   $("#cur").innerHTML = T.currencyOptions(T.store("cur"));
   var mode = T.toggleGroup($("#mode"), run, T.store("mode") || "add");
-  var quick = T.toggleGroup($("#quick"), function (v) { $("#rate").value = v; run(); }, null);
-  if (T.store("rate") != null) $("#rate").value = T.store("rate");
+  var lines = T.store("lines");
+  if (!Array.isArray(lines) || !lines.length) lines = [{ name: "", rate: T.store("rate") != null ? T.num(T.store("rate"), 13) : 13 }];
+  T.toggleGroup($("#quick"), function (v) { lines[0].rate = +v; draw(); run(); }, null);
+  function draw() {
+    $("#lines").innerHTML = lines.map(function (l, i) {
+      return '<div class="row"><span class="row-suffix grow"><input type="text" data-name="' + i + '" value="' + T.esc(l.name) + '" placeholder="' + (i ? "Name, such as PST" : "Name, such as GST") + '" aria-label="Name of tax ' + (i + 1) + '"></span>' +
+        '<span class="row-suffix"><input type="number" data-rate="' + i + '" value="' + l.rate + '" min="0" max="100" step="0.01" style="width:84px" aria-label="Rate of tax ' + (i + 1) + ' in percent"><span class="dim-label">%</span>' +
+        (lines.length > 1 ? '<button class="btn flat icon-only small" data-del="' + i + '" title="Remove" aria-label="Remove tax ' + (i + 1) + '">' + T.icon("close") + "</button>" : "") + "</span></div>";
+    }).join("");
+    $("#add-line").disabled = lines.length >= 3;
+  }
+  $("#lines").addEventListener("input", function (e) {
+    var t = e.target, n = t.getAttribute("data-name"), r = t.getAttribute("data-rate");
+    if (n != null) lines[+n].name = t.value;
+    if (r != null) lines[+r].rate = Math.max(0, T.num(t.value, 0));
+  });
+  $("#lines").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-del]"); if (!b) return;
+    lines.splice(+b.getAttribute("data-del"), 1); draw(); run();
+  });
+  $("#add-line").addEventListener("click", function () {
+    if (lines.length >= 3) return;
+    lines.push({ name: "", rate: 0 }); draw(); run();
+    var f = $('[data-rate="' + (lines.length - 1) + '"]'); if (f) f.focus();
+  });
+  function label(l, i) { return String(l.name || "").trim() || (lines.length > 1 ? "Tax " + (i + 1) : "Tax"); }
   function run() {
-    var cur = $("#cur").value, q = Math.max(1, Math.round(T.num($("#qty").value, 1))), p = T.num($("#price").value, 0) * q, r = Math.max(0, T.num($("#rate").value, 0)) / 100, add = mode.value() === "add";
-    T.store("cur", cur); T.store("mode", mode.value()); T.store("rate", $("#rate").value);
-    T.$$("#quick button").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-value") === r * 100)); });
+    var cur = $("#cur").value, q = Math.max(1, Math.round(T.num($("#qty").value, 1))), p = T.num($("#price").value, 0) * q, add = mode.value() === "add";
+    var rates = lines.map(function (l) { return Math.max(0, +l.rate || 0) / 100; }), r = rates.reduce(function (a, b) { return a + b; }, 0);
+    T.store("cur", cur); T.store("mode", mode.value()); T.store("lines", lines);
+    T.$$("#quick button").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-value") === Math.round(rates[0] * 1e6) / 1e4)); });
     var net = add ? p : p / (1 + r), gross = add ? p * (1 + r) : p, tax = gross - net;
+    var parts = lines.map(function (l, i) { return { label: label(l, i) + " " + T.fmt(rates[i] * 100, 3) + "%", value: net * rates[i] }; });
     $("#big-l").textContent = add ? "Price with tax" : "Price before tax";
     $("#big").textContent = T.money(add ? gross : net, cur, 2);
     $("#big-sub").textContent = T.fmt(r * 100, 3) + "% tax is " + T.money(tax, cur, 2) + (q > 1 ? " on " + q + " items" : "");
+    $("#tax-rows").innerHTML = lines.length > 1 ? parts.map(function (x) { return '<div class="row" style="border-top:1px solid var(--card-border)"><span class="row-text"><span class="row-title">' + T.esc(x.label) + '</span></span><span class="value">' + T.esc(T.money(x.value, cur, 2)) + "</span></div>"; }).join("") : "";
+    $("#tax-l").textContent = lines.length > 1 ? "Total tax" : label(lines[0], 0);
     $("#net").textContent = T.money(net, cur, 2); $("#tax").textContent = T.money(tax, cur, 2); $("#gross").textContent = T.money(gross, cur, 2);
-    T.donut($("#donut"), [{ label: "Price before tax", value: net, text: T.money(net, cur, 2) }, { label: "Tax", value: tax, text: T.money(tax, cur, 2) }]);
+    T.donut($("#donut"), [{ label: "Price before tax", value: net, text: T.money(net, cur, 2) }].concat(parts.map(function (x) { return { label: x.label, value: x.value, text: T.money(x.value, cur, 2) }; })));
   }
+  draw();
   T.onInput(document.querySelector("main"), run, 60);
   run();
 })();
