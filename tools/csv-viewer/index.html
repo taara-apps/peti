@@ -9,9 +9,9 @@
 <meta name="description" content="Open a CSV file as a table you can search and sort.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215d">
-<script src="../../assets/js/registry.js?v=20261215d"></script>
-<script src="../../assets/js/core.js?v=20261215d"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215e">
+<script src="../../assets/js/registry.js?v=20261215e"></script>
+<script src="../../assets/js/core.js?v=20261215e"></script>
 </head>
 <body data-tool="csv-viewer">
 <style>#tbl th { cursor: pointer; user-select: none; } #tbl th.sorted::after { content: " ▲"; font-size: 10px; } #tbl th.sorted.desc::after { content: " ▼"; } .table-wrap { max-height: 70vh; overflow: auto; }</style>
@@ -19,12 +19,15 @@
 <div class="status-page" id="empty">
   <div id="empty-icon"></div>
   <h2 class="title-1">Open a CSV File</h2>
-  <p>Drop a file here, or paste CSV text below. The file stays on your device.</p>
+  <p>Drop a file here, or paste CSV text. The file stays on your device.</p>
   <div class="button-row center"><button class="btn pill suggested" id="open">Open File…</button><button class="btn pill" id="paste">Paste Text…</button></div>
 </div>
 <div id="view" hidden>
-  <div class="button-row" style="flex-wrap:wrap">
-    <input type="search" class="search-entry" id="filter" aria-label="Search rows" placeholder="Search rows" style="flex:1;min-width:180px">
+  <label class="search-entry">
+    <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 1a5.5 5.5 0 0 1 4.38 8.82l3.65 3.65-1.06 1.06-3.65-3.65A5.5 5.5 0 1 1 6.5 1zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>
+    <input type="search" id="filter" aria-label="Search rows" placeholder="Search rows" autocomplete="off">
+  </label>
+  <div class="button-row" style="flex-wrap:wrap;margin-top:12px">
     <button class="btn" id="open2">Open Another…</button>
     <button class="btn" id="dl">Download Shown Rows</button>
   </div>

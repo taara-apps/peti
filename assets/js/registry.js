@@ -15,7 +15,9 @@ window.SITE = {
     "source": "https://github.com/taara-apps/peti",
     "support": "https://ko-fi.com/taaraapps",
     "copyright": "© 2026 Taara",
-    "license": "",
+    "license": "This app comes with absolutely no warranty. You can share it and change it under the GNU General Public License, version 3 or any later version.",
+    "licenseName": "GNU General Public License, version 3 or later",
+    "licenseUrl": "https://www.gnu.org/licenses/gpl-3.0.html",
     "news": [
       {
         "version": "1.0",

@@ -9,16 +9,16 @@
 <meta name="description" content="Turn CSV rows into JSON, or JSON back into CSV.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215d">
-<script src="../../assets/js/registry.js?v=20261215d"></script>
-<script src="../../assets/js/core.js?v=20261215d"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215e">
+<script src="../../assets/js/registry.js?v=20261215e"></script>
+<script src="../../assets/js/core.js?v=20261215e"></script>
 </head>
 <body data-tool="csv-to-json">
 <main class="page"><div class="clamp wide">
 <div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="Direction">
   <button data-value="c2j" aria-pressed="true">CSV to JSON</button><button data-value="j2c">JSON to CSV</button>
 </div></div>
-<section class="group"><div class="boxed-list">
+<section class="group" id="opts"><div class="boxed-list">
   <label class="row"><span class="row-text"><span class="row-title">First row is a header</span><span class="row-subtitle">Use it for the names of the fields</span></span><span class="switch"><input type="checkbox" id="header" checked><span></span></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Turn numbers and true or false into real values</span></span><span class="switch"><input type="checkbox" id="types" checked><span></span></span></label>
 </div></section>
@@ -52,7 +52,7 @@ Ben,"Toronto, ON",27</textarea>
       } catch (e) { $("#status").hidden = false; $("#status").className = "banner error"; $("#status").textContent = "Not valid JSON. " + e.message; }
     }
   }
-  T.toggleGroup($("#mode"), function (v) { mode = v; var o = $("#out").value; if (o) $("#in").value = o; run(); });
+  T.toggleGroup($("#mode"), function (v) { mode = v; var o = $("#out").value; if (o) $("#in").value = o; var c = v === "c2j"; $("#opts").hidden = !c; $("#in").setAttribute("aria-label", c ? "CSV input" : "JSON input"); $("#out").setAttribute("aria-label", c ? "JSON output" : "CSV output"); run(); });
   $("#dl").addEventListener("click", function () { if ($("#out").value) T.download(T.textBlob($("#out").value, mode === "c2j" ? "application/json" : "text/csv"), mode === "c2j" ? "data.json" : "data.csv"); });
   var dz = T.dropzone($("#in"), { accept: ".csv,.tsv,.txt,.json", onFiles: function (f) { T.readText(f[0]).then(function (t) { $("#in").value = t; run(); }); } });
   $("#open").addEventListener("click", dz.open);

@@ -84,3 +84,7 @@ Add `&theme=light` or `&theme=dark` to fix the style.
 - `assets/icon.svg`: favicon (same as the app icon).
 
 To rename the site, change `SITE.name` in `assets/js/registry.js` and the suffix in the page titles. The wordmark must be drawn again.
+
+## Licence
+
+Peti is free software under the GNU General Public License, version 3 or any later version. See [LICENSE](LICENSE).
