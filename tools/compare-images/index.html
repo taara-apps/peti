@@ -21,9 +21,12 @@
 .cmp .top canvas { max-width: none; max-height: none; }
 .cmp .line { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 4px rgba(0,0,0,.6); pointer-events: none; }
 .slots { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.slot { min-height: 90px; display: grid; place-items: center; text-align: center; padding: 12px; }
+.slot { min-height: 150px; display: grid; place-items: center; text-align: center; padding: 12px; border: 2px dashed color-mix(in srgb, var(--label-secondary) 45%, transparent); }
+.slot.has-pic { border-style: solid; border-color: var(--card-border); }
+.slots-intro { margin: 0 0 var(--space-2); color: var(--label-secondary); text-align: center; }
 </style>
 <main class="page"><div class="clamp wide">
+<p class="slots-intro">Open two pictures to see what changed between them.</p>
 <div class="slots">
   <div class="card slot" id="slot-a"><div><div class="heading">Before</div><p class="caption dim-label" id="name-a">Drop or choose a picture</p><button class="btn small" id="pick-a">Choose…</button></div></div>
   <div class="card slot" id="slot-b"><div><div class="heading">After</div><p class="caption dim-label" id="name-b">Drop or choose a picture</p><button class="btn small" id="pick-b">Choose…</button></div></div>
@@ -41,7 +44,7 @@
   var $ = T.$, A = null, B = null, view = "slider", pos = 0.5;
   function pick(which) {
     var d = T.dropzone($("#slot-" + which), { accept: "image/*,.heic,.heif", onFiles: function (f) {
-      T.decodeImage(f[0]).then(function (img) { if (which === "a") A = img; else B = img; $("#name-" + which).textContent = f[0].name + " · " + img.naturalWidth + " × " + img.naturalHeight; draw(); }, function () { T.toast("This picture could not be opened"); });
+      T.decodeImage(f[0]).then(function (img) { if (which === "a") A = img; else B = img; $("#slot-" + which).classList.add("has-pic"); $("#name-" + which).textContent = f[0].name + " · " + img.naturalWidth + " × " + img.naturalHeight; draw(); }, function () { T.toast("This picture could not be opened"); });
     } });
     $("#pick-" + which).addEventListener("click", d.open);
   }

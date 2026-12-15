@@ -63,11 +63,18 @@
     $("#from").value = U[k].d[0]; $("#to").value = U[k].d[1];
   }
   function nice(v) { if (!isFinite(v)) return "–"; var a = Math.abs(v); return a !== 0 && (a < 1e-6 || a >= 1e15) ? v.toExponential(6) : T.fmt(v, a < 1 ? 8 : 6); }
+  function label(name, v) {
+    if (!/^(Celsius|Fahrenheit|Kelvin)$/.test(name)) name = name.charAt(0).toLowerCase() + name.slice(1);
+    if (nice(v) !== "1" && nice(v) !== "-1") return name;
+    var m = name.match(/^(.*?)( per .*| \(.*)?$/), head = m[1], tail = m[2] || "";
+    head = head.replace(/(\S+)$/, function (w) { return w === "feet" ? "foot" : /ches$/.test(w) ? w.slice(0, -2) : /[^us]s$/.test(w) ? w.slice(0, -1) : w; });
+    return head + tail;
+  }
   function run() {
     var k = $("#kind").value, v = T.num($("#val").value), base = toBase(k, $("#from").value, v);
     var r = fromBase(k, $("#to").value, base);
-    $("#out").textContent = nice(r) + " " + U[k].units[$("#to").value][0].toLowerCase();
-    $("#formula").textContent = nice(v) + " " + U[k].units[$("#from").value][0].toLowerCase();
+    $("#out").textContent = nice(r) + " " + label(U[k].units[$("#to").value][0], r);
+    $("#formula").textContent = nice(v) + " " + label(U[k].units[$("#from").value][0], v);
     $("#all").innerHTML = Object.keys(U[k].units).map(function (u) {
       return '<div class="row"><span class="row-text"><span class="row-title">' + U[k].units[u][0] + '</span></span><span class="value">' + nice(fromBase(k, u, base)) + "</span></div>";
     }).join("");

@@ -23,6 +23,8 @@
 .bc-zoom { background: #fff; padding: 16px; border-radius: var(--radius-button); }
 .bc-zoom svg { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
 .bc-zoom + p { margin-top: 10px; }
+#bulk-preview .bc-cell .thumb-name { text-align: center; }
+.dialog.bc-zoom-dialog { max-width: min(96vw, 960px); padding: var(--space-3); }
 </style>
 <main class="page">
   <div class="clamp xl split no-stick">
@@ -306,7 +308,9 @@
         svg.setAttribute("aria-hidden", "true");
         svg.style.maxWidth = Math.round(natural * 2) + "px";
         cell.querySelector(".bc-tile").appendChild(svg);
-        cell.querySelector(".thumb-name").textContent = it.name;
+        // The bars already show the value as text, so the caption only appears when it adds something.
+        if (it.name !== it.value || !$("#display").checked) cell.querySelector(".thumb-name").textContent = it.name;
+        else cell.querySelector(".thumb-name").remove();
         cell.setAttribute("aria-label", "Show " + it.value + " full size");
         cell.addEventListener("click", function () { zoom(it); });
         frag.appendChild(cell);
@@ -329,6 +333,7 @@
     var d = T.dialog(it.name, '<div class="bc-zoom"></div><p class="caption dim-label">Turn the brightness up if a scanner has trouble reading the screen.</p>', [{ label: "Close", suggested: true }]);
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     if (render(svg, it.value, 2)) { svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Barcode for " + it.value); d.el.querySelector(".bc-zoom").appendChild(svg); }
+    d.el.querySelector(".dialog").classList.add("bc-zoom-dialog");
   }
 
   function nameFor(it, index) {
@@ -507,8 +512,8 @@
         }
       }
       var total = withCopies(items).length; pages = Math.ceil((total + L.skip) / per);
-      info = total + (total === 1 ? " label" : " labels") + " on " + pages + (pages === 1 ? " sheet" : " sheets") + ". Print at 100%, not “fit to page”.";
-      if (smallest < 0.25) info += " These labels shrink the barcodes, so they may not scan. A bigger label or a shorter value helps.";
+      info = !total ? "Add values to see the sheet." : total + (total === 1 ? " label" : " labels") + " on " + pages + (pages === 1 ? " sheet" : " sheets") + ". Print at 100%, not “fit to page”.";
+      if (total && smallest < 0.25) info += " These labels shrink the barcodes, so they may not scan. A bigger label or a shorter value helps.";
     } else {
       var all = withCopies(items), counted = all.length <= 5000, plan = gridPlan(counted ? all : all.slice(0, 400), L);
       for (var k = 0; k < plan.place.length; k++) {
@@ -518,7 +523,8 @@
         paint(all[k].value, p.x, p.y, p.w, p.h);
       }
       pages = plan.pages;
-      info = counted ? all.length + (all.length === 1 ? " barcode" : " barcodes") + " on " + pages + (pages === 1 ? " page" : " pages") + ", each at full scanning size. Print at 100%."
+      info = !all.length ? "Add values to see the sheet."
+        : counted ? all.length + (all.length === 1 ? " barcode" : " barcodes") + " on " + pages + (pages === 1 ? " page" : " pages") + ", each at full scanning size. Print at 100%."
         : "Page 1 of the PDF. All " + all.length + " barcodes go in, each at full scanning size.";
     }
     $("#sheet-info").textContent = info;

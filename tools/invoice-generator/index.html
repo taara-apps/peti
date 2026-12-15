@@ -73,7 +73,9 @@
 .iv.s-bold .iv-tot .grand td { background: var(--iv-accent); color: #fff; border-top: 0; padding: 10px; }
 .sw-btn { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; box-shadow: 0 0 0 1px var(--card-border) inset; }
 .sw-btn[aria-pressed="true"] { border-color: var(--label); }
-#items input { width: 100%; }
+#items input { width: 100%; min-width: 0; min-height: var(--entry-height); padding: 0 8px; border: 0; border-radius: var(--radius-button); background: var(--entry-bg); color: var(--label); font: inherit; }
+#items input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
+#items td { vertical-align: middle; padding-left: 4px; padding-right: 4px; }
 @media (max-width: 960px) { .pane-out { position: static; } }
 </style>
 <main class="page"><div class="clamp xl">
