@@ -371,6 +371,7 @@ code, kbd, pre, .mono, textarea.mono, .mono-area, input.mono { font-variant-liga
 .group > .group-header p { margin: 2px 0 0; color: var(--label-secondary); font-size: 14px; line-height: 20px; }
 .group + .group { margin-top: var(--space-3); }
 .button-row + .group, .button-row + section.group { margin-top: var(--space-3); }
+.preview-area + .group, .preview-area + .boxed-list { margin-top: var(--space-2); }
 /* A heading set straight above a text box lines up and spaces out like a group heading. */
 .clamp > h2.heading, .pane-in > h2.heading, .pane-out > h2.heading { margin: var(--space-3) 0 var(--space-1); padding: 0 var(--space-1); }
 .clamp > h2.heading:first-child, .pane-in > h2.heading:first-child, .pane-out > h2.heading:first-child { margin-top: 0; }

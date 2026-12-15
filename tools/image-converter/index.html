@@ -9,9 +9,9 @@
 <meta name="description" content="Convert pictures between JPG, PNG and WebP, and see each new file size first.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215e">
-<script src="../../assets/js/registry.js?v=20261215e"></script>
-<script src="../../assets/js/core.js?v=20261215e"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215f">
+<script src="../../assets/js/registry.js?v=20261215f"></script>
+<script src="../../assets/js/core.js?v=20261215f"></script>
 </head>
 <body data-tool="image-converter">
 <main class="page"><div class="clamp wide">
@@ -34,10 +34,10 @@
 <section class="group" id="size-grp"><div class="group-header"><h2 class="heading">Size</h2></div><div class="boxed-list">
   <label class="row"><span class="row-text"><span class="row-title">Resize</span></span><span class="row-suffix"><select id="mode"><option value="none">Keep the size</option><option value="long">Longest side</option><option value="width">Width</option><option value="height">Height</option><option value="exact">Exact width and height</option><option value="pct">Percent</option></select></span></label>
   <label class="row" id="px-row" hidden><span class="row-text"><span class="row-title">Pixels</span></span><span class="row-suffix"><input type="number" id="px" value="1600" min="1" max="20000" style="width:100px"></span></label>
-  <label class="row" id="wh-row" hidden><span class="row-text"><span class="row-title">Width × height</span></span><span class="row-suffix"><input type="number" id="ew" value="1080" min="1" style="width:84px"> × <input type="number" id="eh" value="1080" min="1" style="width:84px"></span></label>
+  <label class="row" id="wh-row" hidden><span class="row-text"><span class="row-title">Width × height</span></span><span class="row-suffix"><input type="number" id="ew" value="1080" min="1" style="width:84px;flex:none" aria-label="Width in pixels"> × <input type="number" id="eh" value="1080" min="1" style="width:84px;flex:none" aria-label="Height in pixels"></span></label>
   <label class="row" id="fit-row" hidden><span class="row-text"><span class="row-title">Fit</span><span class="row-subtitle">How the picture fills the new shape</span></span><span class="row-suffix"><select id="fit"><option value="cover">Crop to fill</option><option value="contain">Fit inside, with a border</option><option value="stretch">Stretch</option></select></span></label>
   <label class="row" id="pct-row" hidden><span class="row-text"><span class="row-title">Percent</span></span><span class="row-suffix"><input type="range" id="pct" min="5" max="200" value="50"> <span id="pct-v" class="mono slider-v">50%</span></span></label>
-  <label class="row"><span class="row-text"><span class="row-title">Do not make pictures bigger</span></span><span class="switch"><input type="checkbox" id="noup" checked><span></span></span></label>
+  <label class="row" id="noup-row"><span class="row-text"><span class="row-title">Do not make pictures bigger</span></span><span class="switch"><input type="checkbox" id="noup" checked><span></span></span></label>
   <label class="row" id="svg-row"><span class="row-text"><span class="row-title">SVG width</span><span class="row-subtitle">SVG pictures have no fixed size</span></span><span class="row-suffix"><input type="number" id="svgw" value="1024" min="16" style="width:100px"></span></label>
 </div></section>
 <section class="group" id="kb-grp"><div class="group-header"><h2 class="heading">File size</h2></div><div class="boxed-list">
@@ -74,7 +74,7 @@
   function opts() {
     var m = $("#mode").value, anyJpg = files.some(function (f) { return typeFor(f) !== "image/png"; });
     $("#q-row").hidden = !anyJpg && $("#to").value !== "same"; $("#bg-row").hidden = !files.some(function (f) { return typeFor(f) === "image/jpeg"; });
-    $("#px-row").hidden = !(m === "long" || m === "width" || m === "height"); $("#wh-row").hidden = $("#fit-row").hidden = m !== "exact"; $("#pct-row").hidden = m !== "pct";
+    $("#px-row").hidden = !(m === "long" || m === "width" || m === "height"); $("#wh-row").hidden = $("#fit-row").hidden = m !== "exact"; $("#pct-row").hidden = m !== "pct"; $("#noup-row").hidden = m === "none" || m === "exact";
     $("#svg-row").hidden = !files.some(function (f) { return isSvg(f.file); }); $("#kb-row").hidden = !$("#kbon").checked;
     $("#q-v").textContent = $("#q").value; $("#pct-v").textContent = $("#pct").value + "%";
   }

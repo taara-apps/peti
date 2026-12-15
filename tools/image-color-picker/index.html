@@ -9,9 +9,9 @@
 <meta name="description" content="Tap a picture to read a colour, and see its main colours.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215e">
-<script src="../../assets/js/registry.js?v=20261215e"></script>
-<script src="../../assets/js/core.js?v=20261215e"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215f">
+<script src="../../assets/js/registry.js?v=20261215f"></script>
+<script src="../../assets/js/core.js?v=20261215f"></script>
 </head>
 <body data-tool="image-color-picker">
 <main class="page"><div class="clamp wide">
@@ -65,7 +65,7 @@
   function showLoupe(p, e) {
     var x = loupe.getContext("2d"); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 120, 120);
     x.drawImage(cv, p[0] - 6, p[1] - 6, 12, 12, 0, 0, 120, 120); x.strokeStyle = "#fff"; x.lineWidth = 2; x.strokeRect(50, 50, 10, 10); x.strokeStyle = "#000"; x.lineWidth = 1; x.strokeRect(49, 49, 12, 12);
-    var sr = $("#stage").getBoundingClientRect(); loupe.hidden = false; loupe.style.left = (e.clientX - sr.left + 16) + "px"; loupe.style.top = (e.clientY - sr.top + 16) + "px";
+    var sr = $("#stage").getBoundingClientRect(), lx = e.clientX - sr.left, ly = e.clientY - sr.top; loupe.hidden = false; loupe.style.left = (lx + 136 > sr.width ? lx - 136 : lx + 16) + "px"; loupe.style.top = (ly - 136 >= 0 ? ly - 136 : ly + 16) + "px";
   }
   cv.addEventListener("pointermove", function (e) { if (!data) return; var p = pos(e); showLoupe(p, e); if (e.buttons) setColor(at(p[0], p[1])); });
   cv.addEventListener("pointerleave", function () { loupe.hidden = true; });
@@ -82,6 +82,15 @@
     var out = [];
     list.forEach(function (it) { if (out.length < n && out.every(function (o) { return Math.hypot(o.c[0] - it.c[0], o.c[1] - it.c[1], o.c[2] - it.c[2]) > 48; })) out.push(it); });
     var total = list.reduce(function (s, it) { return s + it.n; }, 0);
+    // Give every pixel group to its nearest main colour, so the shares add up to the whole picture.
+    var share = out.map(function () { return 0; });
+    list.forEach(function (it) {
+      var best = 0, bd = Infinity;
+      out.forEach(function (o, j) { var dd = Math.hypot(o.c[0] - it.c[0], o.c[1] - it.c[1], o.c[2] - it.c[2]); if (dd < bd) { bd = dd; best = j; } });
+      share[best] += it.n;
+    });
+    out.forEach(function (o, j) { o.n = share[j]; });
+    out.sort(function (a, b) { return b.n - a.n; });
     var box = $("#palette"); box.innerHTML = "";
     out.forEach(function (it) {
       var H = hex(it.c[0], it.c[1], it.c[2]), b = T.h('<button type="button" class="pal-chip"><span class="pal-sw"></span><span class="mono"></span><span class="dim-label"></span></button>');
