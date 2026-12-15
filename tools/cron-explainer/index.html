@@ -9,9 +9,9 @@
 <meta name="description" content="Read a cron schedule in plain words and see when it runs next.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215b">
-<script src="../../assets/js/registry.js?v=20261215b"></script>
-<script src="../../assets/js/core.js?v=20261215b"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215c">
+<script src="../../assets/js/registry.js?v=20261215c"></script>
+<script src="../../assets/js/core.js?v=20261215c"></script>
 </head>
 <body data-tool="cron-explainer">
 <style>
@@ -99,7 +99,7 @@
     try {
       var c = parse(expr); $("#err").hidden = true; $("#say").textContent = say(c);
       var n = next(c, 8);
-      $("#next-g .boxed-list").innerHTML = n.map(function (d) { return '<div class="row"><span class="row-text"><span class="row-title">' + d.toLocaleDateString(T.LOCALE, { weekday: "short", year: "numeric", month: "short", day: "numeric" }) + '</span></span><span class="row-suffix mono">' + d.toLocaleTimeString(T.LOCALE, { hour: "2-digit", minute: "2-digit" }) + "</span></div>"; }).join("") || '<div class="row"><span class="row-text"><span class="row-title">This never runs in the next few years.</span></span></div>';
+      $("#next-g .boxed-list").innerHTML = n.map(function (d) { return '<div class="row"><span class="row-text"><span class="row-title">' + d.toLocaleDateString(T.LOCALE, { weekday: "short", year: "numeric", month: "short", day: "numeric" }) + '</span></span><span class="row-suffix mono">' + d.toLocaleTimeString(T.LOCALE, { hour: "numeric", minute: "2-digit" }) + "</span></div>"; }).join("") || '<div class="row"><span class="row-text"><span class="row-title">This never runs in the next few years.</span></span></div>';
     } catch (e) { $("#err").textContent = String(e); $("#err").hidden = false; $("#say").textContent = ""; $("#next-g .boxed-list").innerHTML = ""; }
   }
   $("#ex").innerHTML = ["*/5 * * * *", "0 9 * * 1-5", "30 18 * * 5", "0 0 1 * *", "0 */6 * * *", "@weekly"].map(function (v) { return '<button class="btn pill small mono">' + v + "</button>"; }).join("");
