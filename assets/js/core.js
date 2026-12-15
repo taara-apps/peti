@@ -496,6 +496,8 @@
       var back = head.querySelector(".about-back"), title = head.querySelector(".about-title");
       if (!name) { mainPage.hidden = false; back.hidden = true; title.textContent = ""; box.scrollTop = 0; var r = mainPage.querySelector('[data-page="' + show.last + '"]'); (r || head.querySelector(".about-close")).focus(); return; }
       show.last = name;
+      /* Keep the window the same size on every page. */
+      if (!box.style.height) box.style.height = box.offsetHeight + "px";
       var pg = h('<div class="about-page sub"></div>');
       pg.innerHTML = pages[name][1];
       mainPage.hidden = true; holder.appendChild(pg);
