@@ -9,9 +9,9 @@
 <meta name="description" content="Put JPG and PNG pictures into one PDF.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215f">
-<script src="../../assets/js/registry.js?v=20261215f"></script>
-<script src="../../assets/js/core.js?v=20261215f"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
+<script src="../../assets/js/registry.js?v=20261215g"></script>
+<script src="../../assets/js/core.js?v=20261215g"></script>
 </head>
 <body data-tool="images-to-pdf">
 <main class="page"><div class="clamp xl">
@@ -63,7 +63,7 @@
     $("#drop").hidden = items.length > 0; $("#work").hidden = !items.length; $("#margin-row").hidden = $("#orient-row").hidden = $("#fit-row").hidden = $("#size").value === "fit"; preview();
     $("#list").innerHTML = items.map(function (it, i) {
       return '<div class="row"><span class="row-icon" style="width:48px;height:48px;display:grid;place-items:center;overflow:hidden">' + (it.thumb ? '<img src="' + it.thumb + '" alt="" style="max-width:48px;max-height:48px">' : "") + '</span><span class="row-text"><span class="row-title">' + (i + 1) + ". " + T.esc(it.file.name) + '</span><span class="row-subtitle">' + (it.err || (it.img ? it.img.naturalWidth + " × " + it.img.naturalHeight : "Opening…")) + "</span></span>" +
-        '<button class="btn flat icon-only small" data-up="' + i + '" title="Move Up" aria-label="Move Up">' + T.icon("up") + '</button><button class="btn flat icon-only small" data-down="' + i + '" title="Move Down" aria-label="Move Down">' + T.icon("down") + '</button><button class="btn flat icon-only small" data-del="' + i + '" title="Remove" aria-label="Remove">' + T.icon("close") + "</button></div>";
+        '<button class="btn flat icon-only small" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + ' title="Move Up" aria-label="Move Up">' + T.icon("up") + '</button><button class="btn flat icon-only small" data-down="' + i + '"' + (i === items.length - 1 ? " disabled" : "") + ' title="Move Down" aria-label="Move Down">' + T.icon("down") + '</button><button class="btn flat icon-only small" data-del="' + i + '" title="Remove" aria-label="Remove">' + T.icon("close") + "</button></div>";
     }).join("");
   }
   function add(list) {

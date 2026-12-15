@@ -9,9 +9,9 @@
 <meta name="description" content="Sort lines, remove repeats and empty lines, add numbers, or join lines.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215f">
-<script src="../../assets/js/registry.js?v=20261215f"></script>
-<script src="../../assets/js/core.js?v=20261215f"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
+<script src="../../assets/js/registry.js?v=20261215g"></script>
+<script src="../../assets/js/core.js?v=20261215g"></script>
 </head>
 <body data-tool="line-tools">
 <main class="page"><div class="clamp xl split">
@@ -30,7 +30,7 @@ Elderberry</textarea>
     <label class="row"><span class="row-text"><span class="row-title">Trim spaces at each end</span></span><span class="switch"><input type="checkbox" id="trim" checked><span></span></span></label>
     <label class="row"><span class="row-text"><span class="row-title">Remove empty lines</span></span><span class="switch"><input type="checkbox" id="blank" checked><span></span></span></label>
     <label class="row"><span class="row-text"><span class="row-title">Remove repeated lines</span></span><span class="switch"><input type="checkbox" id="dedupe"><span></span></span></label>
-    <label class="row"><span class="row-text"><span class="row-title">When removing repeats, ignore capitals</span></span><span class="switch"><input type="checkbox" id="dcase" checked><span></span></span></label>
+    <label class="row" id="dcase-row"><span class="row-text"><span class="row-title">When removing repeats, ignore capitals</span></span><span class="switch"><input type="checkbox" id="dcase" checked><span></span></span></label>
     <label class="row"><span class="row-text"><span class="row-title">Sort</span></span><span class="row-suffix"><select id="sort"><option value="">Keep the order</option><option value="az">A to Z</option><option value="za">Z to A</option><option value="nat">A to Z, with 2 before 10</option><option value="len">Shortest first</option><option value="lenr">Longest first</option><option value="num">By number</option><option value="rev">Reverse the order</option><option value="shuffle">Shuffle</option></select></span></label>
     <label class="row"><span class="row-text"><span class="row-title">Change case</span></span><span class="row-suffix"><select id="case"><option value="">Keep</option><option value="lower">lower case</option><option value="upper">UPPER CASE</option><option value="title">Title Case</option></select></span></label>
     <label class="row"><span class="row-text"><span class="row-title">Add before each line</span></span><span class="row-suffix grow"><input type="text" id="pre" class="mono" placeholder="For example - or &quot;"></span></label>
@@ -58,6 +58,7 @@ Elderberry</textarea>
   function firstNum(s) { var m = s.match(/-?\d+(?:[.,]\d+)?/); return m ? parseFloat(m[0].replace(",", ".")) : Infinity; }
   var shuffleSeed = Math.random();
   function run() {
+    $("#dcase-row").hidden = !$("#dedupe").checked;
     var raw = $("#in").value, lines = raw.split(/\r?\n/);
     if (raw === "") lines = [];
     $("#in-count").textContent = lines.length + (lines.length === 1 ? " line" : " lines");

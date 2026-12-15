@@ -9,9 +9,9 @@
 <meta name="description" content="Turn YAML into JSON or JSON into YAML as you type, with the line of any mistake.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215f">
-<script src="../../assets/js/registry.js?v=20261215f"></script>
-<script src="../../assets/js/core.js?v=20261215f"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
+<script src="../../assets/js/registry.js?v=20261215g"></script>
+<script src="../../assets/js/core.js?v=20261215g"></script>
 </head>
 <body data-tool="yaml-json">
 <main class="page"><div class="clamp wide">
@@ -64,7 +64,7 @@ notes: |
         v = docs.length === 1 ? docs[0] : docs;
         if ($("#sort").checked) v = sortKeys(v);
         $("#out").value = JSON.stringify(v, null, n);
-        $("#status").className = "banner"; $("#status").textContent = "Valid YAML" + (docs.length > 1 ? ", " + docs.length + " documents, shown as a list" : "");
+        $("#status").className = "banner success"; $("#status").textContent = "Valid YAML" + (docs.length > 1 ? ", " + docs.length + " documents, shown as a list" : "");
       } else {
         try { v = JSON.parse(t); } catch (e) {
           var m = String(e.message).match(/position (\d+)/), msg = e.message;
@@ -73,7 +73,7 @@ notes: |
         }
         if ($("#sort").checked) v = sortKeys(v);
         $("#out").value = Y.dump(v, { indent: n, lineWidth: -1, noRefs: true });
-        $("#status").className = "banner"; $("#status").textContent = "Valid JSON";
+        $("#status").className = "banner success"; $("#status").textContent = "Valid JSON";
       }
     } catch (e) {
       var where = e.mark ? "Line " + (e.mark.line + 1) + ", column " + (e.mark.column + 1) + ": " : "";

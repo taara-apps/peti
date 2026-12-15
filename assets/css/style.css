@@ -427,6 +427,8 @@ a.row:hover, label.row:hover, button.row:hover { background: color-mix(in srgb, 
 .row input, .row select { max-width: 260px; }
 .row .row-suffix.grow input, .row .row-suffix.grow select { max-width: none; }
 .row input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
+/* A box given its own width keeps it, so short numbers are never cut. */
+.row input[style*="width"] { flex-shrink: 0; }
 select.entry, .row select { padding-right: 28px; appearance: none; cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23888' d='M3.3 5.3 8 10l4.7-4.7 1.06 1.06L8 12.1 2.24 6.36z'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 8px center; background-size: 14px; }
@@ -516,6 +518,7 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
 /* ---------- Banner ---------- */
 .banner { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: 10px var(--space-2); background: var(--banner-bg); color: var(--label); text-align: center; font-size: 14px; line-height: 20px; border-radius: var(--radius-card); }
 .banner.error { background: color-mix(in srgb, var(--error) 14%, var(--bg-view)); }
+.banner.success { background: color-mix(in srgb, var(--success) 16%, var(--bg-view)); }
 
 /* ---------- Popover menu ---------- */
 .menu-anchor { position: relative; }

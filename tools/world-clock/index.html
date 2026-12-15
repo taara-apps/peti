@@ -9,9 +9,9 @@
 <meta name="description" content="See the time in cities around the world.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215f">
-<script src="../../assets/js/registry.js?v=20261215f"></script>
-<script src="../../assets/js/core.js?v=20261215f"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
+<script src="../../assets/js/registry.js?v=20261215g"></script>
+<script src="../../assets/js/core.js?v=20261215g"></script>
 </head>
 <body data-tool="world-clock">
 <main class="page"><div class="clamp">
@@ -47,7 +47,7 @@
       var t = now.toLocaleTimeString(undefined, { timeZone: z, hour: "numeric", minute: "2-digit" });
       var day = now.toLocaleDateString("en-CA", { timeZone: z }), rel = day > hereDay ? "Tomorrow" : day < hereDay ? "Yesterday" : "Today";
       return '<div class="row"><span class="row-text"><span class="row-title">' + T.esc(city(z)) + (z === here ? " (here)" : "") + '</span><span class="row-subtitle">' + rel + " · " + offset(z, now) + '</span></span><span class="value" style="font-size:22px">' + t + '</span>' +
-        '<span class="embed-hide"><button class="btn flat icon-only small" data-up="' + i + '" title="Move Up" aria-label="Move Up">' + T.icon("up") + '</button><button class="btn flat icon-only small" data-del="' + i + '" title="Remove" aria-label="Remove">' + T.icon("close") + "</button></span></div>";
+        '<span class="embed-hide"><button class="btn flat icon-only small" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + ' title="Move Up" aria-label="Move Up">' + T.icon("up") + '</button><button class="btn flat icon-only small" data-del="' + i + '" title="Remove" aria-label="Remove">' + T.icon("close") + "</button></span></div>";
     }).join("") || '<div class="row"><span class="row-text dim-label">Add a place above.</span></div>';
   }
   function add() {

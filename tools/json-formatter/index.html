@@ -9,9 +9,9 @@
 <meta name="description" content="Format, check and minify JSON.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215f">
-<script src="../../assets/js/registry.js?v=20261215f"></script>
-<script src="../../assets/js/core.js?v=20261215f"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
+<script src="../../assets/js/registry.js?v=20261215g"></script>
+<script src="../../assets/js/core.js?v=20261215g"></script>
 </head>
 <body data-tool="json-formatter">
 <main class="page"><div class="clamp wide">
@@ -20,7 +20,7 @@
   <button class="btn suggested" id="fmt">Format</button>
   <button class="btn" id="min">Minify</button>
   <button class="btn" id="sort">Sort Keys</button>
-  <select id="indent" aria-label="Indent" title="Indent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tabs</option></select>
+  <select class="entry" id="indent" aria-label="Indent" title="Indent" style="width:auto"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tabs</option></select>
   <button class="btn" id="open">Open File…</button>
 </div>
 <div class="banner" id="status" style="margin-top:12px">Paste JSON and press Format.</div>
@@ -34,7 +34,7 @@
   function sortKeys(v) { if (Array.isArray(v)) return v.map(sortKeys); if (v && typeof v === "object") { var o = {}; Object.keys(v).sort().forEach(function (k) { o[k] = sortKeys(v[k]); }); return o; } return v; }
   function parse() {
     var t = $("#in").value;
-    try { var v = JSON.parse(t); $("#status").className = "banner"; $("#status").textContent = "Valid JSON"; return { ok: true, v: v }; }
+    try { var v = JSON.parse(t); $("#status").className = "banner success"; $("#status").textContent = "Valid JSON"; return { ok: true, v: v }; }
     catch (e) {
       var m = String(e.message).match(/position (\d+)/), msg = e.message;
       if (m) { var pos = +m[1], before = t.slice(0, pos), line = before.split("\n").length, col = pos - before.lastIndexOf("\n"); msg = "Line " + line + ", column " + col + ": " + e.message; }
