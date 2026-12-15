@@ -103,6 +103,16 @@
     toastTimer = setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, opts.timeout || 3500);
   }
 
+  /* ---------- Time zones ---------- */
+  var zoneList;
+  function timeZones() {
+    if (!zoneList) {
+      try { zoneList = Intl.supportedValuesOf("timeZone").slice(); } catch (e) { zoneList = ["America/New_York", "America/Toronto", "America/Vancouver", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Europe/Berlin", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney"]; }
+      if (zoneList.indexOf("UTC") < 0) zoneList.unshift("UTC");
+    }
+    return zoneList.slice();
+  }
+
   /* ---------- Clipboard and downloads ---------- */
   function copy(text, message) {
     function done() { toast(message || "Copied to clipboard"); }
@@ -125,6 +135,12 @@
     a.href = url; a.download = filename || "download";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     if (typeof data !== "string") setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  /* Copy a canvas as a PNG picture. The blob is passed as a promise, which Safari needs. */
+  function copyImage(canvas, message) {
+    if (!navigator.clipboard || !window.ClipboardItem) { toast("This browser can't copy pictures. Use Download instead."); return Promise.resolve(false); }
+    return navigator.clipboard.write([new ClipboardItem({ "image/png": canvasBlob(canvas) })])
+      .then(function () { toast(message || "Picture copied"); return true; }, function () { toast("Could not copy the picture. Use Download instead."); return false; });
   }
   function textBlob(text, type) { return new Blob([text], { type: (type || "text/plain") + ";charset=utf-8" }); }
 
@@ -671,7 +687,7 @@
   window.T = {
     ROOT: ROOT, icon: icon, $: $, $$: $$, h: h, esc: esc,
     toolById: toolById, categoryById: categoryById, toolHref: toolHref, toolIcon: toolIcon, toolIconSrc: toolIconSrc,
-    toast: toast, copy: copy, download: download, textBlob: textBlob,
+    toast: toast, copy: copy, copyImage: copyImage, timeZones: timeZones, download: download, textBlob: textBlob,
     loadScript: loadScript, loadModule: loadModule, loadPdfJs: loadPdfJs,
     readText: readText, readDataURL: readDataURL, readArrayBuffer: readArrayBuffer,
     loadImage: loadImage, decodeImage: decodeImage, isHeic: isHeic, canvasBlob: canvasBlob, baseName: baseName, safeName: safeName,

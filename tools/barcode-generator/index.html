@@ -9,9 +9,9 @@
 <meta name="description" content="Make barcodes one at a time or in bulk, and download them as images, a ZIP or a PDF sheet.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215i">
-<script src="../../assets/js/registry.js?v=20261215i"></script>
-<script src="../../assets/js/core.js?v=20261215i"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215j">
+<script src="../../assets/js/registry.js?v=20261215j"></script>
+<script src="../../assets/js/core.js?v=20261215j"></script>
 </head>
 <body data-tool="barcode-generator">
 <style>
@@ -271,10 +271,7 @@
   $("#copy-img").addEventListener("click", function () {
     var c = pngCanvas($("#value").value, $("#text").value || undefined);
     if (!c) return;
-    if (!navigator.clipboard || !window.ClipboardItem) { T.toast("This browser can't copy pictures. Use Download PNG."); return; }
-    T.canvasBlob(c).then(function (b) {
-      return navigator.clipboard.write([new ClipboardItem({ "image/png": b })]);
-    }).then(function () { T.toast("Image copied"); }, function () { T.toast("This browser can't copy pictures. Use Download PNG."); });
+    T.copyImage(c, "Image copied");
   });
 
   /* ----- Bulk ----- */

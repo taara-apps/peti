@@ -9,9 +9,9 @@
 <meta name="description" content="Turn YAML into JSON or JSON into YAML as you type, with the line of any mistake.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215i">
-<script src="../../assets/js/registry.js?v=20261215i"></script>
-<script src="../../assets/js/core.js?v=20261215i"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215j">
+<script src="../../assets/js/registry.js?v=20261215j"></script>
+<script src="../../assets/js/core.js?v=20261215j"></script>
 </head>
 <body data-tool="yaml-json">
 <main class="page"><div class="clamp wide">
@@ -85,7 +85,7 @@ notes: |
   $("#swap").addEventListener("click", function () { if (!$("#out").value) return; $("#in").value = $("#out").value; dir.select(dir.value() === "y2j" ? "j2y" : "y2j"); run(); });
   $("#open").addEventListener("click", function () {
     var i = document.createElement("input"); i.type = "file"; i.accept = ".yaml,.yml,.json,text/plain,application/json";
-    i.onchange = function () { var f = i.files[0]; if (!f) return; var fr = new FileReader(); fr.onload = function () { $("#in").value = fr.result; dir.select(/\.json$/i.test(f.name) ? "j2y" : "y2j"); run(); }; fr.readAsText(f); };
+    i.onchange = function () { var f = i.files[0]; if (!f) return; T.readText(f).then(function (text) { $("#in").value = text; dir.select(/\.json$/i.test(f.name) ? "j2y" : "y2j"); run(); }); };
     i.click();
   });
   $("#dl").addEventListener("click", function () { var y = dir.value() === "y2j"; if ($("#out").value) T.download(T.textBlob($("#out").value, y ? "application/json" : "text/yaml"), y ? "data.json" : "data.yaml"); });

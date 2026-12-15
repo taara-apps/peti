@@ -9,9 +9,9 @@
 <meta name="description" content="See the time in cities around the world.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215i">
-<script src="../../assets/js/registry.js?v=20261215i"></script>
-<script src="../../assets/js/core.js?v=20261215i"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215j">
+<script src="../../assets/js/registry.js?v=20261215j"></script>
+<script src="../../assets/js/core.js?v=20261215j"></script>
 </head>
 <body data-tool="world-clock">
 <main class="page"><div class="clamp">
@@ -27,9 +27,7 @@
 <script>
 (function () {
   var $ = T.$;
-  var zones = [];
-  try { zones = Intl.supportedValuesOf("timeZone"); } catch (e) { zones = ["UTC", "America/Toronto", "America/Vancouver", "America/New_York", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney"]; }
-  if (zones.indexOf("UTC") < 0) zones.unshift("UTC");
+  var zones = T.timeZones();
   function city(z) { return z.split("/").pop().replace(/_/g, " "); }
   /* Some browsers list old names, such as Asia/Calcutta for Kolkata, so both spellings match. */
   function norm(s) { s = String(s).toLowerCase().replace(/_/g, " "); [["kolkata", "calcutta"], ["kyiv", "kiev"], ["ho chi minh", "saigon"], ["yangon", "rangoon"], ["kathmandu", "katmandu"], ["nuuk", "godthab"], ["chuuk", "truk"], ["pohnpei", "ponape"], ["asmara", "asmera"], ["atikokan", "coral harbour"]].forEach(function (p) { s = s.split(p[0]).join(p[1]); }); return s; }
