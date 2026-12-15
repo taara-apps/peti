@@ -340,6 +340,7 @@ code, kbd, pre, .mono, textarea.mono, .mono-area, input.mono { font-variant-liga
 .clamp.wide { max-width: var(--clamp-wide); }
 /* Wide screens: give tools room. Below 1000px every layout is one column. */
 :where(.clamp, .pane-in, .pane-out, .split) > * + * { margin-top: var(--space-3); }
+:where(.clamp, .pane-in, .pane-out, .split) > [hidden]:first-child + * { margin-top: 0; }
 .clamp, .split, .pane-in, .pane-out { min-width: 0; }
 @media (min-width: 1000px) {
   .clamp.xl { max-width: var(--clamp-xl); }
@@ -370,7 +371,9 @@ code, kbd, pre, .mono, textarea.mono, .mono-area, input.mono { font-variant-liga
 .group > .group-header .heading { display: block; }
 .group > .group-header p { margin: 2px 0 0; color: var(--label-secondary); font-size: 14px; line-height: 20px; }
 .group + .group { margin-top: var(--space-3); }
+.grid-2 > .group + .group { margin-top: 0; }
 .button-row + .group, .button-row + section.group { margin-top: var(--space-3); }
+textarea + .group, textarea + .boxed-list { margin-top: var(--space-3); }
 .preview-area + .group, .preview-area + .boxed-list { margin-top: var(--space-2); }
 /* A heading set straight above a text box lines up and spaces out like a group heading. */
 .clamp > h2.heading, .pane-in > h2.heading, .pane-out > h2.heading { margin: var(--space-3) 0 var(--space-1); padding: 0 var(--space-1); }
@@ -401,6 +404,8 @@ button.row { width: 100%; border: 0; background: transparent; font: inherit; tex
 a.row:hover, label.row:hover, button.row:hover { background: color-mix(in srgb, var(--label) 4%, transparent); }
 .row .row-icon { color: var(--label); flex: none; }
 .row .row-text { flex: 1; min-width: 0; }
+.row:has(> .value) > .row-text { min-width: min-content; }
+.row:has(> .value) > .row-text .row-title { overflow-wrap: break-word; }
 .row .row-title { display: block; overflow-wrap: anywhere; }
 .row .row-subtitle { display: block; color: var(--row-subtitle); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
 .row .row-suffix { flex: none; display: flex; align-items: center; gap: var(--space-1); color: var(--row-subtitle); }
@@ -807,7 +812,7 @@ html.embed .embed-hide { display: none !important; }
 .round-preview canvas { width: 160px; height: 160px; }
 .round-preview canvas.small { width: 48px; height: 48px; }
 .cropper.round .crop-box { border-radius: 50%; }
-.pay-row { display: grid; grid-template-columns: 110px 1fr auto; align-items: center; gap: var(--space-2); padding: 8px 4px; }
+.pay-row { display: grid; grid-template-columns: 110px 1fr minmax(6.5em, auto); align-items: center; gap: var(--space-2); padding: 8px 4px; }
 .pay-row + .pay-row { border-top: 1px solid var(--separator); }
 .pay-label { color: var(--label-secondary); }
 .pay-bar { height: 8px; border-radius: 4px; background: var(--progress-track); overflow: hidden; }
@@ -938,7 +943,7 @@ div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
 .sidebar-taara small { font-size: 12px; color: var(--row-subtitle); }
 
 /* ---------- Website Widgets ---------- */
-.num-entry { width: 96px; }
+.num-entry, .row input.num-entry { width: 96px; flex-shrink: 0; }
 .wm-intro { margin: 0 0 var(--space-3); max-width: 70ch; }
 .wm-pick-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .wm-search { flex: 0 1 280px; min-width: 200px; }
@@ -972,3 +977,10 @@ div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
 .wm-lines i.short { width: 60%; }
 .wm-frame-host iframe { transition: height .35s var(--ease-out); background: transparent; }
 @media (prefers-reduced-motion: reduce) { .wm-tile, .wm-tile .tool-icon, .wm-frame-host iframe { animation: none; transition: none; } }
+
+/* Three buttons that do not fit one phone line: keep the two main ones together and put the flat one on its own line below. */
+@media (max-width: 540px) { .button-row.center > .btn.flat:first-child:nth-last-child(3) { order: 3; flex-basis: 100%; } }
+/* A choice row too wide for a phone wraps onto a second line, so no choice is hidden off the edge. */
+@media (max-width: 540px) {
+  .toggle-wrap > .toggle-group { flex-wrap: wrap; justify-content: center; overflow: visible; border-radius: 18px; }
+}

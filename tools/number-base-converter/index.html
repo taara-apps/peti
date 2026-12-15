@@ -9,13 +9,13 @@
 <meta name="description" content="Change numbers between decimal, binary, octal, hex and any base up to 36.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
-<script src="../../assets/js/registry.js?v=20261215g"></script>
-<script src="../../assets/js/core.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215h">
+<script src="../../assets/js/registry.js?v=20261215h"></script>
+<script src="../../assets/js/core.js?v=20261215h"></script>
 </head>
 <body data-tool="number-base-converter">
 <style>
-.nb-bits { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; direction: ltr; }
+.nb-bits { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; direction: ltr; }
 .nb-bits .byte { display: flex; gap: 2px; padding: 4px; border-radius: 8px; background: var(--card-bg); border: 1px solid var(--card-border); }
 .nb-bits button { width: 26px; height: 30px; border-radius: 6px; border: 0; font: 600 13px/1 var(--font-mono, monospace); background: var(--entry-bg); color: var(--label-secondary); cursor: pointer; transition: background .2s, color .2s, transform .2s var(--ease-spring); }
 .nb-bits button[aria-pressed="true"] { background: var(--accent-bg); color: #fff; transform: translateY(-1px); }
@@ -27,7 +27,7 @@
   <label class="row"><span class="row-text"><span class="row-title">Binary</span><span class="row-subtitle">Base 2</span></span><span class="row-suffix grow"><input type="text" id="b2" class="nb-in" aria-label="Binary" spellcheck="false"></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Octal</span><span class="row-subtitle">Base 8</span></span><span class="row-suffix grow"><input type="text" id="b8" class="nb-in" aria-label="Octal" spellcheck="false"></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Hexadecimal</span><span class="row-subtitle">Base 16</span></span><span class="row-suffix grow"><input type="text" id="b16" class="nb-in" aria-label="Hexadecimal" spellcheck="false"></span></label>
-  <label class="row"><span class="row-text"><span class="row-title">Other base</span><span class="row-subtitle">2 to 36</span></span><span class="row-suffix grow"><input type="number" id="base" value="36" min="2" max="36" class="num-entry" aria-label="Base"><input type="text" id="bx" class="nb-in" aria-label="Number in the other base" spellcheck="false"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Other base</span><span class="row-subtitle">2 to 36</span></span><span class="row-suffix grow"><input type="number" id="base" value="36" min="2" max="36" class="num-entry" aria-label="Base" style="width:72px"><input type="text" id="bx" class="nb-in" aria-label="Number in the other base" spellcheck="false"></span></label>
 </div></section>
 <p class="banner" id="err" hidden></p>
 <section class="group"><div class="group-header"><h2 class="heading">Bits</h2><p id="bits-note">Tap a bit to turn it on or off.</p></div>

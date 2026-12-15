@@ -9,9 +9,9 @@
 <meta name="description" content="Test your reaction time in rounds and see each try on a chart.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
-<script src="../../assets/js/registry.js?v=20261215g"></script>
-<script src="../../assets/js/core.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215h">
+<script src="../../assets/js/registry.js?v=20261215h"></script>
+<script src="../../assets/js/core.js?v=20261215h"></script>
 </head>
 <body data-tool="reaction-time">
 <style>
@@ -28,6 +28,10 @@
 .band { display: flex; height: 26px; border-radius: 13px; overflow: hidden; margin-top: 8px; position: relative; font-size: 11px; font-weight: 700; color: #241f31; }
 .band span { display: grid; place-items: center; }
 .band i { position: absolute; top: -4px; bottom: -4px; width: 3px; background: var(--label); border-radius: 2px; }
+.rt-scale { position: relative; height: 1.4em; margin-top: 4px; }
+.rt-scale span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.rt-scale span:first-child { transform: none; }
+.rt-scale span:last-child { transform: translateX(-100%); }
 </style>
 <main class="page"><div class="clamp">
 <div id="pad" role="button" tabindex="0" aria-live="polite">Click or press Space to start<small>5 tries make one round</small></div>
@@ -41,10 +45,10 @@
 <section class="group"><div class="group-header"><h2 class="heading">Your tries</h2><p id="tries-note">Shorter bars are faster. Green is your fastest.</p></div>
 <div class="bars" id="bars" aria-label="Chart of your reaction times" role="img"></div>
 <div class="band" aria-hidden="true">
-  <span style="width:20%;background:#8ff0a4">Fast</span><span style="width:30%;background:#b5e3a0">Typical</span><span style="width:25%;background:#f9f06b">Slow</span><span style="width:25%;background:#ffbe6f">Very slow</span>
+  <span style="width:20%;background:#8ff0a4">Fast</span><span style="width:30%;background:#b5e3a0">Typical</span><span style="width:30%;background:#f9f06b">Slow</span><span style="width:20%;background:#ffbe6f">Very slow</span>
   <i id="mark" style="left:0" hidden></i>
 </div>
-<p class="caption dim-label" style="display:flex;justify-content:space-between"><span>150 ms</span><span>250</span><span>325</span><span>400+</span></p>
+<p class="caption dim-label rt-scale" aria-hidden="true"><span style="left:0">150 ms</span><span style="left:20%">200</span><span style="left:50%">275</span><span style="left:80%">350</span><span style="left:100%">400+</span></p>
 <p class="caption" id="verdict" aria-live="polite"></p></section>
 <section class="group"><div class="group-header"><h2 class="heading">Options</h2></div><div class="boxed-list">
   <label class="row"><span class="row-text"><span class="row-title">Fake-outs</span><span class="row-subtitle">Sometimes shows blue first. Do not click on blue.</span></span><span class="switch"><input type="checkbox" id="fake"><span></span></span></label></sw>
@@ -72,10 +76,11 @@
     $("#best").textContent = best ? best + " ms" : "–";
     var show = hist.slice(-20), top = Math.max(400, Math.max.apply(null, show.concat([0]))), fast = Math.min.apply(null, show);
     $("#bars").innerHTML = show.map(function (ms) { return '<div class="' + (ms === fast ? "best" : "") + '" style="height:' + Math.max(4, ms / top * 100) + '%" title="' + ms + ' ms">' + (show.length <= 12 ? "<span>" + ms + "</span>" : "") + "</div>"; }).join("");
+    $("#bars").hidden = !show.length;
     $("#bars").setAttribute("aria-label", show.length ? "Last " + show.length + " tries: " + show.join(", ") + " ms" : "No tries yet");
     $("#tries-note").textContent = show.length ? "Your last " + show.length + " tries. Shorter bars are faster. Green is your fastest." : "Your tries show here.";
     var ref = round.length ? avg(round) : hist.length ? avg(hist.slice(-5)) : 0;
-    if (ref) { var p = ref < 150 ? 0 : ref < 250 ? (ref - 150) / 100 * 50 : ref < 325 ? 50 + (ref - 250) / 75 * 25 : Math.min(99, 75 + (ref - 325) / 75 * 25); $("#mark").hidden = false; $("#mark").style.left = p + "%"; }
+    if (ref) { var p = Math.max(0, Math.min(99, (ref - 150) / 250 * 100)); $("#mark").hidden = false; $("#mark").style.left = p + "%"; }
     else $("#mark").hidden = true;
   }
   function arm() {

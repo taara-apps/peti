@@ -9,9 +9,9 @@
 <meta name="description" content="Remove location, camera and other hidden details from photos and PDFs.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
-<script src="../../assets/js/registry.js?v=20261215g"></script>
-<script src="../../assets/js/core.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215h">
+<script src="../../assets/js/registry.js?v=20261215h"></script>
+<script src="../../assets/js/core.js?v=20261215h"></script>
 </head>
 <body data-tool="remove-metadata">
 <main class="page"><div class="clamp">
@@ -79,8 +79,13 @@
   function describe(info) {
     var l = [];
     if (info.where) l.push("Location: " + info.where); else if (info.gps) l.push("Location data");
-    if (info.make || info.model) l.push("Camera: " + [info.make, info.model].filter(Boolean).join(" "));
-    if (info.date) l.push("Taken: " + info.date);
+    var mk = (info.make || "").trim(), md = (info.model || "").trim();
+    if (mk && md.toLowerCase().indexOf(mk.toLowerCase()) === 0) mk = "";
+    if (mk || md) l.push("Camera: " + [mk, md].filter(Boolean).join(" "));
+    if (info.date) {
+      var dm = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/.exec(info.date), dt = dm && new Date(+dm[1], dm[2] - 1, +dm[3], +dm[4], +dm[5]);
+      l.push("Taken: " + (dt && !isNaN(dt) ? dt.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : info.date));
+    }
     var other = (info.removed || []).filter(function (x, i, a) { return a.indexOf(x) === i && x !== "camera details"; });
     if (other.length) l.push("Also: " + other.join(", "));
     return l.length ? l.join(" · ") : (info.removed && info.removed.length ? "Some hidden details" : "No hidden details found");

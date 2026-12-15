@@ -9,18 +9,18 @@
 <meta name="description" content="Time anything to a hundredth of a second, with laps.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
-<script src="../../assets/js/registry.js?v=20261215g"></script>
-<script src="../../assets/js/core.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215h">
+<script src="../../assets/js/registry.js?v=20261215h"></script>
+<script src="../../assets/js/core.js?v=20261215h"></script>
 </head>
 <body data-tool="stopwatch">
 <main class="page"><div class="clamp wide">
 <div style="text-align:center;margin:10px 0 6px">
-  <svg id="dial" viewBox="0 0 200 200" width="220" height="220" aria-hidden="true">
+  <svg id="dial" viewBox="0 0 200 200" width="240" height="240" aria-hidden="true" style="display:block;margin:0 auto">
     <circle cx="100" cy="100" r="90" fill="none" stroke="var(--card-border)" stroke-width="8"/>
     <circle id="arc" cx="100" cy="100" r="90" fill="none" stroke="var(--accent-bg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="565.5" stroke-dashoffset="565.5" transform="rotate(-90 100 100)"/>
   </svg>
-  <div id="time" class="mono" style="font-size:clamp(2.4rem,9vw,3.6rem);font-weight:700;margin-top:-150px;height:150px;line-height:150px;font-variant-numeric:tabular-nums">0:00.00</div>
+  <div id="time" class="mono" style="font-size:2.5rem;font-weight:700;margin-top:-195px;margin-bottom:45px;height:150px;line-height:150px;font-variant-numeric:tabular-nums">0:00.00</div>
 </div>
 <div class="button-row center" style="margin:18px 0">
   <button class="btn pill suggested" id="go" style="min-width:110px">Start</button>
@@ -42,7 +42,7 @@
   }
   function save() { T.store("state", JSON.stringify({ acc: acc, start: start, running: running, laps: laps })); }
   function draw() {
-    var t = now(); $("#time").textContent = fmt(t);
+    var t = now(), txt = fmt(t); $("#time").textContent = txt; $("#time").style.fontSize = txt.length > 8 ? "1.9rem" : "2.5rem";
     $("#arc").setAttribute("stroke-dashoffset", (565.5 * (1 - (t % 60000) / 60000)).toFixed(1));
     document.title = (running ? fmt(t).replace(/\.\d+$/, "") + " · " : "") + "Stopwatch · Peti";
     if (running) raf = requestAnimationFrame(draw);

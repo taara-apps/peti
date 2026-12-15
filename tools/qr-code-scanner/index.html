@@ -9,9 +9,9 @@
 <meta name="description" content="Read a QR code with your camera or from a picture, and see Wi-Fi, contact and event details laid out.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
-<script src="../../assets/js/registry.js?v=20261215g"></script>
-<script src="../../assets/js/core.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215h">
+<script src="../../assets/js/registry.js?v=20261215h"></script>
+<script src="../../assets/js/core.js?v=20261215h"></script>
 </head>
 <body data-tool="qr-code-scanner">
 <style>#video-wrap { position: relative; max-width: 480px; margin: 0 auto; border-radius: var(--radius-card); overflow: hidden; background: #000; } #video-wrap video { width: 100%; display: block; } #result { white-space: pre-wrap; overflow-wrap: anywhere; }</style>
@@ -35,7 +35,7 @@
 </section>
 <section class="group" id="hist-g" hidden><div class="group-header"><h2 class="heading">Earlier scans</h2><p>Kept on this device only.</p></div><div class="boxed-list" id="hist"></div>
   <div class="button-row" style="margin-top:8px"><button class="btn flat" id="hist-clear">Clear List</button></div></section>
-<p class="caption dim-label" id="cam-note">The camera picture stays on your device.</p>
+<p class="caption dim-label" id="cam-note" style="text-align:center">The camera view and your pictures stay on your device.</p>
 </div></main>
 <script>
 (function () {
@@ -84,7 +84,7 @@
   drawHist();
   /* Chrome on Android and some other browsers can also read ordinary barcodes. */
   var detector = null;
-  if ("BarcodeDetector" in window) { try { window.BarcodeDetector.getSupportedFormats().then(function (f) { if (f && f.length) { detector = new window.BarcodeDetector({ formats: f }); $("#cam-note").textContent = "This browser can also read product barcodes. The camera picture stays on your device."; } }); } catch (e) {} }
+  if ("BarcodeDetector" in window) { try { window.BarcodeDetector.getSupportedFormats().then(function (f) { if (f && f.length) { detector = new window.BarcodeDetector({ formats: f }); $("#cam-note").textContent = "This browser can also read product barcodes. The camera view and your pictures stay on your device."; } }); } catch (e) {} }
   var FMT = { ean_13: "EAN-13", ean_8: "EAN-8", upc_a: "UPC-A", upc_e: "UPC-E", code_128: "Code 128", code_39: "Code 39", code_93: "Code 93", itf: "ITF", codabar: "Codabar", qr_code: "QR code", data_matrix: "Data Matrix", pdf417: "PDF417", aztec: "Aztec" };
   function scan(img, w, h, blur) { canvas.width = w; canvas.height = h; ctx.filter = blur ? "blur(" + blur + "px)" : "none"; ctx.drawImage(img, 0, 0, w, h); ctx.filter = "none"; var d = ctx.getImageData(0, 0, w, h); return window.jsQR(d.data, w, h, { inversionAttempts: "attemptBoth" }); }
   function loop() {
