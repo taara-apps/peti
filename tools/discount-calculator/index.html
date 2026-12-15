@@ -22,7 +22,7 @@
   <label class="row"><span class="row-text"><span class="row-title">Discount</span><span class="row-subtitle">Percent off</span></span><span class="row-suffix"><input type="number" id="off" value="25" min="0" max="100" step="0.5" style="width:80px"></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Extra discount</span><span class="row-subtitle">Percent off the sale price, such as a coupon</span></span><span class="row-suffix"><input type="number" id="off2" value="0" min="0" max="100" step="0.5" style="width:80px"></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Sales tax</span><span class="row-subtitle">Percent, added at the till. Leave 0 if prices include tax.</span></span><span class="row-suffix"><input type="number" id="tax" value="0" min="0" step="0.01" style="width:80px"></span></label>
-  <label class="row"><span class="row-text"><span class="row-title">Quantity</span></span><span class="row-suffix"><input type="number" id="qty" value="1" min="1" style="width:70px"></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Quantity</span></span><span class="row-suffix"><input type="number" id="qty" value="1" min="1" style="width:80px"></span></label>
 </div></section>
 </div>
 <div class="pane-out">
@@ -45,13 +45,13 @@
     var cur = $("#cur").value; T.store("cur", cur);
     var q = Math.max(1, Math.round(T.num($("#qty").value, 1))), P = T.num($("#price").value, 0) * q;
     var d1 = Math.min(100, T.num($("#off").value, 0)) / 100, d2 = Math.min(100, T.num($("#off2").value, 0)) / 100, t = T.num($("#tax").value, 0) / 100;
-    var sale = P * (1 - d1) * (1 - d2), tax = sale * t, pay = sale + tax, saved = P - sale;
+    var sale = P * (1 - d1) * (1 - d2), tax = sale * t, pay = sale + tax, saved = (P - sale) * (1 + t);
     $("#pay").textContent = T.money(pay, cur, 2);
     $("#pay-sub").textContent = "Was " + T.money(P * (1 + t), cur, 2) + (q > 1 ? " for " + q : "");
     $("#save").textContent = T.money(saved, cur, 2);
     $("#sale").textContent = T.money(sale, cur, 2);
     $("#taxv").textContent = T.money(tax, cur, 2);
-    $("#eff").textContent = P ? T.fmt(saved / P * 100, 2) + "%" : "–";
+    $("#eff").textContent = P ? T.fmt((1 - sale / P) * 100, 2) + "%" : "–";
     T.donut($("#donut"), [{ label: "You pay", value: pay, text: T.money(pay, cur, 2) }, { label: "You save", value: saved, text: T.money(saved, cur, 2) }]);
   }
   T.onInput(document.querySelector("main"), run); run();

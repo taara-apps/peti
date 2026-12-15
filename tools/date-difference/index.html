@@ -70,7 +70,7 @@
       if (d < 0) { m--; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); }
       if (m < 0) { y--; m += 12; }
       $("#total").textContent = T.fmt(days, 0) + (days === 1 ? " day" : " days");
-      $("#ymd").textContent = (sign < 0 ? "The end date is before the start date. " : "") + y + " years, " + m + " months and " + d + " days";
+      $("#ymd").textContent = (sign < 0 ? "The end date is before the start date. " : "") + (function () { var u = [[y, "year"], [m, "month"], [d, "day"]].filter(function (x) { return x[0]; }).map(function (x) { return x[0] + " " + x[1] + (x[0] === 1 ? "" : "s"); }); if (!u.length) return "Same day"; if (!y && !m) return ""; return u.length > 1 ? u.slice(0, -1).join(", ") + " and " + u[u.length - 1] : u[0]; })();
       $("#weeks").textContent = T.fmt(days / 7, 1);
       $("#hours").textContent = T.fmt(days * 24, 0);
       var wd = 0, c = new Date(a), end = new Date(b); if ($("#incl").checked) end.setDate(end.getDate() + 1);

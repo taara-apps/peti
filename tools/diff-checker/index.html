@@ -142,7 +142,7 @@ Parking is free.</textarea></div>
     r.forEach(function (x) { if (x[0] === "add") add++; else if (x[0] === "del") del++; else if (x[0] === "change") ch++; else same++; });
     var total = Math.max(1, same + ch + Math.max(add, del) + Math.min(add, del));
     $("#stats").innerHTML = add + del + ch === 0 ? '<span class="pill">The texts are the same</span>'
-      : '<span class="pill a">+' + add + " added</span>" + '<span class="pill d">−' + del + " removed</span>" + '<span class="pill">' + ch + " changed</span>" + '<span class="caption dim-label">' + Math.round(same / total * 100) + "% of lines are the same</span>";
+      : '<span class="pill' + (add ? " a" : "") + '">+' + add + " added</span>" + '<span class="pill' + (del ? " d" : "") + '">−' + del + " removed</span>" + '<span class="pill">' + ch + " changed</span>" + '<span class="caption dim-label">' + Math.round(same / total * 100) + "% of lines are the same</span>";
     render(r, false);
   }
   /* A unified patch, the format that git and the patch command read. */
@@ -175,7 +175,8 @@ Parking is free.</textarea></div>
   }
   window.__diffPatch = patch;
   $("#out").addEventListener("click", function (e) { if (e.target.closest("[data-fold]")) render(last, true); });
-  T.toggleGroup($("#view"), function (v) { view = v; T.store("view", v); run(); }, T.store("view") || "side"); view = T.store("view") || "side";
+  var view0 = T.store("view") || (window.innerWidth < 600 ? "unified" : "side");
+  T.toggleGroup($("#view"), function (v) { view = v; T.store("view", v); run(); }, view0); view = view0;
   T.toggleGroup($("#gran"), function (v) { gran = v; run(); });
   $("#swap").addEventListener("click", function () { var a = $("#a").value; $("#a").value = $("#b").value; $("#b").value = a; run(); });
   $("#clear").addEventListener("click", function () { $("#a").value = ""; $("#b").value = ""; run(); $("#a").focus(); });
