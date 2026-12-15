@@ -9,9 +9,9 @@
 <meta name="description" content="Make UUID v4, v7 or short IDs in bulk, and check any UUID.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215k">
-<script src="../../assets/js/registry.js?v=20261215k"></script>
-<script src="../../assets/js/core.js?v=20261215k"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215l">
+<script src="../../assets/js/registry.js?v=20261215l"></script>
+<script src="../../assets/js/core.js?v=20261215l"></script>
 </head>
 <body data-tool="uuid-generator">
 <main class="page"><div class="clamp wide">
@@ -37,7 +37,7 @@
 (function () {
   var $ = T.$, ver = "4", NOTE = { "4": "Random. Good for most uses.", "7": "Starts with the time, so new IDs sort after old ones. Good for databases.", nano: "Short random IDs made of letters, digits, _ and -." };
   function hex(b) { return Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
-  function v4() { var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 0x0f | 0x40; b[8] = b[8] & 0x3f | 0x80; return hex(b); }
+  function v4() { if (crypto.randomUUID) return crypto.randomUUID().replace(/-/g, ""); var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 0x0f | 0x40; b[8] = b[8] & 0x3f | 0x80; return hex(b); }
   var lastMs = 0, seq = 0;
   /* v7: 48 bits of Unix time in milliseconds, then random bits. IDs made in the same millisecond still sort in order. */
   function v7() {

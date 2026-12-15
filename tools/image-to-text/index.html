@@ -9,9 +9,9 @@
 <meta name="description" content="Read the text in a picture (OCR) and copy it.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215k">
-<script src="../../assets/js/registry.js?v=20261215k"></script>
-<script src="../../assets/js/core.js?v=20261215k"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215l">
+<script src="../../assets/js/registry.js?v=20261215l"></script>
+<script src="../../assets/js/core.js?v=20261215l"></script>
 </head>
 <body data-tool="image-to-text">
 <main class="page"><div class="clamp">
@@ -28,12 +28,13 @@
 <textarea class="view" id="out" aria-label="Text found in the picture" rows="12" placeholder="The text appears here." style="margin-top:12px"></textarea>
 <div class="button-row" style="margin-top:8px"><button class="btn" data-copy="out">Copy Text</button><button class="btn" id="dl">Download as Text</button></div>
 </div>
-<p class="caption dim-label" style="text-align:center;margin-top:18px">The first time you read text, this page downloads the free Tesseract reader and the language data from the jsDelivr network (a few MB). Your picture stays on your device.</p>
+<p class="caption dim-label" style="text-align:center;margin-top:18px">English works without a connection. For another language, this page downloads its language data from the jsDelivr network the first time (a few MB). Your picture stays on your device.</p>
 </div></main>
 <script>
 (function () {
   var $ = T.$, file = null, decoded = null, workerP = null, workerLang = null;
-  var SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+  /* The reader comes with Peti, so English works offline. Other languages fetch their data from jsDelivr the first time. */
+  var SRC = "vendor/tesseract/tesseract.min.js", BASE = new URL(T.ROOT, location.href).href;
   $("#drop-icon").innerHTML = T.icon("image", "status-icon");
   function open(f) { file = f[0]; T.decodeImage(file).then(function (img) { decoded = img; $("#img").src = img.src; $("#drop").hidden = true; $("#work").hidden = false; $("#out").value = ""; }, function () { T.toast("This picture could not be opened"); }); }
   var dz = T.dropzone(document.querySelector("main"), { accept: "image/*,.heic,.heif", paste: true, onFiles: open });
@@ -44,7 +45,9 @@
     if (workerP && workerLang === lang) return workerP;
     if (workerP) workerP.then(function (w) { w.terminate(); });
     workerLang = lang;
-    workerP = T.loadScript(SRC).then(function () { return window.Tesseract.createWorker(lang, 1, { logger: logger }); });
+    var opts = { logger: logger, workerPath: BASE + "vendor/tesseract/worker.min.js", corePath: BASE + "vendor/tesseract/core", workerBlobURL: false };
+    if (lang === "eng") opts.langPath = BASE + "vendor/tessdata";
+    workerP = T.loadScript(SRC).then(function () { return window.Tesseract.createWorker(lang, 1, opts); });
     workerP.catch(function () { workerP = null; });
     return workerP;
   }
@@ -52,7 +55,7 @@
     if (!file) return; $("#go").disabled = true; $("#prog").hidden = false; $("#prog").value = 0;
     worker($("#lang").value).then(function (w) { var c = document.createElement("canvas"); c.width = decoded.naturalWidth; c.height = decoded.naturalHeight; c.getContext("2d").drawImage(decoded, 0, 0); return w.recognize(c); }).then(function (r) {
       $("#out").value = r.data.text.trim(); $("#stage").textContent = r.data.text.trim() ? "Done. Check the text for mistakes." : "No text found. Try a sharper picture or another language.";
-    }, function () { $("#stage").textContent = "The reader could not load. Check your internet connection and try again."; })
+    }, function () { $("#stage").textContent = ($("#lang").value === "eng" ? "The reader could not start. Reload the page and try again." : "The language data could not load. Check your internet connection and try again."); })
       .then(function () { $("#go").disabled = false; $("#prog").hidden = true; });
   });
   $("#dl").addEventListener("click", function () { T.download(T.textBlob($("#out").value), "text.txt"); });

@@ -15,12 +15,15 @@
   var URL_THEME = (location.search.match(/[?&]theme=(light|dark)\b/) || [])[1];
   if (URL_THEME) applyTheme(URL_THEME);
   else { try { applyTheme(localStorage.getItem(THEME_KEY) || "system"); } catch (e) { /* storage off */ } }
+  var SIDEBAR_KEY = "toolbox:sidebar";
+  try { if (localStorage.getItem(SIDEBAR_KEY) === "hidden") document.documentElement.classList.add("sidebar-off"); } catch (e) { /* storage off */ }
 
   /* ---------- Symbolic icons (16px grid, drawn for this site) ---------- */
   var ICONS = {
     "go-previous": "M10.7 2.3 5 8l5.7 5.7 1.06-1.06L7.12 8l4.64-4.64z",
     "go-next": "M5.3 2.3 11 8l-5.7 5.7-1.06-1.06L8.88 8 4.24 3.36z",
     "menu": "M2 3h12v1.5H2zm0 4.25h12v1.5H2zm0 4.25h12V13H2z",
+    "sidebar-show": "M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h2v-9zm3.5 0v9H13a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5z",
     "search": "M6.5 1a5.5 5.5 0 0 1 4.38 8.82l3.65 3.65-1.06 1.06-3.65-3.65A5.5 5.5 0 1 1 6.5 1zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
     "copy": "M5 1h8a2 2 0 0 1 2 2v8h-1.5V3a.5.5 0 0 0-.5-.5H5zM3 4h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h7a.5.5 0 0 0 .5-.5V6a.5.5 0 0 0-.5-.5z",
     "download": "M7.25 1h1.5v7.19l2.47-2.47 1.06 1.06L8 11.06 3.72 6.78l1.06-1.06 2.47 2.47zM2 12.5h12V14H2z",
@@ -85,7 +88,9 @@
   function toast(message, opts) {
     opts = opts || {};
     var overlay = $(".toast-overlay");
-    if (!overlay) { overlay = h('<div class="toast-overlay" role="status" aria-live="polite"></div>'); document.body.appendChild(overlay); }
+    if (!overlay) overlay = h('<div class="toast-overlay" role="status" aria-live="polite"></div>');
+    var host = $("dialog[open]") || document.body;
+    if (overlay.parentNode !== host) host.appendChild(overlay);
     overlay.innerHTML = "";
     var el = h('<div class="toast"><span></span></div>');
     el.querySelector("span").textContent = message;
@@ -182,7 +187,7 @@
       r[how](file);
     });
   }
-  function readText(file) { return readAs(file, "readAsText"); }
+  function readText(file) { return file.text ? file.text() : readAs(file, "readAsText"); }
   function readDataURL(file) { return readAs(file, "readAsDataURL"); }
   function readArrayBuffer(file) { return file.arrayBuffer ? file.arrayBuffer() : readAs(file, "readAsArrayBuffer"); }
   function loadImage(src) {
@@ -435,37 +440,37 @@
     document.title = name + " · " + window.SITE.name;
   }
   var dialogCount = 0;
+  /* A modal dialog. It uses the browser's own <dialog> element: showModal() keeps focus inside it,
+     closes it on Escape and makes the page behind it inert. */
   function dialog(title, bodyHtml, buttons) {
-    var opener = document.activeElement;
-    var scrim = h('<div class="dialog-scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title-' + (++dialogCount) + '"><h2 class="title-2" id="dlg-title-' + dialogCount + '"></h2><div class="dialog-body"></div><div class="button-row center" style="margin-top:18px"></div></div></div>');
-    scrim.querySelector("h2").textContent = title;
-    scrim.querySelector(".dialog-body").innerHTML = bodyHtml;
+    var opener = document.activeElement, n = ++dialogCount;
+    var host = h('<dialog class="dialog-scrim" aria-labelledby="dlg-title-' + n + '"><div class="dialog"><h2 class="title-2" id="dlg-title-' + n + '"></h2><div class="dialog-body"></div><div class="button-row center" style="margin-top:18px"></div></div></dialog>');
+    host.querySelector("h2").textContent = title;
+    host.querySelector(".dialog-body").innerHTML = bodyHtml;
+    var native = typeof host.showModal === "function", done = false;
     function close() {
-      if (scrim.parentNode) scrim.parentNode.removeChild(scrim);
+      if (done) return; done = true;
+      if (native && host.open) host.close();
+      if (host.parentNode) host.parentNode.removeChild(host);
       document.removeEventListener("keydown", onKey);
       if (opener && opener.focus && document.contains(opener)) opener.focus();
     }
-    function onKey(e) {
-      if (e.key === "Escape") { close(); return; }
-      if (e.key !== "Tab") return;
-      var f = Array.prototype.filter.call(scrim.querySelectorAll("button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])"), function (x) { return !x.disabled && !x.hidden; });
-      if (!f.length) return;
-      var i = f.indexOf(document.activeElement);
-      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
-    }
+    /* Only for a browser with no showModal(): close on Escape. */
+    function onKey(e) { if (e.key === "Escape") close(); }
     (buttons || [{ label: "Close", suggested: true }]).forEach(function (b) {
       var el = h('<button class="btn pill' + (b.suggested ? " suggested" : "") + '"></button>');
       el.textContent = b.label;
-      el.addEventListener("click", function () { if (b.onClick && b.onClick(scrim) === false) return; close(); });
-      scrim.querySelector(".button-row").appendChild(el);
+      el.addEventListener("click", function () { if (b.onClick && b.onClick(host) === false) return; close(); });
+      host.querySelector(".button-row").appendChild(el);
     });
-    scrim.addEventListener("click", function (e) { if (e.target === scrim) close(); });
-    document.addEventListener("keydown", onKey);
-    document.body.appendChild(scrim);
-    var firstBtn = scrim.querySelector(".button-row .suggested") || scrim.querySelector(".button-row button");
+    host.addEventListener("click", function (e) { if (e.target === host) close(); });
+    host.addEventListener("close", close);
+    document.body.appendChild(host);
+    if (native) host.showModal();
+    else { host.setAttribute("open", ""); host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "true"); document.addEventListener("keydown", onKey); }
+    var firstBtn = host.querySelector(".button-row .suggested") || host.querySelector(".button-row button");
     if (firstBtn) firstBtn.focus();
-    return { close: close, el: scrim };
+    return { close: close, el: host };
   }
 
   /* ---------- About window ---------- */
@@ -640,6 +645,39 @@
       shell.appendChild(side); shell.appendChild(main);
       main.style.minWidth = "0";
     }
+    /* Sidebar button, like the sidebar-show button in Taara apps. Shown on wide screens only. */
+    var sidebarEl = document.querySelector(".home-shell > .sidebar");
+    if (sidebarEl) {
+      if (!sidebarEl.id) sidebarEl.id = "sidebar";
+      var sideBtn = h('<button class="btn flat icon-only sidebar-toggle" type="button" aria-controls="' + sidebarEl.id + '">' + icon("sidebar-show") + "</button>");
+      header.querySelector(".start").insertBefore(sideBtn, header.querySelector(".start").firstChild);
+      var rootEl = document.documentElement;
+      var markSide = function () {
+        var shown = !rootEl.classList.contains("sidebar-off");
+        var label = shown ? "Hide Sidebar" : "Show Sidebar";
+        sideBtn.setAttribute("aria-label", label);
+        sideBtn.title = label + " (F9)";
+        sideBtn.setAttribute("aria-expanded", shown ? "true" : "false");
+        sidebarEl.inert = !shown && matchMedia("(min-width: 900px)").matches;
+      };
+      var setSide = function (show) {
+        if (!show && sidebarEl.contains(document.activeElement)) sideBtn.focus();
+        rootEl.classList.add("sidebar-anim");
+        rootEl.classList.toggle("sidebar-off", !show);
+        try { localStorage.setItem(SIDEBAR_KEY, show ? "shown" : "hidden"); } catch (e) { /* ignore */ }
+        markSide();
+        clearTimeout(setSide.t);
+        setSide.t = setTimeout(function () { rootEl.classList.remove("sidebar-anim"); }, 400);
+      };
+      markSide();
+      sideBtn.addEventListener("click", function () { setSide(rootEl.classList.contains("sidebar-off")); });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "F9" && !e.ctrlKey && !e.altKey && !e.metaKey && matchMedia("(min-width: 900px)").matches) {
+          e.preventDefault(); setSide(rootEl.classList.contains("sidebar-off"));
+        }
+      });
+      matchMedia("(min-width: 900px)").addEventListener("change", markSide);
+    }
     if (main) {
       if (!main.id) main.id = "main";
       if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
@@ -710,15 +748,19 @@
   var OFFLINE_CACHE = "peti-files";
   var OFFLINE_EXTRA = ["vendor/pdf-lib.min.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs", "vendor/jspdf.umd.min.js", "vendor/jszip.min.js",
     "vendor/qrcode.js", "vendor/JsBarcode.all.min.js", "vendor/jsQR.js", "vendor/js-yaml.min.js", "vendor/marked.umd.js", "vendor/heic2any.min.js", "vendor/gifenc.js",
-    "assets/data/eff-large-wordlist.txt", "assets/js/pdfstage.js?v=" + VER, "assets/fonts/jetbrains-mono-latin-wght-normal.woff2",
+    "assets/data/eff-large-wordlist.txt", "assets/js/pdfstage.js?v=" + VER, "assets/js/pdfpages.js?v=" + VER, "assets/js/cropper.js?v=" + VER,
+    "assets/js/cutout.js?v=" + VER, "assets/js/home.js?v=" + VER, "assets/brand/peti-lockup.svg", "assets/brand/peti-lockup-on-dark.svg",
+    "assets/taara/taara-lockup-on-dark.svg", "assets/taara/raag-icon.svg", "assets/taara/din-icon.svg", "assets/taara/yaad-icon.svg", "assets/taara/panna-icon.svg", "assets/fonts/jetbrains-mono-latin-wght-normal.woff2",
     "assets/fonts/hand/caveat.woff2", "assets/fonts/hand/dancing-script.woff2", "assets/fonts/hand/great-vibes.woff2",
     "assets/taara/taara-mark.svg"].concat(["FoxitDingbats.pfb", "FoxitFixed.pfb", "FoxitFixedBold.pfb", "FoxitFixedBoldItalic.pfb", "FoxitFixedItalic.pfb",
     "FoxitSerif.pfb", "FoxitSerifBold.pfb", "FoxitSerifBoldItalic.pfb", "FoxitSerifItalic.pfb", "FoxitSymbol.pfb", "LiberationSans-Bold.ttf",
     "LiberationSans-BoldItalic.ttf", "LiberationSans-Italic.ttf", "LiberationSans-Regular.ttf"].map(function (f) { return "vendor/standard_fonts/" + f; }));
-  function offlineList() {
+  var OFFLINE_CUTOUT = ["vendor/ort/ort.wasm.min.js", "vendor/ort/ort-wasm-simd-threaded.mjs", "vendor/ort/ort-wasm-simd-threaded.wasm", "vendor/models/u2netp.onnx"];
+  var OFFLINE_OCR = ["vendor/tesseract/tesseract.min.js", "vendor/tesseract/worker.min.js", "vendor/tesseract/core/tesseract-core-simd-lstm.wasm.js", "vendor/tessdata/eng.traineddata.gz"];
+  function offlineList(withCutout, withOcr) {
     var pages = (window.TOOLS || []).filter(function (t) { return !t.path; }).map(function (t) { return { url: ROOT + "tools/" + t.id + "/index.html", page: true }; });
     var icons = (window.TOOLS || []).map(function (t) { return { url: toolIconSrc(t) }; });
-    return pages.concat(icons, OFFLINE_EXTRA.map(function (p) { return { url: ROOT + p }; }));
+    return pages.concat(icons, OFFLINE_EXTRA.concat(withCutout ? OFFLINE_CUTOUT : [], withOcr ? OFFLINE_OCR : []).map(function (p) { return { url: ROOT + p }; }));
   }
   function offlineCount() {
     var pages = (window.TOOLS || []).filter(function (t) { return !t.path; });
@@ -730,12 +772,14 @@
     var saving = false;
     var scrim = dialog("Use Offline",
       '<p>Peti keeps each tool you open, so it works again without a connection. You can also save every tool now. It takes about 7 MB on this device.</p>' +
-      '<div class="boxed-list"><div class="row"><span class="row-text"><span class="row-title">Saved tools</span></span><span class="value" data-off-count>…</span></div></div>' +
+      '<div class="boxed-list"><div class="row"><span class="row-text"><span class="row-title">Saved tools</span></span><span class="value" data-off-count>…</span></div>' +
+      '<label class="row"><span class="row-text"><span class="row-title">Remove Photo Background</span><span class="row-subtitle">Adds about 20 MB</span></span><span class="switch"><input type="checkbox" data-off-cutout checked><span></span></span></label>' +
+      '<label class="row"><span class="row-text"><span class="row-title">Image to Text in English</span><span class="row-subtitle">Adds about 7 MB</span></span><span class="switch"><input type="checkbox" data-off-ocr checked><span></span></span></label></div>' +
       '<progress data-off-prog max="100" value="0" hidden style="width:100%;margin-top:12px"></progress>' +
-      '<p class="caption dim-label" data-off-note>Your files never leave your device, online or offline. Remove Photo Background still needs a connection the first time.</p>',
+      '<p class="caption dim-label" data-off-note>Your files never leave your device, online or offline.</p>',
       [{ label: "Close" }, { label: "Save All Tools", suggested: true, onClick: function (sc) {
         if (saving) return false; saving = true;
-        var btn = sc.querySelectorAll(".button-row .btn")[1], prog = sc.querySelector("[data-off-prog]"), list = offlineList(), done = 0, failed = 0;
+        var btn = sc.querySelectorAll(".button-row .btn")[1], prog = sc.querySelector("[data-off-prog]"), list = offlineList(sc.querySelector("[data-off-cutout]").checked, sc.querySelector("[data-off-ocr]").checked), done = 0, failed = 0;
         btn.disabled = true; btn.textContent = "Saving…"; prog.hidden = false;
         caches.open(OFFLINE_CACHE).then(function (c) {
           var i = 0;
