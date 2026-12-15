@@ -388,6 +388,8 @@ textarea + .group, textarea + .boxed-list { margin-top: var(--space-3); }
   overflow: hidden;
 }
 .boxed-list > .row + .row, .boxed-list > * + .row { border-top: 1px solid var(--card-border); }
+/* A list that follows another block keeps the usual gap. The plain .boxed-list rule above would set it to 0. */
+:where(.clamp, .pane-in, .pane-out) > :not(h2, h3) + .boxed-list { margin-top: var(--space-3); }
 .row {
   display: flex;
   align-items: center;
