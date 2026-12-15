@@ -78,6 +78,7 @@
     sides = Math.max(2, Math.min(1000, s)); dice = []; kept = []; roll();
   }, 300);
   $("#roll").addEventListener("click", roll);
+  $("#notation").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); roll(); } });
   document.addEventListener("keydown", function (e) { if (e.key === " " && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); roll(); } });
   roll();
 })();
