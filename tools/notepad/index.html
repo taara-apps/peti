@@ -86,7 +86,7 @@
   });
   $("#find").addEventListener("input", T.debounce(list, 120));
   $("#copy").addEventListener("click", function () { T.copy($("#text").value); });
-  function dl(ext) { var n = note(); T.download(T.textBlob(n.text, ext === "md" ? "text/markdown" : "text/plain"), T.safeName(title(n)) + "." + ext); }
+  function dl(ext) { var n = note(); if (!n.text.trim()) { T.toast("Nothing to download yet"); return; } T.download(T.textBlob(n.text, ext === "md" ? "text/markdown" : "text/plain"), T.safeName(title(n)) + "." + ext); }
   $("#dl-txt").addEventListener("click", function () { dl("txt"); });
   $("#dl-md").addEventListener("click", function () { dl("md"); });
   $("#del").addEventListener("click", function () {
