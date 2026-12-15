@@ -330,7 +330,7 @@
       });
       out += "</g>";
     });
-    var every = Math.ceil(n / 6), ticks = rows.map(function (r, i) { return (i % every === 0 || i === n - 1) ? '<span style="left:' + ((i * (bw + gap) + bw / 2) / W * 100).toFixed(2) + '%">' + esc(r.label) + "</span>" : ""; }).join("");
+    var every = Math.ceil(n / 6), ticks = rows.map(function (r, i) { return ((i % every === 0 && (i === 0 || n - 1 - i >= every)) || i === n - 1) ? '<span style="left:' + ((i * (bw + gap) + bw / 2) / W * 100).toFixed(2) + '%">' + esc(r.label) + "</span>" : ""; }).join("");
     el.innerHTML = '<div class="chart-bars"><svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(names.join(", ")) + '">' + out + '</svg><div class="chart-ticks">' + ticks + '</div><ul class="chart-legend row-legend">' +
       names.map(function (nm, j) { return '<li><span class="swatch" style="background:' + CHART_COLORS[j % 4] + '"></span>' + esc(nm) + "</li>"; }).join("") + "</ul></div>";
   }

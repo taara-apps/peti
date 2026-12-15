@@ -9,9 +9,9 @@
 <meta name="description" content="Read the header and payload of a JSON Web Token and see when it expires.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215f">
-<script src="../../assets/js/registry.js?v=20261215f"></script>
-<script src="../../assets/js/core.js?v=20261215f"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
+<script src="../../assets/js/registry.js?v=20261215g"></script>
+<script src="../../assets/js/core.js?v=20261215g"></script>
 </head>
 <body data-tool="jwt-decoder">
 <main class="page"><div class="clamp xl split">
@@ -21,7 +21,7 @@
   <p class="caption dim-label">The token is read on this device only. Still, do not paste a live token from a production system into any website.</p>
   <div id="parts" class="mono caption" style="word-break:break-all;line-height:1.6"></div>
   <section class="group"><div class="group-header"><h2 class="heading">Check the signature</h2><p>Only for HS256, HS384 and HS512, which use a shared secret.</p></div><div class="boxed-list">
-    <label class="row"><span class="row-text"><span class="row-title">Secret</span></span><span class="row-suffix grow"><input type="text" id="secret" class="mono" placeholder="The sample uses peti-demo-secret"></span></label>
+    <label class="row"><span class="row-text"><span class="row-title">Secret</span><span class="row-subtitle">The sample uses peti-demo-secret</span></span><span class="row-suffix grow"><input type="text" id="secret" class="mono" placeholder="Shared secret"></span></label>
     <label class="row"><span class="row-text"><span class="row-title">The secret is Base64</span></span><span class="switch"><input type="checkbox" id="b64s"><span></span></span></label>
     <div class="row"><span class="row-text"><span class="row-title">Signature</span></span><span class="value" id="sig">–</span></div>
   </div></section>
