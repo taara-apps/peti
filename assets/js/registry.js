@@ -9,6 +9,139 @@ window.SITE = {
   summary: "Small tools, right in your browser",
   tagline: "Small tools that run in your browser. Your files stay on your device.",
   developer: "Taara",
+  version: "1.0",
+  about: {
+    "issues": "https://github.com/taara-apps/peti/issues",
+    "source": "https://github.com/taara-apps/peti",
+    "support": "https://ko-fi.com/taaraapps",
+    "copyright": "© 2026 Taara",
+    "license": "",
+    "news": [
+      {
+        "version": "1.0",
+        "date": "December 15, 2026",
+        "items": [
+          "Bulk barcodes show at almost full size. Tap one to see it larger for scanning.",
+          "Barcode PDF sheets hold every code, over as many pages as they need.",
+          "A new About window.",
+          "Spacing and layout fixes on many tools."
+        ]
+      },
+      {
+        "version": "0.9",
+        "date": "December 13, 2026",
+        "items": [
+          "First release, with more than 100 tools and a widget maker.",
+          "Tool icons in the Taara style.",
+          "Four invoice styles to choose from."
+        ]
+      }
+    ],
+    "parts": [
+      [
+        "JsBarcode",
+        "Barcodes",
+        "https://github.com/lindell/JsBarcode",
+        "MIT licence"
+      ],
+      [
+        "qrcode-generator",
+        "QR codes",
+        "https://github.com/kazuhikoarase/qrcode-generator",
+        "MIT licence"
+      ],
+      [
+        "jsQR",
+        "QR scanning",
+        "https://github.com/cozmo/jsQR",
+        "Apache 2.0 licence"
+      ],
+      [
+        "JSZip",
+        "ZIP files",
+        "https://github.com/Stuk/jszip",
+        "MIT licence (or GPLv3)"
+      ],
+      [
+        "gifenc",
+        "Animated GIFs in Video to GIF",
+        "https://github.com/mattdesl/gifenc",
+        "MIT licence"
+      ],
+      [
+        "js-yaml",
+        "Reads and writes YAML",
+        "https://github.com/nodeca/js-yaml",
+        "MIT licence"
+      ],
+      [
+        "jsPDF",
+        "Making PDFs",
+        "https://github.com/parallax/jsPDF",
+        "MIT licence"
+      ],
+      [
+        "pdf-lib",
+        "Merging and splitting PDFs",
+        "https://github.com/Hopding/pdf-lib",
+        "MIT licence"
+      ],
+      [
+        "PDF.js",
+        "Reading PDFs",
+        "https://github.com/mozilla/pdf.js",
+        "Apache 2.0 licence"
+      ],
+      [
+        "marked",
+        "Markdown",
+        "https://github.com/markedjs/marked",
+        "MIT licence"
+      ],
+      [
+        "heic2any",
+        "iPhone HEIC photos",
+        "https://github.com/alexcorvi/heic2any",
+        "MIT licence"
+      ],
+      [
+        "Tesseract.js",
+        "Image to text, loaded when you use it",
+        "https://github.com/naptha/tesseract.js",
+        "Apache 2.0 licence"
+      ],
+      [
+        "Inter",
+        "Font",
+        "https://rsms.me/inter/",
+        "SIL Open Font Licence"
+      ],
+      [
+        "JetBrains Mono",
+        "Font",
+        "https://github.com/JetBrains/JetBrainsMono",
+        "SIL Open Font Licence"
+      ],
+      [
+        "Caveat",
+        "Handwriting font for Signature Pad",
+        "https://github.com/googlefonts/caveat",
+        "SIL Open Font Licence"
+      ],
+      [
+        "Dancing Script",
+        "Handwriting font for Signature Pad",
+        "https://github.com/googlefonts/DancingScript",
+        "SIL Open Font Licence"
+      ],
+      [
+        "Great Vibes",
+        "Handwriting font for Signature Pad",
+        "https://github.com/googlefonts/great-vibes",
+        "SIL Open Font Licence"
+      ]
+    ]
+  },
   url: "https://taara-apps.github.io/peti/",      // where the site is published; widget code points here
 };
 

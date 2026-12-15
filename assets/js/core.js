@@ -51,6 +51,7 @@
     "share": "M12 1a2.5 2.5 0 1 1-1.86 4.17L6.42 7.2a2.5 2.5 0 0 1 0 1.6l3.72 2.03a2.5 2.5 0 1 1-.72 1.32L5.7 10.12a2.5 2.5 0 1 1 0-4.24l3.72-2.03A2.5 2.5 0 0 1 12 1z",
     "star": "M8 1l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 11.8 3.8 14l.8-4.7L1.2 6l4.7-.7z",
     "info": "M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm0 1.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM7.25 7h1.5v5h-1.5zm0-2.5h1.5V6h-1.5z",
+    "external": "M3 2h4v1.5H3.5v9h9V9H14v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm6 0h5v5h-1.5V4.56L7.53 9.53 6.47 8.47l4.97-4.97H9z",
     "keyboard": "M1.5 3h13a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM2 4.5v7h12v-7zM3 5.5h1.5V7H3zm2.5 0H7V7H5.5zm2.5 0h1.5V7H8zm2.5 0H12V7h-1.5zM3 8h1.5v1.5H3zm2.5 0h5v1.5h-5zm6 0H13v1.5h-1.5z"
   };
   function icon(name, cls) {
@@ -451,6 +452,60 @@
     return { close: close, el: scrim };
   }
 
+  /* ---------- About window ---------- */
+  function aboutDialog() {
+    var S = window.SITE, A = S.about || {};
+    function link(href, title, sub) {
+      return '<a class="row" href="' + esc(href) + '" target="_blank" rel="noopener"><span class="row-text"><span class="row-title">' + esc(title) + "</span>" +
+        (sub ? '<span class="row-subtitle">' + esc(sub) + "</span>" : "") + '</span><span class="row-suffix">' + icon("external") + "</span></a>";
+    }
+    function nav(page, title) {
+      return '<button class="row" type="button" data-page="' + page + '"><span class="row-text"><span class="row-title">' + esc(title) + '</span></span><span class="row-suffix">' + icon("go-next") + "</span></button>";
+    }
+    function list(rows) { return '<div class="boxed-list">' + rows.join("") + "</div>"; }
+    var main =
+      '<div class="about-head"><img src="' + ROOT + 'assets/icon.svg" width="128" height="128" alt="">' +
+      '<h2 class="title-1">' + esc(S.name) + "</h2>" +
+      '<p class="about-dev">' + esc(S.developer || "Taara") + "</p>" +
+      '<button class="btn pill small about-version" type="button" data-page="news" aria-label="Version ' + esc(S.version || "") + ', what is new">' + esc(S.version || "") + "</button></div>" +
+      list([link(S.url, "Website"), link(A.issues, "Report an Issue")]) +
+      list([nav("news", "What’s New"), nav("credits", "Credits"), nav("legal", "Legal")]) +
+      list([link(A.source, "Source Code", "GitHub"), link(A.support, "Support Taara", "Ko-fi")]);
+    var news = (A.news || []).map(function (n) {
+      return '<div class="about-news"><p class="about-news-head"><b>' + esc(n.version) + '</b> <span class="dim-label">' + esc(n.date) + "</span></p><ul>" +
+        n.items.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul></div>";
+    }).join("");
+    var credits =
+      '<h3 class="heading">Made by</h3>' + list([link("https://github.com/taara-apps", S.developer || "Taara", "Design and code")]) +
+      '<h3 class="heading">Built with</h3>' + list((A.parts || []).map(function (p) { return link(p[2], p[0], p[1]); })) +
+      '<p class="caption"><a href="' + ROOT + 'credits.html">All credits</a></p>';
+    var legal =
+      '<p class="about-legal">' + esc(A.copyright || "") + "</p>" + (A.license ? '<p class="about-legal">' + esc(A.license) + "</p>" : "") +
+      '<h3 class="heading">Parts from other people</h3>' + list((A.parts || []).map(function (p) { return link(p[2], p[0], p[3]); }));
+    var pages = { news: ["What’s New", news], credits: ["Credits", credits], legal: ["Legal", legal] };
+    var d = dialog("About " + S.name, '<div class="about-pages"><div class="about-page" data-name="main">' + main + "</div></div>", []);
+    var box = d.el.querySelector(".dialog");
+    box.classList.add("about-dialog");
+    var head = h('<div class="about-bar"><button class="btn flat circular about-back" type="button" aria-label="Back" hidden>' + icon("go-previous") + '</button><span class="about-title"></span><button class="btn flat circular about-close" type="button" aria-label="Close">' + icon("close") + "</button></div>");
+    box.insertBefore(head, box.firstChild);
+    var holder = box.querySelector(".about-pages"), mainPage = holder.firstChild;
+    head.querySelector(".about-close").addEventListener("click", d.close);
+    function show(name) {
+      var old = holder.querySelector(".about-page.sub");
+      if (old) holder.removeChild(old);
+      var back = head.querySelector(".about-back"), title = head.querySelector(".about-title");
+      if (!name) { mainPage.hidden = false; back.hidden = true; title.textContent = ""; box.scrollTop = 0; var r = mainPage.querySelector('[data-page="' + show.last + '"]'); (r || head.querySelector(".about-close")).focus(); return; }
+      show.last = name;
+      var pg = h('<div class="about-page sub"></div>');
+      pg.innerHTML = pages[name][1];
+      mainPage.hidden = true; holder.appendChild(pg);
+      back.hidden = false; title.textContent = pages[name][0]; box.scrollTop = 0; back.focus();
+    }
+    head.querySelector(".about-back").addEventListener("click", function () { show(null); });
+    holder.addEventListener("click", function (e) { var b = e.target.closest("[data-page]"); if (b) show(b.getAttribute("data-page")); });
+    head.querySelector(".about-close").focus();
+  }
+
   /* Buttons with data-copy="id" copy the text or value of that element. */
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-copy]");
@@ -602,15 +657,7 @@
       });
     });
     anchor.querySelector("[data-about]").addEventListener("click", function () {
-      setMenu(false); menuBtn.focus();
-      dialog("About " + window.SITE.name,
-        '<div class="about-app"><img src="' + ROOT + 'assets/icon.svg" width="96" height="96" alt="">' +
-        '<h2 class="title-1">' + esc(window.SITE.name) + "</h2>" +
-        '<p class="dim-label">' + esc(window.SITE.summary || "") + "</p>" +
-        '<p class="caption dim-label">A <a href="' + ROOT + 'taara.html">' + esc(window.SITE.developer || "Taara") + "</a> app</p></div>" +
-        "<p>" + esc(window.SITE.tagline) + "</p>" +
-        '<p class="caption">Every tool works inside this page. Nothing you add is uploaded, except where a tool says it needs the internet, such as What Is My IP.</p>' +
-        '<p class="caption"><a href="https://github.com/taara-apps" target="_blank" rel="noopener">Taara on GitHub</a> · <a href="' + ROOT + 'credits.html">Credits and licences</a></p>');
+      setMenu(false); menuBtn.focus(); aboutDialog();
     });
 
     var footer = h('<footer class="site-footer no-print"></footer>');

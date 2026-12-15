@@ -445,7 +445,8 @@ textarea.view, textarea.entry {
   font: inherit;
   resize: vertical;
 }
-textarea.mono, .mono-area { font-family: var(--font-mono); font-size: 14px; line-height: 20px; }
+.btn.mono { font-family: var(--font-mono); font-variant-ligatures: none; }
+textarea.mono, .mono-area { font-family: var(--font-mono); font-size: 14px; line-height: 20px; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 .entry-row { display: flex; gap: var(--space-1); align-items: center; }
 .entry-row > .entry { flex: 1; }
 .search-entry { position: relative; }
@@ -685,6 +686,31 @@ a.sidebar-brand { color: var(--label); text-decoration: none; }
 .about-app img { display: block; margin: 0 auto var(--space-1); }
 .about-app h2 { margin: 0; }
 .about-app p { margin: 2px 0 0; }
+
+/* About window */
+.dialog.about-dialog { position: relative; max-width: 420px; padding: 0 var(--space-3) var(--space-3); }
+.about-dialog > h2:first-of-type { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.about-dialog > .button-row:empty { display: none; }
+.about-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--space-1); min-height: 46px; margin: 0 calc(-1 * var(--space-2)); padding: 6px 0; background: var(--bg-window); }
+.about-bar .about-close { margin-left: auto; }
+.about-bar .about-title { flex: 1; text-align: center; font-weight: 700; }
+.about-bar .about-back:not([hidden]) + .about-title { margin-right: 34px; }
+.about-bar .about-back[hidden] + .about-title { display: none; }
+.about-head { text-align: center; padding: var(--space-1) 0 var(--space-3); }
+.about-head img { display: block; margin: 0 auto var(--space-2); }
+.about-head .title-1 { text-align: center; }
+.dialog .about-head p.about-dev { margin: 4px 0 var(--space-2); color: var(--label); }
+.about-version { color: var(--accent-text); background: color-mix(in srgb, var(--accent-bg) 12%, transparent); font-variant-numeric: tabular-nums; }
+.about-page > .boxed-list + .boxed-list, .about-page > .boxed-list + h3, .about-page > p + h3 { margin-top: var(--space-3); }
+.about-page > h3.heading { margin-bottom: var(--space-1); padding: 0 var(--space-1); }
+.about-page.sub { animation: about-in .2s var(--ease-out) both; }
+@keyframes about-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .about-page.sub { animation: none; } }
+.about-news + .about-news { margin-top: var(--space-3); }
+.dialog .about-news p, .dialog .about-legal { text-align: left; color: var(--label); margin: 0 0 var(--space-1); }
+.about-news ul { margin: 0; padding-left: 20px; color: var(--label); }
+.about-news li + li { margin-top: 4px; }
+.dialog .about-page p.caption { margin-top: var(--space-2); }
 
 /* ---------- Thumbnails & file lists ---------- */
 .thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2); }
