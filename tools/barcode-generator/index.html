@@ -14,6 +14,16 @@
 <script src="../../assets/js/core.js"></script>
 </head>
 <body data-tool="barcode-generator">
+<style>
+#bulk-preview { gap: 12px; }
+#bulk-preview .bc-cell { font: inherit; color: inherit; text-align: left; cursor: zoom-in; }
+#bulk-preview .bc-cell:focus-visible { outline: 2px solid var(--accent-bg); outline-offset: 2px; }
+.bc-tile { background: #fff; padding: 10px; border-radius: var(--radius-button); }
+.bc-tile svg { display: block; width: 100%; height: auto; margin: 0 auto; shape-rendering: crispEdges; }
+.bc-zoom { background: #fff; padding: 16px; border-radius: var(--radius-button); }
+.bc-zoom svg { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
+.bc-zoom + p { margin-top: 10px; }
+</style>
 <main class="page">
   <div class="clamp xl split no-stick">
     <div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="Mode">
@@ -128,7 +138,7 @@
           </select></span></label>
         <label class="row" id="page-size-row"><span class="row-text"><span class="row-title">PDF page size</span></span>
           <span class="row-suffix"><select id="page-size"><option value="letter">Letter (8.5 × 11 in)</option><option value="a4">A4</option></select></span></label>
-        <label class="row" id="columns-row"><span class="row-text"><span class="row-title">PDF columns</span></span>
+        <label class="row" id="columns-row"><span class="row-text"><span class="row-title">Most barcodes in a row</span><span class="row-subtitle">Fewer fit when the barcodes are long</span></span>
           <span class="row-suffix"><input type="number" id="columns" value="3" min="1" max="8" style="width:80px"></span></label>
         <label class="row" id="start-row" hidden><span class="row-text"><span class="row-title">Start at label</span><span class="row-subtitle">Skip labels already used on the sheet</span></span>
           <span class="row-suffix"><input type="number" id="start-at" value="1" min="1" max="80" style="width:80px"></span></label>
@@ -282,7 +292,7 @@
     var items = bulkItems();
     var grid = $("#bulk-preview");
     grid.innerHTML = "";
-    var good = 0, bad = [];
+    var good = 0, bad = [], widest = 0;
     var frag = document.createDocumentFragment();
     items.forEach(function (it) {
       var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -290,16 +300,21 @@
       it.ok = ok;
       if (ok) good++; else bad.push(it.value);
       if (ok && good <= PREVIEW_LIMIT) {
-        var cell = T.h('<div class="thumb"><div class="thumb-img" style="aspect-ratio:auto;padding:6px;background:#fff"></div><div class="thumb-name"></div></div>');
-        svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-        svg.style.width = "100%"; svg.style.height = "auto";
-        cell.querySelector(".thumb-img").appendChild(svg);
+        var cell = T.h('<button type="button" class="thumb bc-cell"><span class="bc-tile"></span><span class="thumb-name"></span></button>');
+        var natural = parseFloat(svg.getAttribute("width")) || 200;
+        widest = Math.max(widest, natural);
+        svg.setAttribute("aria-hidden", "true");
+        svg.style.maxWidth = Math.round(natural * 2) + "px";
+        cell.querySelector(".bc-tile").appendChild(svg);
         cell.querySelector(".thumb-name").textContent = it.name;
-        cell.title = it.value;
+        cell.setAttribute("aria-label", "Show " + it.value + " full size");
+        cell.addEventListener("click", function () { zoom(it); });
         frag.appendChild(cell);
       }
     });
     grid.appendChild(frag);
+    // Each tile is at least as wide as the widest barcode, so bars never shrink below the bar width you set. On a phone that is one per row.
+    grid.style.gridTemplateColumns = "repeat(auto-fill, minmax(min(100%, " + Math.max(240, Math.ceil(widest) + 34) + "px), 1fr))";
     $("#bulk-count").textContent = good ? (good === 1 ? "1 Barcode" : good + " Barcodes") : "No Barcodes Yet";
     $("#bulk-skipped").textContent = bad.length ? bad.length + " skipped because they don't work with this format: " + bad.slice(0, 8).join(", ") + (bad.length > 8 ? "…" : "") : "";
     $("#bulk-more").hidden = good <= PREVIEW_LIMIT;
@@ -307,6 +322,13 @@
     $("#dl-zip").disabled = $("#dl-pdf").disabled = good === 0;
     drawSheet(items.filter(function (it) { return it.ok; }));
     return items;
+  }
+
+  /* Shows one barcode as large as the screen allows, for scanning straight off the phone. */
+  function zoom(it) {
+    var d = T.dialog(it.name, '<div class="bc-zoom"></div><p class="caption dim-label">Turn the brightness up if a scanner has trouble reading the screen.</p>', [{ label: "Close", suggested: true }]);
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    if (render(svg, it.value, 2)) { svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Barcode for " + it.value); d.el.querySelector(".bc-zoom").appendChild(svg); }
   }
 
   function nameFor(it, index) {
@@ -357,37 +379,80 @@
     var items = updateBulk().filter(function (it) { return it.ok; });
     if (!items.length) return;
     busy(true); setProgress(0);
+    var made = 0, failed = 0;
     T.loadScript("vendor/jspdf.umd.min.js").then(function () {
       var L = sheetLayout(), list = withCopies(items), pdf = new window.jspdf.jsPDF({ unit: "mm", format: L.page });
+      // Draws one barcode, then frees its canvas: phones run out of canvas memory if every one is kept.
+      function add(it, x, y, w, h) {
+        var c = printCanvas(it.value);
+        if (!c) { failed++; return; }
+        pdf.addImage(c.toDataURL("image/png"), "PNG", x, y, w, h, undefined, "FAST");
+        c.width = c.height = 0; made++;
+      }
       if (L.labels) {
         var per = L.cols * L.rows, slot = L.skip;
         return eachAsync(list, function (it) {
           if (slot === per) { pdf.addPage(L.page); slot = 0; }
-          var c = pngCanvas(it.value, undefined, 3), b = L.box(slot), fit = fitIn(c, b.w - 2 * L.pad, b.h - 2 * L.pad);
-          pdf.addImage(c.toDataURL("image/png"), "PNG", b.x + (b.w - fit.w) / 2, b.y + (b.h - fit.h) / 2, fit.w, fit.h, undefined, "FAST");
+          var s = printSize(it.value), b = L.box(slot);
+          if (s) { var f = fitIn(s, b.w - 2 * L.pad, b.h - 2 * L.pad); add(it, b.x + (b.w - f.w) / 2, b.y + (b.h - f.h) / 2, f.w, f.h); } else failed++;
           slot++;
         }, setProgress).then(done);
       }
-      var pw = L.pw, ph = L.ph, m = 10, gap = 5, cols = L.cols, cw = (pw - 2 * m - (cols - 1) * gap) / cols;
-      var x = 0, y = m, rowH = 0, col = 0;
-      return eachAsync(list, function (it) {
-        var c = pngCanvas(it.value, undefined, 3);
-        var hgt = cw * c.height / c.width;
-        if (col === cols) { col = 0; y += rowH + gap; rowH = 0; }
-        if (y + hgt > ph - m) { pdf.addPage(L.page); y = m; col = 0; rowH = 0; }
-        x = m + col * (cw + gap);
-        pdf.addImage(c.toDataURL("image/png"), "PNG", x, y, cw, hgt, undefined, "FAST");
-        rowH = Math.max(rowH, hgt);
-        col++;
+      var plan = gridPlan(list, L), page = 1;
+      return eachAsync(list, function (it, i) {
+        var p = plan.place[i];
+        if (!p) { failed++; return; }
+        while (page < p.page) { pdf.addPage(L.page); page++; }
+        add(it, p.x, p.y, p.w, p.h);
       }, setProgress).then(done);
       function done() {
         T.download(pdf.output("blob"), "barcodes.pdf");
-        T.toast("PDF sheet saved");
+        T.toast((made === 1 ? "1 barcode" : made + " barcodes") + " saved in the PDF" + (failed ? ", " + failed + " skipped" : ""));
       }
-    }).catch(function (e) { T.toast("Something went wrong: " + e.message); })
+    }).catch(function (e) { T.toast("Something went wrong after " + made + " barcodes: " + e.message); })
       .then(function () { busy(false); setProgress(null); });
   });
 
+  /* ----- Print size. In the PDF the thinnest bar is 0.4 mm, with a quiet zone of 10 bars each side, a size phone cameras and shop scanners read well. ----- */
+  var XMM = 0.4, PXM = 4, sizeCache = new Map(), SVGNS = "http://www.w3.org/2000/svg";
+  function printOptions(px) {
+    var o = options(1), barMm = Math.max(15, Math.min(40, T.num($("#height").value, 80) / Math.max(1, T.num($("#width").value, 2)) * XMM));
+    o.width = px; o.height = Math.round(barMm / XMM * px); o.margin = 10 * px;
+    o.fontSize = 9 * px; o.textMargin = Math.round(1.5 * px); o.background = $("#background").value;
+    return o;
+  }
+  // Width and height in mm, or null when the value doesn't work with the format.
+  function printSize(value) {
+    var k = [value, $("#format").value, $("#height").value, $("#width").value, $("#display").checked].join("\u0001");
+    if (sizeCache.has(k)) return sizeCache.get(k);
+    var svg = document.createElementNS(SVGNS, "svg"), o = printOptions(1), ok = true;
+    o.valid = function (v) { ok = v; };
+    try { JsBarcode(svg, value, o); } catch (e) { ok = false; }
+    var s = ok ? { w: parseFloat(svg.getAttribute("width")) * XMM, h: parseFloat(svg.getAttribute("height")) * XMM } : null;
+    if (sizeCache.size > 20000) sizeCache.clear();
+    sizeCache.set(k, s); return s;
+  }
+  function printCanvas(value, px) {
+    var c = document.createElement("canvas"), o = printOptions(px || PXM), ok = true;
+    o.valid = function (v) { ok = v; };
+    try { JsBarcode(c, value, o); } catch (e) { ok = false; }
+    return ok ? c : null;
+  }
+  // Places barcodes left to right at full print size, as many to a row as fit (up to the column limit), over as many pages as needed.
+  function gridPlan(list, L, stop) {
+    var m = 10, gap = 6, maxW = L.pw - 2 * m, x = m, y = m, rowH = 0, inRow = 0, page = 1, out = [];
+    for (var i = 0; i < list.length && (!stop || i < stop); i++) {
+      var s = printSize(list[i].value);
+      if (!s) { out.push(null); continue; }
+      var w = s.w, h = s.h;
+      if (w > maxW) { h = h * maxW / w; w = maxW; }
+      if (inRow && (inRow >= L.cols || x + w > L.pw - m)) { x = m; y += rowH + gap; rowH = 0; inRow = 0; }
+      if (y + h > L.ph - m && (y > m || inRow)) { page++; x = m; y = m; rowH = 0; inRow = 0; }
+      out.push({ page: page, x: x, y: y, w: w, h: h });
+      x += w + gap; rowH = Math.max(rowH, h); inRow++;
+    }
+    return { pages: page, place: out };
+  }
 
   function validFor(v) { return render(document.createElementNS("http://www.w3.org/2000/svg", "svg"), v, 1); }
   var stored = T.store("sheet"); if (stored && $("#sheet option[value=\"" + stored + "\"]")) $("#sheet").value = stored;
@@ -411,7 +476,7 @@
     return { page: S.page, pw: S.page === "a4" ? 210 : 215.9, ph: S.page === "a4" ? 297 : 279.4, cols: S.cols, rows: S.rows, labels: true, skip: skip, pad: Math.min(2, S.h * 0.08),
       box: function (i) { return { x: S.left + (i % S.cols) * S.hp, y: S.top + Math.floor(i / S.cols) * S.vp, w: S.w, h: S.h }; } };
   }
-  function fitIn(c, w, h) { var r = Math.min(w / c.width, h / c.height); return { w: c.width * r, h: c.height * r }; }
+  function fitIn(c, w, h) { var cw = c.w || c.width, ch = c.h || c.height, r = Math.min(w / cw, h / ch); return { w: cw * r, h: ch * r }; }
   function withCopies(items) { var n = Math.max(1, Math.min(100, Math.round(T.num($("#copies").value, 1)))), out = []; items.forEach(function (it) { for (var i = 0; i < n; i++) out.push(it); }); return out; }
   /* Draws page 1 of the PDF as it will print, so a wrong label choice shows before printing. */
   function drawSheet(items) {
@@ -421,26 +486,40 @@
     var x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height);
     var isLabel = !!L.labels;
     $("#start-row").hidden = !isLabel; $("#columns-row").hidden = isLabel; $("#page-size-row").hidden = isLabel;
-    var pages = 1, info;
+    var pages = 1, info, smallest = Infinity;
+    function paint(value, xmm, ymm, wmm, hmm) {
+      var c = printCanvas(value, 1);
+      if (!c) return;
+      x.drawImage(c, xmm * sc, ymm * sc, wmm * sc, hmm * sc); c.width = c.height = 0;
+    }
     if (isLabel) {
       var per = L.cols * L.rows;
       for (var i = 0; i < per; i++) {
         var b = L.box(i), j = i - L.skip;
         x.strokeStyle = "#c0bfbc"; x.lineWidth = 1; x.beginPath(); if (x.roundRect) x.roundRect(b.x * sc, b.y * sc, b.w * sc, b.h * sc, 3); else x.rect(b.x * sc, b.y * sc, b.w * sc, b.h * sc); x.stroke();
         if (i < L.skip) { x.fillStyle = "#deddda"; x.fill(); continue; }
-        if (j < list.length) { var c = pngCanvas(list[j].value, undefined, 1), f = fitIn(c, (b.w - 2 * L.pad) * sc, (b.h - 2 * L.pad) * sc); x.drawImage(c, (b.x + b.w / 2) * sc - f.w / 2, (b.y + b.h / 2) * sc - f.h / 2, f.w, f.h); }
+        if (j < list.length) {
+          var s = printSize(list[j].value);
+          if (!s) continue;
+          var f = fitIn(s, b.w - 2 * L.pad, b.h - 2 * L.pad);
+          smallest = Math.min(smallest, XMM * f.w / s.w);
+          paint(list[j].value, b.x + (b.w - f.w) / 2, b.y + (b.h - f.h) / 2, f.w, f.h);
+        }
       }
       var total = withCopies(items).length; pages = Math.ceil((total + L.skip) / per);
       info = total + (total === 1 ? " label" : " labels") + " on " + pages + (pages === 1 ? " sheet" : " sheets") + ". Print at 100%, not “fit to page”.";
+      if (smallest < 0.25) info += " These labels shrink the barcodes, so they may not scan. A bigger label or a shorter value helps.";
     } else {
-      var m = 10, gap = 5, cw = (L.pw - 2 * m - (L.cols - 1) * gap) / L.cols, y = m, col = 0, rowH = 0;
-      for (var k = 0; k < list.length; k++) {
-        var c2 = pngCanvas(list[k].value, undefined, 1), hg = cw * c2.height / c2.width;
-        if (col === L.cols) { col = 0; y += rowH + gap; rowH = 0; }
-        if (y + hg > L.ph - m) break;
-        x.drawImage(c2, (m + col * (cw + gap)) * sc, y * sc, cw * sc, hg * sc); rowH = Math.max(rowH, hg); col++;
+      var all = withCopies(items), counted = all.length <= 5000, plan = gridPlan(counted ? all : all.slice(0, 400), L);
+      for (var k = 0; k < plan.place.length; k++) {
+        var p = plan.place[k];
+        if (!p) continue;
+        if (p.page > 1) break;
+        paint(all[k].value, p.x, p.y, p.w, p.h);
       }
-      info = "Page 1 of the PDF.";
+      pages = plan.pages;
+      info = counted ? all.length + (all.length === 1 ? " barcode" : " barcodes") + " on " + pages + (pages === 1 ? " page" : " pages") + ", each at full scanning size. Print at 100%."
+        : "Page 1 of the PDF. All " + all.length + " barcodes go in, each at full scanning size.";
     }
     $("#sheet-info").textContent = info;
   }
