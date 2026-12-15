@@ -9,9 +9,9 @@
 <meta name="description" content="Check typing speed and accuracy, with a speed chart and missed keys.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215j">
-<script src="../../assets/js/registry.js?v=20261215j"></script>
-<script src="../../assets/js/core.js?v=20261215j"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215k">
+<script src="../../assets/js/registry.js?v=20261215k"></script>
+<script src="../../assets/js/core.js?v=20261215k"></script>
 </head>
 <body data-tool="typing-test">
 <style>
@@ -113,7 +113,7 @@
   function mins() { return Math.max(1 / 60, Math.min(Date.now() - started, len * 1000) / 60000); }
   function stats() {
     var c = counts();
-    $("#wpm").textContent = started ? Math.round(c.ok / 5 / mins()) : 0;
+    $("#wpm").textContent = started && mins() * 60 >= 2 ? Math.round(c.ok / 5 / mins()) : started ? "…" : 0;
     $("#acc").textContent = keys ? Math.round((keys - errors) / keys * 100) + "%" : "100%";
     $("#best").textContent = best ? best + " wpm" : "–";
   }

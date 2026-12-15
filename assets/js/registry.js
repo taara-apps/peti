@@ -9,7 +9,7 @@ window.SITE = {
   summary: "Small tools, right in your browser",
   tagline: "Small tools that run in your browser. Your files stay on your device.",
   developer: "Taara",
-  version: "1.0",
+  version: "1.1",
   about: {
     "issues": "https://github.com/taara-apps/peti/issues",
     "source": "https://github.com/taara-apps/peti",
@@ -19,6 +19,18 @@ window.SITE = {
     "licenseName": "GNU General Public License, version 3 or later",
     "licenseUrl": "https://www.gnu.org/licenses/gpl-3.0.html",
     "news": [
+      {
+        "version": "1.1",
+        "date": "December 15, 2026",
+        "items": [
+          "Sign PDF: put your signature, initials or the date on a PDF.",
+          "Redact PDF: black out private text so it is gone for good.",
+          "Remove Photo Background: cut out a person or thing, all on your device.",
+          "Compress PDF can aim for a size, such as 1 MB.",
+          "Peti works offline. Use Offline in the main menu saves every tool.",
+          "Sales Tax Calculator takes more than one tax, such as GST and PST."
+        ]
+      },
       {
         "version": "1.0",
         "date": "December 15, 2026",
@@ -105,6 +117,18 @@ window.SITE = {
         "iPhone HEIC photos",
         "https://github.com/alexcorvi/heic2any",
         "MIT licence"
+      ],
+      [
+        "ONNX Runtime Web",
+        "Runs the model in Remove Photo Background",
+        "https://github.com/microsoft/onnxruntime",
+        "MIT licence"
+      ],
+      [
+        "U²-Net (u2netp)",
+        "The model that finds the subject in Remove Photo Background",
+        "https://github.com/xuebinqin/U-2-Net",
+        "Apache 2.0 licence"
       ],
       [
         "Tesseract.js",
@@ -194,6 +218,7 @@ window.TOOLS = [
   { id: "compare-images", name: "Compare Images", category: "images", summary: "Compare two pictures with a slider, or join them side by side.", keywords: "before after merge combine" },
   { id: "meme-generator", name: "Meme Generator", category: "images", summary: "Add top and bottom text to your own picture.", keywords: "caption funny" },
   { id: "screenshot-mockup", name: "Screenshot Mockup", category: "images", summary: "Put a screenshot in a window frame on a colour background.", keywords: "frame browser mac device" },
+  { id: "remove-background", name: "Remove Photo Background", category: "images", summary: "Cut the person or thing out of a photo, and put it on a clear, white or coloured background.", keywords: "cutout cut out transparent png background eraser product photo portrait" },
   { id: "remove-metadata", name: "Remove Photo Metadata", category: "images", summary: "Remove location, camera and other hidden details from photos and PDFs.", keywords: "exif gps privacy strip" },
   { id: "image-to-text", name: "Image to Text", category: "images", summary: "Read the text in a picture (OCR) and copy it.", keywords: "ocr scan extract" },
   { id: "text-to-image", name: "Text to Image", category: "images", summary: "Turn long text into a clear, compact picture.", keywords: "render picture share long text" },
@@ -211,6 +236,8 @@ window.TOOLS = [
   { id: "split-pdf", name: "Split PDF", category: "pdf", summary: "Take pages out of a PDF, or split every page into its own file.", keywords: "extract pages range" },
   { id: "organize-pdf", name: "Organize PDF", category: "pdf", summary: "Move, turn and remove pages, or add blank ones, and see every page as you work.", keywords: "rearrange reorder rotate delete pages sort insert" },
   { id: "add-page-numbers", name: "Add Page Numbers", category: "pdf", summary: "Number the pages of a PDF, with a preview of each page.", keywords: "paginate footer numbering bates" },
+  { id: "sign-pdf", name: "Sign PDF", category: "pdf", summary: "Put your signature, initials or the date on a PDF, then move and size them on the page.", keywords: "sign signature initials date fill esign" },
+  { id: "redact-pdf", name: "Redact PDF", category: "pdf", summary: "Black out names, numbers and other private text so it is gone for good, not just covered.", keywords: "redaction black out hide censor private remove text" },
   { id: "pdf-watermark", name: "Watermark PDF", category: "pdf", path: "add-page-numbers/?mode=watermark", summary: "Write DRAFT, CONFIDENTIAL or your own words across the pages.", keywords: "stamp draft confidential mark text" },
   { id: "compress-pdf", name: "Compress PDF", category: "pdf", summary: "Make a PDF smaller by saving its pages as lighter pictures.", keywords: "reduce size shrink" },
   { id: "images-to-pdf", name: "Images to PDF", category: "pdf", summary: "Put JPG and PNG pictures into one PDF.", keywords: "jpg to pdf convert scan" },

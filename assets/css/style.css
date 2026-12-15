@@ -871,6 +871,20 @@ button.thumb { font: inherit; color: inherit; text-align: start; cursor: pointer
 .pdf-stage { background: var(--bg-window); padding: var(--space-2); }
 .pdf-stage canvas { max-width: 100%; max-height: 70vh; box-shadow: 0 1px 4px rgba(0,0,0,.3); background: #fff; }
 .pager { margin-top: 8px; align-items: center; gap: 8px; }
+/* Page stage: one PDF page with boxes you can move (Sign PDF, Redact PDF). */
+.ps-wrap { position: relative; width: 100%; max-width: min(100%, calc(70vh * 0.75)); margin: 0 auto; touch-action: pan-y; }
+.ps-wrap canvas { display: block; width: 100%; height: auto; max-height: none; box-shadow: 0 1px 4px rgba(0,0,0,.3); background: #fff; cursor: crosshair; }
+.ps-layer { position: absolute; inset: 0; pointer-events: none; }
+.ps-item { position: absolute; pointer-events: auto; cursor: move; touch-action: none; outline: 1px dashed transparent; outline-offset: 1px; }
+.ps-item img { display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; user-select: none; }
+.ps-item:hover, .ps-item:focus-visible, .ps-item.selected { outline-color: var(--accent); }
+.ps-item.selected { outline-style: solid; outline-width: 2px; }
+.ps-fill.selected { outline-offset: 2px; }
+.ps-del { position: absolute; top: -12px; right: -12px; width: 24px; height: 24px; border-radius: 50%; border: 0; padding: 0; display: none; align-items: center; justify-content: center; background: var(--accent-bg); color: #fff; cursor: pointer; }
+.ps-del .icon { width: 12px; height: 12px; }
+.ps-handle { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent-bg); border: 2px solid #fff; display: none; cursor: nwse-resize; }
+.ps-item.selected .ps-del, .ps-item.selected .ps-handle { display: flex; }
+@media (pointer: coarse) { .ps-handle { width: 22px; height: 22px; right: -11px; bottom: -11px; } .ps-del { width: 30px; height: 30px; top: -15px; right: -15px; } }
 
 input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
 
