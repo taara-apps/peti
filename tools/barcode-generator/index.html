@@ -18,8 +18,8 @@
 #bulk-preview { gap: 12px; }
 #bulk-preview .bc-cell { font: inherit; color: inherit; text-align: left; cursor: zoom-in; }
 #bulk-preview .bc-cell:focus-visible { outline: 2px solid var(--accent-bg); outline-offset: 2px; }
-.bc-tile { background: #fff; padding: 10px; border-radius: var(--radius-button); }
-.bc-tile svg { display: block; width: 100%; height: auto; margin: 0 auto; shape-rendering: crispEdges; }
+.bc-tile { background: #fff; padding: 6px; border-radius: var(--radius-button); }
+.bc-tile svg { display: block; max-width: 100%; height: auto; margin: 0 auto; shape-rendering: crispEdges; }
 .bc-zoom { background: #fff; padding: 16px; border-radius: var(--radius-button); }
 .bc-zoom svg { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
 .bc-zoom + p { margin-top: 10px; }
@@ -290,6 +290,7 @@
     });
     return items;
   }
+  var TILE_SIZE = 0.9; // bulk tiles show each barcode at 90% of the single preview size
   function updateBulk() {
     var items = bulkItems();
     var grid = $("#bulk-preview");
@@ -304,9 +305,10 @@
       if (ok && good <= PREVIEW_LIMIT) {
         var cell = T.h('<button type="button" class="thumb bc-cell"><span class="bc-tile"></span><span class="thumb-name"></span></button>');
         var natural = parseFloat(svg.getAttribute("width")) || 200;
-        widest = Math.max(widest, natural);
+        var shown = Math.round(natural * TILE_SIZE);
+        widest = Math.max(widest, shown);
         svg.setAttribute("aria-hidden", "true");
-        svg.style.maxWidth = Math.round(natural * 2) + "px";
+        svg.style.width = shown + "px";
         cell.querySelector(".bc-tile").appendChild(svg);
         // The bars already show the value as text, so the caption only appears when it adds something.
         if (it.name !== it.value || !$("#display").checked) cell.querySelector(".thumb-name").textContent = it.name;
@@ -317,8 +319,8 @@
       }
     });
     grid.appendChild(frag);
-    // Each tile is at least as wide as the widest barcode, so bars never shrink below the bar width you set. On a phone that is one per row.
-    grid.style.gridTemplateColumns = "repeat(auto-fill, minmax(min(100%, " + Math.max(240, Math.ceil(widest) + 34) + "px), 1fr))";
+    // Each tile shows its barcode a little smaller than the single preview. Tap a tile to show it full size for scanning.
+    grid.style.gridTemplateColumns = "repeat(auto-fill, minmax(min(100%, " + (widest + 26) + "px), 1fr))";
     $("#bulk-count").textContent = good ? (good === 1 ? "1 Barcode" : good + " Barcodes") : "No Barcodes Yet";
     $("#bulk-skipped").textContent = bad.length ? bad.length + " skipped because they don't work with this format: " + bad.slice(0, 8).join(", ") + (bad.length > 8 ? "…" : "") : "";
     $("#bulk-more").hidden = good <= PREVIEW_LIMIT;
