@@ -554,7 +554,10 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
 .style-switcher .sw-dark { background: #222226; }
 
 /* ---------- Dialog ---------- */
-.dialog-scrim { position: fixed; inset: 0; z-index: 60; background: var(--scrim); display: flex; align-items: center; justify-content: center; padding: var(--space-2); }
+dialog.dialog-scrim { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; background: transparent; color: inherit; padding: var(--space-2); overflow: visible; }
+dialog.dialog-scrim[open] { display: flex; align-items: center; justify-content: center; }
+dialog.dialog-scrim::backdrop { background: var(--scrim); }
+dialog.dialog-scrim:not(:modal) { z-index: 60; background: var(--scrim); }
 .dialog { width: 100%; max-width: 460px; max-height: 90vh; overflow: auto; background: var(--bg-window); border-radius: var(--radius-dialog); box-shadow: var(--shadow-dialog); padding: var(--space-4); }
 .dialog h2 { text-align: center; }
 .dialog p { color: var(--label-secondary); text-align: center; }
@@ -694,6 +697,21 @@ a.sidebar-brand { color: var(--label); text-decoration: none; }
 }
 /* Footer sits beside the sidebar's column on wide screens */
 @media (min-width: 900px) { body[data-home] .site-footer { margin-left: 248px; } }
+/* Sidebar button: hide or show the sidebar on wide screens, like Taara apps */
+.sidebar-toggle { display: none; }
+@media (min-width: 900px) {
+  .sidebar-toggle { display: inline-flex; }
+  .sidebar { width: 248px; }
+  .home-shell { overflow-x: clip; }
+  html.sidebar-off .home-shell { grid-template-columns: 0 minmax(0, 1fr); }
+  html.sidebar-off .sidebar { visibility: hidden; transform: translateX(-100%); }
+  html.sidebar-off body[data-home] .site-footer { margin-left: 0; }
+  html.sidebar-anim .home-shell { transition: grid-template-columns .25s var(--ease-out, ease); }
+  html.sidebar-anim .sidebar { transition: transform .25s var(--ease-out, ease), visibility 0s linear .25s; }
+  html.sidebar-anim:not(.sidebar-off) .sidebar { transition: transform .25s var(--ease-out, ease), visibility 0s; }
+  html.sidebar-anim body[data-home] .site-footer { transition: margin-left .25s var(--ease-out, ease); }
+}
+@media (prefers-reduced-motion: reduce) { html.sidebar-anim .home-shell, html.sidebar-anim .sidebar, html.sidebar-anim body[data-home] .site-footer { transition: none !important; } }
 .about-app { text-align: center; margin-bottom: var(--space-2); }
 .about-app img { display: block; margin: 0 auto var(--space-1); }
 .about-app h2 { margin: 0; }
