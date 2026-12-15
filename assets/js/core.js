@@ -480,7 +480,7 @@
       '<h3 class="heading">Built with</h3>' + list((A.parts || []).map(function (p) { return link(p[2], p[0], p[1]); })) +
       '<p class="caption"><a href="' + ROOT + 'credits.html">All credits</a></p>';
     var legal =
-      '<p class="about-legal">' + esc(A.copyright || "") + "</p>" + (A.license ? '<p class="about-legal">' + esc(A.license) + "</p>" : "") +
+      '<p class="about-legal">' + esc(A.copyright || "") + "</p>" + (A.license ? '<p class="about-legal">' + esc(A.license) + "</p>" : "") + (A.licenseUrl ? list([link(A.licenseUrl, A.licenseName || "Licence", "Read the full licence")]) : "") +
       '<h3 class="heading">Parts from other people</h3>' + list((A.parts || []).map(function (p) { return link(p[2], p[0], p[3]); }));
     var pages = { news: ["What’s New", news], credits: ["Credits", credits], legal: ["Legal", legal] };
     var d = dialog("About " + S.name, '<div class="about-pages"><div class="about-page" data-name="main">' + main + "</div></div>", []);
