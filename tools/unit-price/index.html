@@ -9,9 +9,9 @@
 <meta name="description" content="Compare packs of different sizes and see which one costs less for the same amount.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
-<script src="../../assets/js/registry.js?v=20261215g"></script>
-<script src="../../assets/js/core.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215h">
+<script src="../../assets/js/registry.js?v=20261215h"></script>
+<script src="../../assets/js/core.js?v=20261215h"></script>
 </head>
 <body data-tool="unit-price">
 <style>
@@ -28,7 +28,11 @@
 .up-bar .fill { height: 100%; border-radius: 6px; background: #c0bfbc; transition: width .5s var(--ease-out, ease); }
 .up-bar.best .fill { background: #f6d32d; }
 .up-bar.best .t span::after { content: "Best value"; margin-left: 8px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #f6d32d; color: #241f31; }
-@media (max-width: 560px) { .up-item { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr); } .up-item .nm { grid-column: 2 / 4; } .up-head { display: none; } }
+@media (max-width: 560px) {
+  .up-item { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) auto; grid-template-areas: "n nm nm nm rm" ". pr am un ."; }
+  .up-item .up-n { grid-area: n; } .up-item .nm { grid-area: nm; } .up-item .pr { grid-area: pr; } .up-item .am { grid-area: am; } .up-item .un { grid-area: un; } .up-item .rm { grid-area: rm; }
+  .up-head { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) 34px; } .up-head .h-nm { display: none; }
+}
 </style>
 <main class="page"><div class="clamp xl split">
 <div class="pane-in">
@@ -36,7 +40,7 @@
   <label class="row"><span class="row-text"><span class="row-title">Currency</span></span><span class="row-suffix"><select id="cur"></select></span></label>
 </div></section>
 <div class="card" style="padding:0">
-  <div class="up-head"><span></span><span>Name</span><span>Price</span><span>Amount</span><span></span></div>
+  <div class="up-head"><span></span><span class="h-nm">Name</span><span>Price</span><span>Amount</span><span></span></div>
   <div id="items"></div>
 </div>
 <div class="button-row" style="margin-top:10px"><button class="btn pill" id="add">Add Item</button></div>
@@ -57,10 +61,10 @@
   function unitOpts(sel) { return Object.keys(UNITS).map(function (u) { return '<option' + (u === sel ? " selected" : "") + ">" + u + "</option>"; }).join(""); }
   function paint() {
     $("#items").innerHTML = items.map(function (it, i) {
-      return '<div class="up-item" data-i="' + i + '"><span class="up-n">' + (i + 1) + '</span><input class="nm" type="text" value="' + T.esc(it.n) + '" aria-label="Name of item ' + (i + 1) + '">' +
-        '<input class="pr" type="number" min="0" step="0.01" value="' + it.p + '" aria-label="Price of item ' + (i + 1) + '">' +
-        '<input class="am" type="number" min="0" step="any" value="' + it.a + '" aria-label="Amount of item ' + (i + 1) + '">' +
-        '<select class="un" aria-label="Unit of item ' + (i + 1) + '">' + unitOpts(it.u) + "</select>" +
+      return '<div class="up-item" data-i="' + i + '"><span class="up-n">' + (i + 1) + '</span><input class="entry nm" type="text" value="' + T.esc(it.n) + '" aria-label="Name of item ' + (i + 1) + '">' +
+        '<input class="entry pr" type="number" min="0" step="0.01" value="' + it.p + '" aria-label="Price of item ' + (i + 1) + '">' +
+        '<input class="entry am" type="number" min="0" step="any" value="' + it.a + '" aria-label="Amount of item ' + (i + 1) + '">' +
+        '<select class="entry un" aria-label="Unit of item ' + (i + 1) + '">' + unitOpts(it.u) + "</select>" +
         '<button class="btn flat circular rm" aria-label="Remove item ' + (i + 1) + '"' + (items.length < 3 ? " disabled" : "") + ">" + T.icon("close") + "</button></div>";
     }).join("");
     $("#add").disabled = items.length >= 8; run();

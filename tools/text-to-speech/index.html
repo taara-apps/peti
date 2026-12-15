@@ -9,9 +9,9 @@
 <meta name="description" content="Hear any text read out loud, with the voices on your device.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
-<script src="../../assets/js/registry.js?v=20261215g"></script>
-<script src="../../assets/js/core.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215h">
+<script src="../../assets/js/registry.js?v=20261215h"></script>
+<script src="../../assets/js/core.js?v=20261215h"></script>
 </head>
 <body data-tool="text-to-speech">
 <main class="page"><div class="clamp wide">
@@ -41,7 +41,7 @@
     voices = ss.getVoices(); if (!voices.length) return;
     var langs = {}; voices.forEach(function (v) { langs[v.lang] = 1; });
     var want = T.store("lang") || navigator.language, keys = Object.keys(langs).sort(function (a, b) { return nice(a).localeCompare(nice(b)); });
-    $("#lang").innerHTML = keys.map(function (l) { return '<option value="' + l + '">' + T.esc(nice(l)) + " (" + l + ")</option>"; }).join("");
+    $("#lang").innerHTML = keys.map(function (l) { return '<option value="' + l + '">' + T.esc(nice(l)) + (/\(/.test(nice(l)) ? "" : " (" + l + ")") + "</option>"; }).join("");
     var hit = keys.filter(function (l) { return l === want; })[0] || keys.filter(function (l) { return l.split("-")[0] === want.split("-")[0]; })[0] || keys[0];
     $("#lang").value = hit; fill();
   }

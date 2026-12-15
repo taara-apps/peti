@@ -9,9 +9,9 @@
 <meta name="description" content="Cut a photo into a circle with an optional coloured ring, ready for a profile or avatar.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
-<script src="../../assets/js/registry.js?v=20261215g"></script>
-<script src="../../assets/js/core.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215h">
+<script src="../../assets/js/registry.js?v=20261215h"></script>
+<script src="../../assets/js/core.js?v=20261215h"></script>
 </head>
 <body data-tool="round-profile-picture">
 <main class="page"><div class="clamp wide">
@@ -28,14 +28,14 @@
 <section class="group"><div class="boxed-list">
   <label class="row"><span class="row-text"><span class="row-title">Ring width</span></span><span class="row-suffix"><input type="range" id="ring" min="0" max="12" value="0" step="0.5"> <span class="mono slider-v" id="ring-v">0%</span></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Ring colour</span></span><span class="row-suffix"><input type="color" id="ringc" value="#3584e4"></span></label>
-  <label class="row"><span class="row-text"><span class="row-title">Space inside the ring</span><span class="row-subtitle">A thin gap between the photo and the ring</span></span><span class="switch"><input type="checkbox" id="gapon"><span></span></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Space inside the ring</span><span class="row-subtitle">A thin white line between the photo and the ring</span></span><span class="switch"><input type="checkbox" id="gapon"><span></span></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Background</span><span class="row-subtitle">Shows outside the circle</span></span><span class="row-suffix"><select id="bg"><option value="clear">See-through</option><option value="white">White</option><option value="color">Ring colour</option></select></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Size</span></span><span class="row-suffix"><select id="size"><option value="256">256 × 256</option><option value="512" selected>512 × 512</option><option value="1024">1024 × 1024</option></select></span></label>
 </div></section>
 <div class="button-row center"><button class="btn pill suggested" id="save">Download PNG</button></div>
 </div>
 </div></main>
-<script src="../../assets/js/cropper.js?v=20261215g"></script>
+<script src="../../assets/js/cropper.js?v=20261215h"></script>
 <script>
 (function () {
   var $ = T.$, img = null, turns = 0, name = "photo", scale = 0.9;

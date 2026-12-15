@@ -9,9 +9,9 @@
 <meta name="description" content="Encode and decode text for links, and see each part of a link.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
-<script src="../../assets/js/registry.js?v=20261215g"></script>
-<script src="../../assets/js/core.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215h">
+<script src="../../assets/js/registry.js?v=20261215h"></script>
+<script src="../../assets/js/core.js?v=20261215h"></script>
 </head>
 <body data-tool="url-encoder">
 <main class="page"><div class="clamp wide">
@@ -19,12 +19,12 @@
   <button data-value="encode" aria-pressed="true">Encode</button><button data-value="decode">Decode</button><button data-value="parts">Break Apart</button>
 </div></div>
 <section class="group" id="enc-opts"><div class="boxed-list">
-  <label class="row"><span class="row-text"><span class="row-title">What to encode</span></span><span class="row-suffix"><select id="scope"><option value="component">A part of a link, such as a search word</option><option value="uri">A whole link, keeping / ? & =</option><option value="form">Form data, spaces become +</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">What to encode</span><span class="row-subtitle" id="scope-sub">Such as a search word</span></span><span class="row-suffix"><select id="scope"><option value="component">Part of a link</option><option value="uri">A whole link</option><option value="form">Form data</option></select></span></label>
 </div></section>
 <h2 class="heading" id="in-label">Text</h2>
 <textarea class="view mono" id="in" aria-label="Input" rows="6" spellcheck="false">café & croissants / 2 for $5</textarea>
 <div id="out-wrap">
-<h2 class="heading" id="out-label" style="margin-top:18px">Encoded</h2>
+<h2 class="heading" id="out-label" style="margin:18px 0 4px;padding:0 6px">Encoded</h2>
 <textarea class="view mono" id="out" aria-label="Output" rows="6" readonly spellcheck="false"></textarea>
 <div class="button-row" style="margin-top:8px"><button class="btn" data-copy="out">Copy Result</button><button class="btn flat" id="swap">Use as Input</button></div>
 </div>
@@ -67,7 +67,8 @@
     $("#in-label").textContent = v === "decode" ? "Encoded text" : v === "parts" ? "Link" : "Text"; $("#out-label").textContent = v === "encode" ? "Encoded" : "Decoded"; run();
   });
   $("#swap").addEventListener("click", function () { $("#in").value = $("#out").value; run(); });
-  T.onInput($("#in"), run, 100); $("#scope").addEventListener("change", run); run();
+  T.onInput($("#in"), run, 100); function sub() { $("#scope-sub").textContent = { component: "Such as a search word", uri: "Keeps / ? & = as they are", form: "Spaces become +" }[$("#scope").value]; }
+  $("#scope").addEventListener("change", function () { sub(); run(); }); sub(); run();
 })();
 </script>
 </body>

@@ -9,9 +9,9 @@
 <meta name="description" content="Check that your microphone works, see the sound level and play back a short clip.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
-<script src="../../assets/js/registry.js?v=20261215g"></script>
-<script src="../../assets/js/core.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215h">
+<script src="../../assets/js/registry.js?v=20261215h"></script>
+<script src="../../assets/js/core.js?v=20261215h"></script>
 </head>
 <body data-tool="mic-test">
 <style>
@@ -25,7 +25,7 @@
 <section class="group"><div class="view-box">
   <div class="mt-state" id="state" aria-live="polite">Press Start to test your microphone</div>
   <canvas class="mt-wave" id="wave" width="800" height="200" aria-hidden="true"></canvas>
-  <div style="margin-top:12px"><div class="mt-meter" aria-hidden="true"><i id="lvl"></i><b id="peak"></b></div></div>
+  <div style="margin-top:12px"><div class="mt-meter" aria-hidden="true"><i id="lvl"></i><b id="peak" hidden></b></div></div>
   <div class="button-row center" style="margin-top:14px">
     <button class="btn pill suggested" id="go">Start</button>
     <button class="btn pill" id="rec" disabled>Record 5 Seconds</button>
@@ -65,7 +65,7 @@
     var rms = Math.sqrt(sum / buf.length), db = rms > 0 ? 20 * Math.log10(rms) : -100, pct = Math.max(0, Math.min(100, (db + 60) / 60 * 100));
     maxDb = Math.max(maxDb, db);
     $("#lvl").style.width = pct + "%"; $("#lvl").style.background = pk > 0.98 ? "#e01b24" : pct > 75 ? "#f6d32d" : "#2ec27e";
-    $("#peak").style.left = Math.max(0, Math.min(100, (maxDb + 60) / 60 * 100)) + "%";
+    $("#peak").hidden = false; $("#peak").style.left = Math.max(0, Math.min(100, (maxDb + 60) / 60 * 100)) + "%";
     $("#now").textContent = db > -99 ? db.toFixed(0) + " dB" : "Silent";
     $("#max").textContent = isFinite(maxDb) ? maxDb.toFixed(0) + " dB" : "–";
     $("#state").textContent = pk > 0.98 ? "Too loud: the sound is clipping" : db > -45 ? "Your microphone is working" : db > -70 ? "Very quiet. Try speaking closer." : "Listening… say something";

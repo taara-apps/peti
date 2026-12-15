@@ -9,9 +9,9 @@
 <meta name="description" content="Add a border, an instant-photo frame or a soft shadow, with round corners if you like.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
-<script src="../../assets/js/registry.js?v=20261215g"></script>
-<script src="../../assets/js/core.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215h">
+<script src="../../assets/js/registry.js?v=20261215h"></script>
+<script src="../../assets/js/core.js?v=20261215h"></script>
 </head>
 <body data-tool="photo-frame">
 <main class="page"><div class="clamp wide">
@@ -33,7 +33,7 @@
   <label class="row"><span class="row-text"><span class="row-title">Round corners</span></span><span class="row-suffix"><input type="range" id="radius" min="0" max="30" value="0"> <span class="mono slider-v" id="radius-v">0%</span></span></label>
   <label class="row" id="caption-row" hidden><span class="row-text"><span class="row-title">Caption</span></span><span class="row-suffix"><input type="text" id="caption" placeholder="Summer 2026" style="width:180px"></span></label>
   <label class="row" id="caption-color-row" hidden><span class="row-text"><span class="row-title">Caption colour</span></span><span class="row-suffix"><input type="color" id="caption-color" value="#3d3846"></span></label>
-  <label class="row"><span class="row-text"><span class="row-title">See-through outside the corners</span><span class="row-subtitle">Saves as PNG so the corners stay clear</span></span><span class="switch"><input type="checkbox" id="clear"><span></span></span></label>
+  <label class="row" id="clear-row"><span class="row-text"><span class="row-title">See-through outside the corners</span><span class="row-subtitle">Saves as PNG so the corners stay clear</span></span><span class="switch"><input type="checkbox" id="clear"><span></span></span></label>
 </div></section>
 <section class="group"><div class="boxed-list">
   <label class="row"><span class="row-text"><span class="row-title">Save as</span></span><span class="row-suffix"><select id="type"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></span></label>
@@ -90,7 +90,12 @@
     $("#width-v").textContent = $("#width").value + "%"; $("#radius-v").textContent = $("#radius").value + "%";
     $("#caption-row").hidden = $("#caption-color-row").hidden = style !== "instant";
     if ($("#clear").checked && $("#type").value === "image/jpeg") $("#type").value = "image/png";
-    $("#dims").textContent = img.width + " × " + img.height + " px photo";
+    var needClear = style === "float" || +$("#radius").value > 0;
+    $("#clear-row").hidden = !needClear; if (!needClear) $("#clear").checked = false;
+    var W = img.width, H = img.height, short = Math.min(W, H), pad = Math.round(short * +$("#width").value / 100), top = pad, side = pad, bottom = pad;
+    if (style === "instant") { side = top = Math.max(pad, Math.round(short * 0.05)); bottom = Math.round(short * 0.2) + top; }
+    var sh = style === "float" ? Math.round(short * 0.04) : 0;
+    $("#dims").textContent = (W + side * 2 + sh * 2) + " × " + (H + top + bottom + sh * 2) + " px";
   }
   function open(f) {
     T.decodeImage(f[0]).then(function (i) { img = i; name = T.baseName(f[0].name); base = scaled(1000); $("#drop").hidden = true; $("#work").hidden = false; draw(); },

@@ -9,9 +9,9 @@
 <meta name="description" content="Work out percentages, increases, decreases and differences.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215g">
-<script src="../../assets/js/registry.js?v=20261215g"></script>
-<script src="../../assets/js/core.js?v=20261215g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215h">
+<script src="../../assets/js/registry.js?v=20261215h"></script>
+<script src="../../assets/js/core.js?v=20261215h"></script>
 </head>
 <body data-tool="percentage-calculator">
 <style>
@@ -72,7 +72,7 @@
     $("#c3").textContent = isFinite(c) ? (c === 0 ? "No change" : (c > 0 ? "+" : "") + f(c) + "% " + (c > 0 ? "increase" : "decrease")) : "–";
     var mx = Math.max(Math.abs(c1), Math.abs(c2)) || 1;
     vis("g-c", c2 >= c1 ? [{ w: Math.abs(c1) / mx * 100 }, { w: (Math.abs(c2) - Math.abs(c1)) / mx * 100, c: "up" }] : [{ w: Math.abs(c2) / mx * 100 }, { w: (Math.abs(c1) - Math.abs(c2)) / mx * 100, c: "down" }],
-      isFinite(c) ? "(" + f(c2) + " − " + f(c1) + ") ÷ " + f(Math.abs(c1)) + " × 100. To go back, " + (c2 ? "change by " + f((c1 - c2) / Math.abs(c2) * 100) + "%." : "you cannot divide by zero.") : "");
+      isFinite(c) ? "(" + f(c2) + " − " + f(c1) + ") ÷ " + f(Math.abs(c1)) + " × 100. To go back, " + (c2 ? "change by " + f((c1 - c2) / Math.abs(c2) * 100).replace(/^-/, "−") + "%." : "you cannot divide by zero.") : "");
     var d1 = n("d1"), d2 = n("d2");
     $("#d3").textContent = f(d1 * (1 + d2 / 100)); $("#d4").textContent = f(d1 * (1 - d2 / 100));
     vis("g-d", [{ w: 100 / (1 + Math.abs(d2) / 100) }, { w: 100 - 100 / (1 + Math.abs(d2) / 100), c: "up" }], isFinite(d1 * d2) ? f(d2) + "% of " + f(d1) + " is " + f(d1 * d2 / 100) : "");
