@@ -9,9 +9,9 @@
 <meta name="description" content="Draw or type a signature and save it as a PNG or SVG with a clear background.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215i">
-<script src="../../assets/js/registry.js?v=20261215i"></script>
-<script src="../../assets/js/core.js?v=20261215i"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215j">
+<script src="../../assets/js/registry.js?v=20261215j"></script>
+<script src="../../assets/js/core.js?v=20261215j"></script>
 </head>
 <body data-tool="signature-pad">
 <style>
@@ -177,9 +177,7 @@
   });
   $("#copyimg").addEventListener("click", function () {
     if (!need()) return;
-    if (!navigator.clipboard || !window.ClipboardItem) { T.toast("This browser cannot copy pictures. Download the PNG instead."); return; }
-    T.canvasBlob(render(3, !$("#transparent").checked)).then(function (bl) { return navigator.clipboard.write([new ClipboardItem({ "image/png": bl })]); })
-      .then(function () { T.toast("Copied. Paste it into your document."); }, function () { T.toast("Could not copy. Download the PNG instead."); });
+    T.copyImage(render(3, !$("#transparent").checked), "Copied. Paste it into your document.");
   });
   function fontURL(file) { return fetch("../../assets/fonts/hand/" + file + ".woff2").then(function (r) { return r.blob(); }).then(T.readDataURL); }
   $("#svg").addEventListener("click", function () {

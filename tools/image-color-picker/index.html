@@ -9,9 +9,9 @@
 <meta name="description" content="Tap a picture to read a colour, and see its main colours.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215i">
-<script src="../../assets/js/registry.js?v=20261215i"></script>
-<script src="../../assets/js/core.js?v=20261215i"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215j">
+<script src="../../assets/js/registry.js?v=20261215j"></script>
+<script src="../../assets/js/core.js?v=20261215j"></script>
 </head>
 <body data-tool="image-color-picker">
 <main class="page"><div class="clamp wide">
@@ -107,7 +107,7 @@
       b.querySelector("button").addEventListener("click", function () { kept.splice(i, 1); T.store("picked", kept); showKept(); }); box.appendChild(b);
     });
   }
-  function copy(text, msg) { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { T.toast(msg); }, function () { T.toast("Copy did not work in this browser"); }); }
+  function copy(text, msg) { T.copy(text, msg); }
   $("#keep").addEventListener("click", function () { if (!cur) return; var H = hex(cur[0], cur[1], cur[2]); if (kept.indexOf(H) < 0) kept.push(H); T.store("picked", kept); showKept(); });
   $("#copy-all").addEventListener("click", function () { if (kept.length) copy(kept.join("\n"), "Colours copied"); });
   $("#css").addEventListener("click", function () { if (kept.length) copy(":root {\n" + kept.map(function (H, i) { return "  --color-" + (i + 1) + ": " + H + ";"; }).join("\n") + "\n}", "CSS copied"); });

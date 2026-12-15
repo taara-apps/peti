@@ -9,9 +9,9 @@
 <meta name="description" content="Make QR codes for links, text, Wi-Fi and contacts, one at a time or in bulk.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215i">
-<script src="../../assets/js/registry.js?v=20261215i"></script>
-<script src="../../assets/js/core.js?v=20261215i"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215j">
+<script src="../../assets/js/registry.js?v=20261215j"></script>
+<script src="../../assets/js/core.js?v=20261215j"></script>
 <style>@media (min-width: 1000px) { .split > .pane-out { grid-row: span 2; } }</style>
 </head>
 <body data-tool="qr-code-generator">
@@ -217,8 +217,7 @@
   $("#svg").addEventListener("click", function () { if (current) T.download(T.textBlob(toSVG(current, opts()), "image/svg+xml"), "qr-code.svg"); });
   $("#copyimg").addEventListener("click", function () {
     if (!current) return;
-    if (!window.ClipboardItem || !navigator.clipboard) { T.toast("This browser cannot copy pictures. Use Download instead."); return; }
-    navigator.clipboard.write([new ClipboardItem({ "image/png": T.canvasBlob(toCanvas(current, opts())) })]).then(function () { T.toast("Picture copied"); }, function () { T.toast("Could not copy the picture"); });
+    T.copyImage(toCanvas(current, opts()));
   });
   $("#zip").addEventListener("click", function () {
     var list = lines(); if (!list.length) { T.toast("Add at least one value"); return; }

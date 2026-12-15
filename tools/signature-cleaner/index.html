@@ -9,9 +9,9 @@
 <meta name="description" content="Remove the paper and shadows from a photo of your signature so only the ink is left.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215i">
-<script src="../../assets/js/registry.js?v=20261215i"></script>
-<script src="../../assets/js/core.js?v=20261215i"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215j">
+<script src="../../assets/js/registry.js?v=20261215j"></script>
+<script src="../../assets/js/core.js?v=20261215j"></script>
 </head>
 <body data-tool="signature-cleaner">
 <style>
@@ -150,8 +150,7 @@
   T.onInput($("#work"), T.debounce ? T.debounce(render, 80) : render);
   $("#save").addEventListener("click", function () { T.canvasBlob(cv).then(function (b) { T.download(b, "signature-clean.png"); }); });
   $("#copyimg").addEventListener("click", function () {
-    if (!navigator.clipboard || !window.ClipboardItem) { T.toast("This browser cannot copy pictures. Download the PNG instead."); return; }
-    T.canvasBlob(cv).then(function (b) { return navigator.clipboard.write([new ClipboardItem({ "image/png": b })]); }).then(function () { T.toast("Copied. Paste it into your document."); }, function () { T.toast("Could not copy. Download the PNG instead."); });
+    T.copyImage(cv, "Copied. Paste it into your document.");
   });
 })();
 </script>

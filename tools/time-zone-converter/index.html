@@ -9,9 +9,9 @@
 <meta name="description" content="Convert a time from one time zone to others.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215i">
-<script src="../../assets/js/registry.js?v=20261215i"></script>
-<script src="../../assets/js/core.js?v=20261215i"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261215j">
+<script src="../../assets/js/registry.js?v=20261215j"></script>
+<script src="../../assets/js/core.js?v=20261215j"></script>
 </head>
 <body data-tool="time-zone-converter">
 <main class="page"><div class="clamp xl split">
@@ -33,8 +33,7 @@
 <script>
 (function () {
   var $ = T.$;
-  var zones = []; try { zones = Intl.supportedValuesOf("timeZone"); } catch (e) { zones = ["America/Toronto", "America/Vancouver", "Europe/London", "Asia/Singapore", "Asia/Tokyo"]; }
-  if (zones.indexOf("UTC") < 0) zones.unshift("UTC");
+  var zones = T.timeZones();
   function city(z) { return z.split("/").pop().replace(/_/g, " "); }
   $("#zones").innerHTML = zones.map(function (z) { return '<option value="' + z + '">' + city(z) + "</option>"; }).join("");
   var here = Intl.DateTimeFormat().resolvedOptions().timeZone;
