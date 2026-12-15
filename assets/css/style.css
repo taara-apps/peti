@@ -200,7 +200,9 @@ body {
 }
 a { color: var(--link); }
 img, svg, canvas { max-width: 100%; }
-code, kbd, pre, .mono { font-family: var(--font-mono); font-size: 14px; line-height: 20px; }
+code, kbd, pre, .mono { font-family: var(--font-mono); font-size: 14px; line-height: 1.43; }
+/* Code shows every character as typed: no joined "==" or "->". */
+code, kbd, pre, .mono, textarea.mono, .mono-area, input.mono { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 ::selection { background: color-mix(in srgb, var(--accent-bg) 35%, transparent); }
@@ -368,6 +370,9 @@ code, kbd, pre, .mono { font-family: var(--font-mono); font-size: 14px; line-hei
 .group > .group-header .heading { display: block; }
 .group > .group-header p { margin: 2px 0 0; color: var(--label-secondary); font-size: 14px; line-height: 20px; }
 .group + .group { margin-top: var(--space-3); }
+/* A heading set straight above a text box lines up and spaces out like a group heading. */
+.clamp > h2.heading, .pane-in > h2.heading, .pane-out > h2.heading { margin: var(--space-3) 0 var(--space-1); padding: 0 var(--space-1); }
+.clamp > h2.heading:first-child, .pane-in > h2.heading:first-child, .pane-out > h2.heading:first-child { margin-top: 0; }
 .boxed-list {
   list-style: none;
   margin: 0;
@@ -388,6 +393,8 @@ code, kbd, pre, .mono { font-family: var(--font-mono); font-size: 14px; line-hei
   text-decoration: none;
 }
 a.row, label.row, button.row { cursor: pointer; }
+/* In a list where some figures have a Copy button, the figures without one line up with the rest. */
+.boxed-list:has(> .row > [data-copy]) > .row > .value:last-child { margin-right: calc(34px + var(--space-2)); }
 button.row { width: 100%; border: 0; background: transparent; font: inherit; text-align: left; }
 a.row:hover, label.row:hover, button.row:hover { background: color-mix(in srgb, var(--label) 4%, transparent); }
 .row .row-icon { color: var(--label); flex: none; }
@@ -396,6 +403,7 @@ a.row:hover, label.row:hover, button.row:hover { background: color-mix(in srgb, 
 .row .row-subtitle { display: block; color: var(--row-subtitle); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
 .row .row-suffix { flex: none; display: flex; align-items: center; gap: var(--space-1); color: var(--row-subtitle); }
 .row .row-suffix.grow { flex: 0 1 60%; min-width: 0; justify-content: flex-end; }
+.row .row-suffix > .btn { flex: none; }
 .row.column { flex-direction: column; align-items: stretch; gap: var(--space-1); padding: var(--space-2); }
 .row .value { font-variant-numeric: tabular-nums; color: var(--label); font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .row.result .value { color: var(--accent-text); }
@@ -467,6 +475,8 @@ textarea.mono, .mono-area { font-family: var(--font-mono); font-size: 14px; line
   linear-gradient(45deg, transparent 75%, #ddd 75%), linear-gradient(-45deg, transparent 75%, #ddd 75%);
   background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-2); }
+/* Four or eight figures go two to a row on a phone, so none is left alone on the last row. */
+@media (max-width: 699px) { .stat-grid:has(> :nth-child(4n):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .stat { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-card); padding: var(--space-2); text-align: center; }
 .stat .stat-value { display: block; font-size: 26px; line-height: 32px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .stat .stat-label { display: block; color: var(--label-secondary); font-size: 12px; line-height: 16px; }
@@ -493,6 +503,12 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
 /* ---------- Drop target ---------- */
 .drop-target { border: 2px dashed transparent; border-radius: var(--radius-card); transition: border-color var(--duration-fast), background-color var(--duration-fast); }
 .drop-target.dragging { border-color: var(--accent-bg); background: color-mix(in srgb, var(--accent-bg) 8%, transparent); }
+/* A drop area that is also the button to choose a file. */
+.dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 160px; padding: var(--space-4) var(--space-3); text-align: center; background: var(--card-bg); border: 2px dashed color-mix(in srgb, var(--label-secondary) 45%, transparent); border-radius: var(--radius-card); cursor: pointer; }
+.dropzone:hover { border-color: var(--accent-bg); }
+.dropzone.dragging { border-color: var(--accent-bg); background: color-mix(in srgb, var(--accent-bg) 8%, var(--card-bg)); }
+.dz-title { display: block; font-weight: 600; font-size: 16px; line-height: 22px; color: var(--label); overflow-wrap: anywhere; }
+.dz-sub { display: block; font-size: 13px; line-height: 18px; color: var(--label-secondary); max-width: 420px; }
 
 /* ---------- Banner ---------- */
 .banner { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: 10px var(--space-2); background: var(--banner-bg); color: var(--label); text-align: center; font-size: 14px; line-height: 20px; border-radius: var(--radius-card); }
@@ -680,7 +696,8 @@ a.sidebar-brand { color: var(--label); text-decoration: none; }
 .thumb.error { border-color: var(--error); }
 
 /* ---------- Footer ---------- */
-.site-footer { text-align: center; color: var(--label-secondary); font-size: 12px; line-height: 16px; padding: 0 var(--space-4) var(--space-6); }
+/* On a short page the footer sits at the bottom of the screen, not halfway up. */
+.site-footer { position: sticky; top: 100vh; text-align: center; color: var(--label-secondary); font-size: 12px; line-height: 16px; padding: 0 var(--space-4) var(--space-6); }
 .site-footer a { color: inherit; }
 
 /* ---------- Small screens ---------- */
@@ -874,6 +891,7 @@ a.taara-app:hover img { transform: rotate(-4deg) scale(1.04); }
 .taara-app span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .taara-app small { color: var(--row-subtitle); font-size: 13px; line-height: 18px; }
 .taara-app em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--accent-text); margin-top: 2px; }
+div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
 .taara-app.here { outline: 2px solid #f6d32d; outline-offset: -2px; }
 .taara-note { text-align: center; margin-top: var(--space-3, 18px); }
 @media (max-width: 600px) {

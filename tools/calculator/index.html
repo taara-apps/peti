@@ -109,7 +109,7 @@
   });
   $("#hist").addEventListener("click", function (ev) { var b = ev.target.closest("[data-h]"); if (b) { $("#expr").value = hist[+b.dataset.h][0]; live(); } });
   $("#angle").addEventListener("click", function () { deg = !deg; this.textContent = "Angles: " + (deg ? "Degrees" : "Radians"); T.store("deg", deg ? "1" : "0"); live(); });
-  function setMode(v) { $("#sci-row").hidden = v !== "sci"; $("#sci-row").style.display = v === "sci" ? "grid" : "none"; T.store("mode", v); }
+  function setMode(v) { $("#angle").style.visibility = v === "sci" ? "" : "hidden"; $("#sci-row").hidden = v !== "sci"; $("#sci-row").style.display = v === "sci" ? "grid" : "none"; T.store("mode", v); }
   var startMode = T.store("mode") || "basic"; T.toggleGroup($("#mode"), setMode, startMode); setMode(startMode);
   try { hist = JSON.parse(T.store("hist") || "[]"); } catch (e) {} if (T.store("deg") === "0") { deg = false; $("#angle").textContent = "Angles: Radians"; }
   $("#pad").querySelector('[data-k="."]').textContent = dec;

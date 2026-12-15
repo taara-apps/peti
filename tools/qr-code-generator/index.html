@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="../../assets/css/style.css">
 <script src="../../assets/js/registry.js"></script>
 <script src="../../assets/js/core.js"></script>
+<style>@media (min-width: 1000px) { .split > .pane-out { grid-row: span 2; } }</style>
 </head>
 <body data-tool="qr-code-generator">
 <main class="page"><div class="clamp xl split no-stick">
@@ -68,6 +69,21 @@
 <textarea class="view mono" id="bulk-values" aria-label="Values, one QR code per line" rows="8" spellcheck="false" placeholder="https://example.com/1&#10;https://example.com/2"></textarea>
 <div class="button-row" style="margin-top:12px"><button class="btn" id="open-list">Open File…</button></div></section>
 </div>
+</div>
+<div class="pane-out">
+<div id="single-out">
+<div class="preview-area" style="margin-top:18px"><canvas role="img" aria-label="Preview" id="cv" style="max-width:280px;width:100%;height:auto;image-rendering:pixelated"></canvas></div>
+<p class="caption dim-label" id="info" style="text-align:center"></p>
+<p class="caption warning" id="warn" style="text-align:center" hidden></p>
+<div class="button-row center"><button class="btn pill suggested" id="png">Download PNG</button><button class="btn pill" id="svg">Download SVG</button><button class="btn pill" id="copyimg">Copy Image</button></div>
+</div>
+<div id="bulk-out" hidden>
+<p class="caption" id="bulk-info"></p>
+<progress id="prog" max="100" value="0" hidden style="width:100%"></progress>
+<div class="button-row center" style="margin-top:12px"><select id="bulk-type" aria-label="File type"><option value="png">PNG pictures</option><option value="svg">SVG pictures</option></select><button class="btn pill suggested" id="zip">Download ZIP</button></div>
+</div>
+</div>
+<div class="pane-in pane-more">
 <section class="group"><div class="group-header"><h2 class="heading">Appearance</h2></div><div class="boxed-list">
   <label class="row"><span class="row-text"><span class="row-title">Error correction</span><span class="row-subtitle">Higher survives damage better but packs more dots</span></span><span class="row-suffix"><select id="ecl"><option value="L">Low (7%)</option><option value="M" selected>Medium (15%)</option><option value="Q">Quartile (25%)</option><option value="H">High (30%)</option></select></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Picture size</span><span class="row-subtitle">Width in pixels for PNG</span></span><span class="row-suffix"><select id="size"><option>256</option><option selected>512</option><option>1024</option><option>2048</option></select></span></label>
@@ -83,19 +99,6 @@
   <div class="row"><span class="row-text"><span class="row-title">Logo</span></span><span class="row-suffix"><button class="btn" id="logo-btn">Choose Picture…</button><button class="btn flat" id="logo-clear" hidden>Remove</button></span></div>
   <label class="row" id="logo-size-row" hidden><span class="row-text"><span class="row-title">Logo size</span></span><span class="row-suffix"><input type="range" id="logo-size" min="10" max="26" value="20"> <span id="logo-size-v" class="mono slider-v">20%</span></span></label>
 </div></section>
-</div>
-<div class="pane-out">
-<div id="single-out">
-<div class="preview-area" style="margin-top:18px"><canvas role="img" aria-label="Preview" id="cv" style="max-width:280px;width:100%;height:auto;image-rendering:pixelated"></canvas></div>
-<p class="caption dim-label" id="info" style="text-align:center"></p>
-<p class="caption warning" id="warn" style="text-align:center" hidden></p>
-<div class="button-row center"><button class="btn pill suggested" id="png">Download PNG</button><button class="btn pill" id="svg">Download SVG</button><button class="btn pill" id="copyimg">Copy Image</button></div>
-</div>
-<div id="bulk-out" hidden>
-<p class="caption" id="bulk-info"></p>
-<progress id="prog" max="100" value="0" hidden style="width:100%"></progress>
-<div class="button-row center" style="margin-top:12px"><select id="bulk-type" aria-label="File type"><option value="png">PNG pictures</option><option value="svg">SVG pictures</option></select><button class="btn pill suggested" id="zip">Download ZIP</button></div>
-</div>
 </div>
 </div></main>
 <script>
