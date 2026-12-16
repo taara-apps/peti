@@ -1046,6 +1046,7 @@ div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
 .sk-choice > button .icon { width: 16px; height: 16px; vertical-align: -3px; }
 /* A one-line options bar: only the main options, the rest behind More Options. */
 .sk-panel.row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.sk-panel.row:not(.more-open) { height: 36px; flex-wrap: nowrap; }
 .sk-panel.row .sk-sec { flex: none; display: flex; align-items: center; position: relative; }
 .sk-panel.row .sk-sec-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .sk-panel.row .sk-swatches { flex-wrap: nowrap; max-width: none; }
