@@ -1045,12 +1045,12 @@ div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
 .sk-choice > button { min-height: 26px; padding: 0 8px; font-size: 13px; }
 .sk-choice > button .icon { width: 16px; height: 16px; vertical-align: -3px; }
 /* A one-line options bar: only the main options, the rest behind More Options. */
-.sk-panel.row { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 14px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; overflow-x: auto; scrollbar-width: none; }
-.sk-panel.row::-webkit-scrollbar { display: none; }
-.sk-panel.row.more-open { flex-wrap: wrap; row-gap: 8px; }
-.sk-panel.row .sk-sec { flex: none; display: flex; align-items: center; }
+.sk-panel.row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.sk-panel.row .sk-sec { flex: none; display: flex; align-items: center; position: relative; }
 .sk-panel.row .sk-sec-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .sk-panel.row .sk-swatches { flex-wrap: nowrap; max-width: none; }
+.sk-panel.row .sk-choice { padding: 2px; }
+.sk-panel.row .sk-choice > button { min-height: 28px; }
 .sk-panel.row input[type="range"] { width: 110px; }
 .sk-more { flex: none; width: 32px; min-height: 32px; }
 .sk-more .sk-ic { stroke-width: 3; }
