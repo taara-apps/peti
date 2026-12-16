@@ -9,54 +9,83 @@
 <meta name="description" content="Put a screenshot in a browser or phone frame on a colour background, and mark it up with arrows, boxes, text and numbers.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261216j">
-<script src="../../assets/js/registry.js?v=20261216j"></script>
-<script src="../../assets/js/core.js?v=20261216j"></script>
-<script src="../../assets/js/sketch.js?v=20261216j"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261216k">
+<script src="../../assets/js/registry.js?v=20261216k"></script>
+<script src="../../assets/js/core.js?v=20261216k"></script>
+<script src="../../assets/js/sketch.js?v=20261216k"></script>
 <style>
-.mk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; }
-.mk-bar .sk-toolbar { box-shadow: none; }
-.mk-hist { display: flex; align-items: center; gap: 2px; }
-#panel { margin-bottom: 10px; }
-.mk-preview { padding: 12px; }
+.mk-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.mk-wrap .sk-toolbar { box-shadow: none; }
+.mk-card { width: 100%; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; }
+.mk-opts { height: 46px; }
+.mk-opts:has(.more-open) { height: auto; min-height: 46px; }
+.mk-opts #panel { flex: 1 1 auto; min-width: 0; }
+.mk-hint { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 13px; color: var(--label-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-hist { flex: none; display: flex; align-items: center; gap: 2px; margin-left: auto; padding-left: 6px; border-left: 1px solid var(--separator); }
+.mk-hist .btn, .mk-look .icon-only { width: 32px; min-height: 32px; border-radius: 10px; }
+.mk-preview { width: 100%; padding: 10px; display: grid; place-items: center; }
 .mk-stage { display: inline-block; max-width: 100%; line-height: 0; }
-.mk-stage canvas { max-width: 100%; max-height: 70vh; width: auto; height: auto; }
-.mk-hint { text-align: center; margin: 8px 0 0; }
+.mk-stage canvas { max-width: 100%; max-height: max(260px, calc(100vh - 360px)); width: auto; height: auto; }
+.mk-look { flex-wrap: wrap; min-height: 46px; row-gap: 6px; }
+.mk-field { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--label-secondary); }
+.mk-field select { width: auto; min-height: 32px; }
+.mk-look input[type="color"] { width: 32px; height: 28px; }
+.mk-look .mk-more { margin-left: auto; }
+.mk-more .sk-ic { stroke-width: 3; }
+.mk-look .mk-more[aria-expanded="true"] { background: var(--fill-neutral); }
+#more-look { width: 100%; }
+#more-look .row input[type="range"] { width: 140px; }
+.mk-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.mk-break { display: none; }
+.mk-actions .mk-hist { margin: 0; padding: 0 6px 0 0; border-left: 0; border-right: 1px solid var(--separator); }
+@media (max-width: 600px) {
+  .mk-opts #panel:not(.more-open) { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .mk-opts #panel::-webkit-scrollbar { display: none; }
+  .mk-break { display: block; flex-basis: 100%; height: 0; }
+  .mk-hint { white-space: normal; font-size: 12px; line-height: 1.3; }
+  .mk-stage canvas { max-height: 60vh; }
+}
 </style>
 </head>
 <body data-tool="screenshot-mockup">
 <main class="page"><div class="clamp wide">
-<div class="mk-bar">
+<div class="mk-wrap">
   <div id="tools"></div>
-  <div class="mk-hist">
-    <button type="button" class="btn flat icon-only" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>
-    <button type="button" class="btn flat icon-only" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled></button>
-    <button type="button" class="btn flat" id="clear-marks" disabled>Clear Marks</button>
+  <div class="mk-card mk-opts">
+    <p class="mk-hint" id="hint">Pick a tool, then draw on the screenshot. Double-click a mark to edit its text.</p>
+    <div id="panel" hidden></div>
+    <div class="mk-hist">
+      <button type="button" class="btn flat icon-only" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>
+      <button type="button" class="btn flat icon-only" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled></button>
+      <button type="button" class="btn flat icon-only" id="clear-marks" title="Clear All Marks" aria-label="Clear All Marks" disabled></button>
+    </div>
   </div>
+  <div class="preview-area checker mk-preview"><div class="mk-stage sk-stage" id="stage"><canvas role="img" aria-label="Mockup preview. Pick a tool and draw on it to add marks." id="cv" tabindex="0"></canvas></div></div>
+  <div id="options" style="width:100%;display:flex;flex-direction:column;gap:10px">
+    <div class="mk-card mk-look">
+      <label class="mk-field">Frame <select id="frame" class="entry">
+        <option value="browser">Browser</option><option value="dark">Dark browser</option>
+        <option value="phone">Phone, black</option><option value="phone-light">Phone, silver</option>
+        <option value="none">None</option></select></label>
+      <label class="mk-field">Background <select id="bgtype" class="entry"><option value="grad">Two colours</option><option value="solid">One colour</option><option value="none">Clear</option></select></label>
+      <span class="mk-field" id="colours"><input type="color" id="c1" value="#3584e4" aria-label="Colour 1" title="Colour 1"><input type="color" id="c2" value="#c061cb" aria-label="Colour 2" title="Colour 2"></span>
+      <button type="button" class="btn flat icon-only mk-more" id="more" title="More Options" aria-label="More Options" aria-expanded="false" aria-controls="more-look"></button>
+    </div>
+    <div class="boxed-list" id="more-look" hidden>
+      <label class="row" id="url-row"><span class="row-text"><span class="row-title">Address shown</span></span><span class="row-suffix grow"><input type="text" id="url" value="example.com"></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Shape</span></span><span class="row-suffix"><select id="shape"><option value="auto">Fit the screenshot</option><option value="1.7778">16:9</option><option value="1">Square</option><option value="0.8">4:5</option><option value="0.5625">9:16</option></select></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Space around</span></span><span class="row-suffix"><input type="range" id="pad" min="0" max="200" value="80"></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Corner rounding</span></span><span class="row-suffix"><input type="range" id="radius" min="0" max="40" value="14"></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Shadow</span></span><span class="row-suffix"><input type="range" id="shadow" min="0" max="80" value="40"></span></label>
+    </div>
+  </div>
+  <div class="mk-actions">
+    <button class="btn" id="pick">Open Screenshot…</button><span class="mk-break" aria-hidden="true"></span>
+    <button class="btn suggested" id="save">Download PNG</button>
+    <button class="btn" id="copyimg" title="Copy Image" aria-label="Copy Image">Copy</button>
+  </div>
+  <p class="caption dim-label" style="margin:0;text-align:center">You can also paste or drop a screenshot. Pixelate hides names and numbers.</p>
 </div>
-<div id="panel" hidden></div>
-<div class="preview-area checker mk-preview"><div class="mk-stage sk-stage" id="stage"><canvas role="img" aria-label="Mockup preview. Pick a tool and draw on it to add marks." id="cv" tabindex="0"></canvas></div></div>
-<p class="caption dim-label mk-hint">Pick a tool above, then draw on the screenshot. Double-click a mark to change its text.</p>
-<div class="button-row center" style="margin-top:12px"><button class="btn" id="pick">Choose Screenshot…</button></div>
-<div class="grid-2" id="options">
-<section class="group"><div class="group-header"><h2 class="heading">Frame</h2></div><div class="boxed-list">
-  <label class="row"><span class="row-text"><span class="row-title">Frame</span></span><span class="row-suffix"><select id="frame">
-    <option value="browser">Browser window</option><option value="dark">Dark browser window</option>
-    <option value="phone">Phone, black</option><option value="phone-light">Phone, silver</option>
-    <option value="none">No frame</option></select></span></label>
-  <label class="row" id="url-row"><span class="row-text"><span class="row-title">Address shown</span></span><span class="row-suffix grow"><input type="text" id="url" value="example.com"></span></label>
-  <label class="row"><span class="row-text"><span class="row-title">Corner rounding</span></span><span class="row-suffix"><input type="range" id="radius" min="0" max="40" value="14" style="width:140px"></span></label>
-  <label class="row"><span class="row-text"><span class="row-title">Shadow</span></span><span class="row-suffix"><input type="range" id="shadow" min="0" max="80" value="40" style="width:140px"></span></label>
-</div></section>
-<section class="group"><div class="group-header"><h2 class="heading">Background</h2></div><div class="boxed-list">
-  <label class="row"><span class="row-text"><span class="row-title">Style</span></span><span class="row-suffix"><select id="bgtype"><option value="grad">Two colours</option><option value="solid">One colour</option><option value="none">Clear</option></select></span></label>
-  <label class="row"><span class="row-text"><span class="row-title">Colour 1</span></span><span class="row-suffix"><input type="color" id="c1" value="#3584e4"></span></label>
-  <label class="row" id="c2-row"><span class="row-text"><span class="row-title">Colour 2</span></span><span class="row-suffix"><input type="color" id="c2" value="#c061cb"></span></label>
-  <label class="row"><span class="row-text"><span class="row-title">Space around</span></span><span class="row-suffix"><input type="range" id="pad" min="0" max="200" value="80" style="width:140px"></span></label>
-  <label class="row"><span class="row-text"><span class="row-title">Shape</span></span><span class="row-suffix"><select id="shape"><option value="auto">Fit the screenshot</option><option value="1.7778">16:9</option><option value="1">Square</option><option value="0.8">4:5</option><option value="0.5625">9:16</option></select></span></label>
-</div></section>
-</div>
-<div class="button-row center" style="margin-top:18px"><button class="btn pill suggested" id="save">Download PNG</button><button class="btn pill" id="copyimg">Copy Image</button></div>
 </div></main>
 <script>
 (function () {
@@ -124,7 +153,7 @@
       ctx.fillStyle = "#000000"; rr(ctx, sx + (sw - pw) / 2, sy + ph * 0.45, pw, ph, ph / 2); ctx.fill();
     }
     ctx.restore();
-    $("#c2-row").hidden = bt !== "grad"; $("#url-row").hidden = !browser;
+    $("#c2").hidden = bt !== "grad"; $("#colours").hidden = bt === "none"; $("#url-row").hidden = !browser;
     L = { W: W, H: H, sx: sx, sy: sy, sw: sw, sh: sh, U: u, k: k };
   }
 
@@ -159,11 +188,12 @@
     onChange: function () { sync(); }
   });
   S.toolbar($("#tools"), E, TOOLS);
-  S.stylePanel($("#panel"), E, { compact: true });
-  $("#undo").innerHTML = S.icon("undo"); $("#redo").innerHTML = S.icon("redo");
+  S.stylePanel($("#panel"), E, { row: true, basic: ["stroke", "sw", "fontSize"] });
+  $("#undo").innerHTML = S.icon("undo"); $("#redo").innerHTML = S.icon("redo"); $("#clear-marks").innerHTML = S.icon("trash"); $("#more").innerHTML = S.icon("more");
   function sync() {
     $("#undo").disabled = !E.undoStack.length; $("#redo").disabled = !E.redoStack.length; $("#clear-marks").disabled = !E.shapes.length;
     // With the Select tool and nothing selected, a swipe on the picture scrolls the page on a phone.
+    $("#hint").hidden = !$("#panel").hidden;
     cv.style.touchAction = E.tool === "select" && !E.sel.length ? "pan-y pinch-zoom" : "none";
   }
   E.on(sync);
@@ -182,6 +212,13 @@
   $("#save").addEventListener("click", function () { T.canvasBlob(finalCanvas()).then(function (b) { T.download(b, "mockup.png"); }); });
   $("#copyimg").addEventListener("click", function () { T.copyImage(finalCanvas()); });
   window.addEventListener("resize", function () { E.render(); });
+  $("#more").addEventListener("click", function () {
+    var open = $("#more-look").hidden; $("#more-look").hidden = !open; this.setAttribute("aria-expanded", String(open));
+  });
+  /* On a phone, undo and clear sit with the save buttons, so the options row has room. */
+  var narrow = window.matchMedia("(max-width: 600px)"), hist = document.querySelector(".mk-hist");
+  function placeHist() { if (narrow.matches) $(".mk-actions").insertBefore(hist, $(".mk-actions").firstChild); else $(".mk-opts").appendChild(hist); }
+  if (narrow.addEventListener) narrow.addEventListener("change", placeHist); placeHist();
   setImage(sample());
 })();
 </script>
