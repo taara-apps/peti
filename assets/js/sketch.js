@@ -492,6 +492,7 @@
     alignTop: "M2 2.5h12M4.5 5V13.5H7V5zM9 5v5h2.5V5z",
     alignMiddle: "M2 8h12M4.5 3.5h2.5v9H4.5zM9 5.5h2.5v5H9z",
     alignBottom: "M2 13.5h12M4.5 11V2.5H7V11zM9 11V6h2.5v5z",
+    more: "M3.5 8h.01M8 8h.01M12.5 8h.01",
     solid: "M2 8h12", dashed: "M2 8h3M7 8h2M11 8h3", dotted: "M2.5 8h.01M5.5 8h.01M8.5 8h.01M11.5 8h.01",
     sharp: "M3 13V3h10", rounded: "M3 13V7a4 4 0 0 1 4-4h6",
     curve: "M2.5 13C4 4 12 12 13.5 3", straight: "M2.5 13 13.5 3"
@@ -1154,8 +1155,12 @@
       sections.push({ id: "align", title: "Align", html: '<div class="sk-row">' + btn("alignLeft", "Align Left") + btn("alignCenter", "Align Centre") + btn("alignRight", "Align Right") + btn("alignTop", "Align Top") + btn("alignMiddle", "Align Middle") + btn("alignBottom", "Align Bottom") + "</div>" });
       sections.push({ id: "actions", title: "Actions", html: '<div class="sk-row">' + btn("duplicate", "Duplicate (Ctrl+D)") + btn("group", "Group (Ctrl+G)") + btn("ungroup", "Ungroup (Ctrl+Shift+G)") + btn("trash", "Delete (Delete)", "destructive-text") + "</div>" });
     }
-    host.classList.add("sk-panel"); if (o.compact) host.classList.add("compact");
-    host.innerHTML = sections.map(function (s) { return '<div class="sk-sec" data-sec="' + s.id + '"><div class="sk-sec-title">' + s.title + "</div>" + s.html + "</div>"; }).join("");
+    /* o.basic lists the sections that always show; the rest wait behind a More Options button. */
+    var basic = o.basic || null, moreOpen = false;
+    host.classList.add("sk-panel"); if (o.compact) host.classList.add("compact"); if (o.row) host.classList.add("row");
+    host.innerHTML = sections.map(function (s) { return '<div class="sk-sec" data-sec="' + s.id + '"><div class="sk-sec-title">' + s.title + "</div>" + s.html + "</div>"; }).join("") +
+      (basic ? '<button type="button" class="btn flat icon-only sk-btn sk-more" data-act="more" title="More Options" aria-label="More Options" aria-expanded="false">' + icon("more") + "</button>" : "");
+    sections.forEach(function (s) { var g = host.querySelector('[data-sec="' + s.id + '"] [role="group"]'); if (g) g.setAttribute("aria-label", s.title); });
     host.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       var grp = b.closest("[data-key]");
@@ -1164,6 +1169,7 @@
         E.setStyle(grp.dataset.key, v); return;
       }
       var a = b.dataset.act;
+      if (a === "more") { moreOpen = !moreOpen; sync(); return; }
       if (a === "front" || a === "back" || a === "forward" || a === "backward") E.order(a);
       else if (a && a.indexOf("align") === 0) E.align(a.slice(5).toLowerCase());
       else if (a === "duplicate") E.duplicate();
@@ -1193,8 +1199,17 @@
         opacity: any && !has(["pixelate"]) || (any && Object.keys(types).length > 1),
         layers: sel.length > 0, align: sel.length > 1, actions: sel.length > 0
       };
-      host.hidden = !any;
-      host.querySelectorAll(".sk-sec").forEach(function (sec) { sec.hidden = !show[sec.dataset.sec]; });
+      var shown = 0, extra = 0;
+      host.querySelectorAll(".sk-sec").forEach(function (sec) {
+        var id = sec.dataset.sec, isBasic = !basic || basic.indexOf(id) >= 0;
+        if (show[id] && !isBasic) extra++;
+        sec.hidden = !show[id] || (!isBasic && !moreOpen);
+        if (!sec.hidden) shown++;
+      });
+      var more = host.querySelector(".sk-more");
+      if (more) { more.hidden = !extra; more.setAttribute("aria-expanded", String(moreOpen && extra > 0)); }
+      host.classList.toggle("more-open", moreOpen && extra > 0);
+      host.hidden = !any || !shown;
       host.querySelectorAll("[data-key]").forEach(function (g) {
         var key = g.dataset.key, val = cur[key] != null ? cur[key] : E.style[key];
         if (key === "stroke" && cur.type === "highlight") val = cur.stroke;
