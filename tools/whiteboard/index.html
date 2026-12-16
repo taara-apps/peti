@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Whiteboard · Peti</title>
+<meta name="description" content="Sketch ideas and diagrams on an endless board, with shapes, arrows, notes and pictures. Saves on your device.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261216a">
+<script src="../../assets/js/registry.js?v=20261216a"></script>
+<script src="../../assets/js/core.js?v=20261216a"></script>
+<script src="../../assets/js/sketch.js?v=20261216a"></script>
+<style>
+  body[data-tool="whiteboard"] .site-footer { display: none; }
+  .wb-main { padding: 0; }
+  .wb-stage { height: calc(100dvh - var(--header-bar-height) - 17px); min-height: 360px; overflow: hidden; background: var(--sk-board); }
+  .wb-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wb-top { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 20px); z-index: 3; display: flex; gap: 6px; }
+  .wb-side { position: absolute; top: 66px; left: 10px; z-index: 3; max-height: calc(100% - 140px); overflow-y: auto; width: 252px; }
+  .wb-bottom { position: absolute; left: 10px; bottom: 10px; z-index: 3; display: flex; gap: 6px; align-items: center; }
+  .wb-right { position: absolute; right: 10px; bottom: 10px; z-index: 3; display: flex; gap: 6px; }
+  .wb-zoom-pct { min-width: 56px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 0 6px; }
+  .wb-menu-pop { position: absolute; right: 10px; bottom: 60px; z-index: 6; min-width: 240px; padding: 6px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; box-shadow: var(--shadow-popover); }
+  .wb-menu-pop button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 18px; padding: 8px 10px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 14px; border-radius: 8px; cursor: pointer; text-align: left; }
+  .wb-menu-pop button:hover, .wb-menu-pop button:focus-visible { background: var(--fill-neutral); }
+  .wb-menu-pop kbd { font: inherit; font-size: 12px; color: var(--label-secondary); }
+  .wb-menu-pop hr { border: 0; border-top: 1px solid var(--separator); margin: 4px 6px; }
+  .wb-menu-pop [aria-checked="true"]::after { content: "✓"; color: var(--accent-text); font-weight: 700; }
+  .wb-empty { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 1; color: var(--label-secondary); text-align: center; padding: 120px 24px 80px; }
+  .wb-empty strong { display: block; font-size: 20px; color: var(--label); margin-bottom: 6px; }
+  .wb-side .sk-panel { box-shadow: var(--shadow-popover); }
+  .wb-hide { display: none; }
+  @media (max-width: 699px) {
+    .wb-top { top: 8px; left: 8px; right: 8px; transform: none; max-width: none; justify-content: center; }
+    .wb-side { top: auto; left: 8px; right: 8px; bottom: 62px; width: auto; max-height: 38%; }
+    .wb-side .sk-panel { flex-direction: row; flex-wrap: wrap; gap: 10px 16px; }
+    .wb-bottom { left: 8px; bottom: 8px; }
+    .wb-right { right: 8px; bottom: 8px; }
+    .wb-zoom-pct { min-width: 48px; }
+    .wb-menu-pop { left: 8px; right: 8px; bottom: 56px; }
+  }
+  .wb-keys { display: grid; grid-template-columns: 1fr auto; gap: 4px 18px; font-size: 14px; text-align: left; max-height: 55vh; overflow: auto; }
+  .wb-keys kbd { font: inherit; font-weight: 700; }
+  .wb-keys h3 { grid-column: 1 / -1; font-size: 13px; margin: 8px 0 2px; color: var(--label-secondary); }
+</style>
+</head>
+<body data-tool="whiteboard">
+<main class="wb-main" id="main">
+  <div class="wb-stage sk-stage" id="stage">
+    <canvas id="cv" tabindex="0" aria-label="Whiteboard. Pick a tool from the toolbar, then draw."></canvas>
+    <div class="wb-empty" id="empty"><div><strong>Draw anything here</strong>Pick a shape, an arrow or the pen above. Double-click to type. Your board saves on this device.</div></div>
+    <div class="wb-top"><div id="tools"></div></div>
+    <div class="wb-side"><div id="panel"></div></div>
+    <div class="wb-bottom">
+      <div class="sk-toolbar" role="group" aria-label="Zoom">
+        <button type="button" class="btn flat icon-only sk-btn" id="zout" title="Zoom Out (Ctrl+-)" aria-label="Zoom out"></button>
+        <button type="button" class="btn flat sk-btn wb-zoom-pct" id="zreset" title="Reset Zoom (Ctrl+0)" aria-label="Reset zoom">100%</button>
+        <button type="button" class="btn flat icon-only sk-btn" id="zin" title="Zoom In (Ctrl+=)" aria-label="Zoom in"></button>
+        <button type="button" class="btn flat icon-only sk-btn" id="zfit" title="Show Everything (Shift+1)" aria-label="Show everything"></button>
+      </div>
+      <div class="sk-toolbar" role="group" aria-label="History">
+        <button type="button" class="btn flat icon-only sk-btn" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
+        <button type="button" class="btn flat icon-only sk-btn" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"></button>
+      </div>
+    </div>
+    <div class="wb-right">
+      <div class="sk-toolbar">
+        <button type="button" class="btn flat sk-btn" id="export" title="Save as Picture (Ctrl+Shift+E)" style="width:auto;padding:0 12px;font-weight:700">Export</button>
+        <button type="button" class="btn flat icon-only sk-btn" id="more" title="Board Menu" aria-label="Board menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"></button>
+      </div>
+    </div>
+    <div class="wb-menu-pop" id="menu" role="menu" hidden>
+      <button type="button" role="menuitem" data-m="open">Open Board File… <kbd>Ctrl+O</kbd></button>
+      <button type="button" role="menuitem" data-m="save">Save Board File <kbd>Ctrl+S</kbd></button>
+      <button type="button" role="menuitem" data-m="link">Copy Share Link</button>
+      <button type="button" role="menuitem" data-m="copypng">Copy as Picture</button>
+      <hr>
+      <button type="button" role="menuitemcheckbox" data-m="grid" aria-checked="false">Show Grid <kbd>Ctrl+'</kbd></button>
+      <button type="button" role="menuitemcheckbox" data-m="snap" aria-checked="false">Snap to Grid</button>
+      <hr>
+      <button type="button" role="menuitem" data-m="keys">Keyboard Shortcuts <kbd>?</kbd></button>
+      <button type="button" role="menuitem" data-m="clear" class="destructive-text">Clear Board…</button>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  var $ = T.$, S = window.Sketch, stage = $("#stage"), cv = $("#cv"), ctx = cv.getContext("2d");
+  var view = T.store("view") || { x: 0, y: 0, z: 1 };
+  var prefs = T.store("prefs") || { grid: true, snap: false };
+  var dpr = 1, W = 0, H = 0, theme = S.theme(), boardBg = "", gridCol = "";
+  var TOOLS = ["select", "hand", "rect", "diamond", "ellipse", "arrow", "line", "pen", "text", "note", "image", "eraser", "laser"];
+
+  function readColours() { var cs = getComputedStyle(document.documentElement); boardBg = cs.getPropertyValue("--sk-board").trim() || "#fff"; gridCol = cs.getPropertyValue("--sk-grid").trim(); theme = S.theme(); }
+  readColours();
+  S.onTheme(function () { readColours(); E.render(); });
+
+  function rect() { return cv.getBoundingClientRect(); }
+  var E = new S.Editor({
+    el: cv, overlay: stage, tools: TOOLS, binding: true, keyScope: stage,
+    toWorld: function (cx, cy) { var r = rect(); return [(cx - r.left - view.x) / view.z, (cy - r.top - view.y) / view.z]; },
+    toScreen: function (x, y) { var r = rect(); return [x * view.z + view.x + r.left, y * view.z + view.y + r.top]; },
+    scale: function () { return view.z; },
+    theme: function () { return theme; },
+    grid: function () { return prefs.snap ? 20 : 0; },
+    redraw: redraw,
+    panZoom: { pan: function (dx, dy) { view.x += dx; view.y += dy; viewChanged(); }, zoomAt: zoomAt },
+    pickImage: function (p) { pickAt = p; dz.open(); },
+    pasteImage: function (file) { addImageFile(file, null); },
+    pasteText: function (text) { var c = centerWorld(); E.add(S.make("text", { x: c[0] - 100, y: c[1] - 12, text: text.slice(0, 5000) }, E.style), true); },
+    onChange: function () { save(); },
+    onKey: onKey
+  });
+
+  function resize() {
+    var top = stage.getBoundingClientRect().top + window.scrollY;
+    stage.style.height = Math.max(360, window.innerHeight - top) + "px";
+    var r = rect(); dpr = Math.min(3, window.devicePixelRatio || 1); W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    E.render();
+  }
+  function drawGrid() {
+    if (!prefs.grid) return;
+    var step = 20; while (step * view.z < 12) step *= 2;
+    var s = step * view.z, ox = ((view.x % s) + s) % s, oy = ((view.y % s) + s) % s, r = Math.max(1, Math.min(1.6, view.z));
+    ctx.fillStyle = gridCol;
+    for (var x = ox; x < W; x += s) for (var y = oy; y < H; y += s) ctx.fillRect(x - r / 2, y - r / 2, r, r);
+  }
+  function redraw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = boardBg; ctx.fillRect(0, 0, W, H);
+    drawGrid();
+    ctx.setTransform(dpr * view.z, 0, 0, dpr * view.z, dpr * view.x, dpr * view.y);
+    S.render(ctx, E.shapes, E.renderOptions({ theme: theme, labelBg: boardBg }));
+    E.drawOverlay(ctx);
+    $("#empty").hidden = E.shapes.length > 0 || !!E.drag;
+  }
+
+  /* ---------- View ---------- */
+  var saveView = T.debounce(function () { T.store("view", view); }, 300);
+  function viewChanged() { $("#zreset").textContent = Math.round(view.z * 100) + "%"; saveView(); E.render(); }
+  function zoomAt(cx, cy, factor) {
+    var r = rect(), z = Math.min(8, Math.max(0.1, view.z * factor)), k = z / view.z, px = cx - r.left, py = cy - r.top;
+    view.x = px - (px - view.x) * k; view.y = py - (py - view.y) * k; view.z = z; viewChanged();
+  }
+  function zoomCenter(factor) { var r = rect(); zoomAt(r.left + W / 2, r.top + H / 2, factor); }
+  function centerWorld() { return [(W / 2 - view.x) / view.z, (H / 2 - view.y) / view.z]; }
+  function fit(shapes) {
+    var b = S.boundsAll(shapes || E.shapes);
+    if (!b) { view = { x: 0, y: 0, z: 1 }; viewChanged(); return; }
+    var pad = 60, z = Math.min(2, Math.max(0.1, Math.min((W - pad * 2) / Math.max(b.w, 1), (H - pad * 2 - 60) / Math.max(b.h, 1))));
+    view.z = z; view.x = W / 2 - (b.x + b.w / 2) * z; view.y = (H + 30) / 2 - (b.y + b.h / 2) * z; viewChanged();
+  }
+  cv.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
+    if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-dy * 0.0025));
+    else { if (e.shiftKey && !dx) { dx = dy; dy = 0; } view.x -= dx; view.y -= dy; viewChanged(); }
+  }, { passive: false });
+  $("#zin").innerHTML = S.icon("plus"); $("#zout").innerHTML = S.icon("minus"); $("#zfit").innerHTML = S.icon("fit");
+  $("#undo").innerHTML = S.icon("undo"); $("#redo").innerHTML = S.icon("redo"); $("#more").innerHTML = T.icon("menu");
+  $("#zin").addEventListener("click", function () { zoomCenter(1.25); });
+  $("#zout").addEventListener("click", function () { zoomCenter(0.8); });
+  $("#zreset").addEventListener("click", function () { zoomCenter(1 / view.z); });
+  $("#zfit").addEventListener("click", function () { fit(); });
+  $("#undo").addEventListener("click", function () { E.undo(); });
+  $("#redo").addEventListener("click", function () { E.redo(); });
+  function syncHistory() { $("#undo").disabled = !E.undoStack.length; $("#redo").disabled = !E.redoStack.length; }
+
+  S.toolbar($("#tools"), E, TOOLS, { lock: true });
+  S.stylePanel($("#panel"), E, { actions: true });
+  E.on(syncHistory);
+
+  /* ---------- Saving on this device ---------- */
+  var warned = false;
+  var save = T.debounce(function () {
+    try { localStorage.setItem("toolbox:whiteboard:board", JSON.stringify({ type: "peti-board", version: 1, shapes: E.shapes })); }
+    catch (e) { if (!warned) { warned = true; T.toast("The board is too big to keep in this browser. Use Save Board File."); } }
+  }, 400);
+  function loadSaved() {
+    try { var j = JSON.parse(localStorage.getItem("toolbox:whiteboard:board") || "null"); if (j && j.shapes) E.load(j.shapes); } catch (e) { /* start empty */ }
+  }
+
+  /* ---------- Pictures ---------- */
+  var pickAt = null;
+  var dz = T.dropzone(stage, { accept: "image/*,.json,application/json", onFiles: function (files) {
+    var f = files[0]; if (!f) return;
+    if (/json$/i.test(f.type) || /\.json$/i.test(f.name)) { openFile(f); return; }
+    addImageFile(f, pickAt); pickAt = null;
+  } });
+  function addImageFile(file, at) {
+    T.decodeImage(file).then(function (img) {
+      var d = S.imageData(img, 1600), c = at || centerWorld(), maxW = 600 / Math.max(view.z, 0.25), k = Math.min(1, maxW / d.w);
+      var s = S.make("image", { x: c[0] - d.w * k / 2, y: c[1] - d.h * k / 2, w: d.w * k, h: d.h * k, src: d.src }, E.style);
+      E.add(s, true); E.setTool("select");
+    }, function () { T.toast("This picture could not be opened."); });
+  }
+
+  /* ---------- Files and links ---------- */
+  function boardJSON() { return JSON.stringify({ type: "peti-board", version: 1, shapes: E.shapes }); }
+  var fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = ".json,application/json"; fileInput.hidden = true; document.body.appendChild(fileInput);
+  fileInput.addEventListener("change", function () { if (fileInput.files[0]) openFile(fileInput.files[0]); fileInput.value = ""; });
+  function openFile(f) {
+    T.readText(f).then(function (text) {
+      var j; try { j = JSON.parse(text); } catch (e) { j = null; }
+      if (!j || !Array.isArray(j.shapes)) { T.toast("This file is not a Peti board."); return; }
+      E.load(j.shapes, true); fit(); save(); T.toast("Board opened");
+    });
+  }
+  function saveFile() { T.download(T.textBlob(boardJSON(), "application/json"), "whiteboard.json"); }
+  function b64url(bytes) { var s = ""; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function unb64url(t) { var s = atob(t.replace(/-/g, "+").replace(/_/g, "/")), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+  function squeeze(text, dir) {
+    var stream = new Blob([text]).stream().pipeThrough(dir === "in" ? new CompressionStream("deflate-raw") : new DecompressionStream("deflate-raw"));
+    return new Response(stream).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+  function shareLink() {
+    if (!E.shapes.length) { T.toast("Draw something first."); return; }
+    if (!window.CompressionStream) { T.toast("This browser can't make a share link. Use Save Board File."); return; }
+    squeeze(boardJSON(), "in").then(function (bytes) {
+      var link = location.href.split("#")[0] + "#board=" + b64url(bytes);
+      if (link.length > 60000) { T.toast("This board is too big for a link. Use Save Board File."); return; }
+      T.copy(link, "Link copied. The whole board is inside the link, so nothing is uploaded.");
+    });
+  }
+  function openLink() {
+    var m = /#board=([\w-]+)/.exec(location.hash);
+    if (!m || !window.DecompressionStream) return;
+    var bytes; try { bytes = unb64url(m[1]); } catch (e) { return; }
+    var blob = new Blob([bytes]);
+    new Response(blob.stream().pipeThrough(new DecompressionStream("deflate-raw"))).text().then(function (text) {
+      var j = JSON.parse(text); if (!j || !Array.isArray(j.shapes)) return;
+      history.replaceState(null, "", location.pathname + location.search);
+      function go() { E.load(j.shapes, true); fit(); save(); }
+      if (!E.shapes.length) { go(); return; }
+      T.dialog("Open the Shared Board?", "<p>It takes the place of the board you have now. Save your board as a file first if you want to keep it.</p>", [
+        { label: "Cancel" }, { label: "Open", suggested: true, onClick: go }
+      ]);
+    }).catch(function () { T.toast("This link is damaged and could not be opened."); });
+  }
+  /* A flowchart or mind map sent from another Peti tool lands next to what is already here. */
+  function openImport() {
+    var raw = null; try { raw = localStorage.getItem("toolbox:whiteboard:import"); localStorage.removeItem("toolbox:whiteboard:import"); } catch (e) { return; }
+    if (!raw) return;
+    var j; try { j = JSON.parse(raw); } catch (e) { return; }
+    if (!j || !Array.isArray(j.shapes) || !j.shapes.length) return;
+    var b = S.boundsAll(E.shapes), nb = S.boundsAll(j.shapes), dx = b ? b.x + b.w + 120 - nb.x : -nb.x, dy = b ? b.y - nb.y : -nb.y;
+    var pre = E.snapshot(), map = {};
+    var add = j.shapes.map(function (s) { var c = JSON.parse(JSON.stringify(s)); map[c.id] = c.id = S.uid(); if (c.points) c.points = c.points.map(function (p) { return [p[0] + dx, p[1] + dy]; }); if (c.x != null) { c.x += dx; c.y += dy; } return c; });
+    add.forEach(function (c) { if (c.start) c.start = map[c.start]; if (c.end) c.end = map[c.end]; });
+    E.shapes = E.shapes.concat(add); E.sel = add.map(function (s) { return s.id; });
+    E.commit(pre); fit(add);
+    if (location.search) history.replaceState(null, "", location.pathname + location.hash);
+  }
+
+  /* ---------- Export ---------- */
+  function exportDialog() {
+    if (!E.shapes.length) { T.toast("Draw something first."); return; }
+    var hasSel = E.sel.length > 0, last = T.store("export") || { fmt: "png", bg: true, dark: false, scale: 2 };
+    var body = '<div class="boxed-list" style="text-align:left">' +
+      '<label class="row"><span class="row-text"><span class="row-title">Format</span></span><span class="row-suffix"><select id="x-fmt"><option value="png">PNG picture</option><option value="svg">SVG drawing</option></select></span></label>' +
+      '<label class="row"><span class="row-text"><span class="row-title">Background</span><span class="row-subtitle">Off gives a clear background</span></span><span class="switch"><input type="checkbox" id="x-bg"><span></span></span></label>' +
+      '<label class="row"><span class="row-text"><span class="row-title">Dark style</span></span><span class="switch"><input type="checkbox" id="x-dark"><span></span></span></label>' +
+      '<label class="row" id="x-scale-row"><span class="row-text"><span class="row-title">Size</span></span><span class="row-suffix"><select id="x-scale"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></span></label>' +
+      (hasSel ? '<label class="row"><span class="row-text"><span class="row-title">Only the selection</span></span><span class="switch"><input type="checkbox" id="x-sel"><span></span></span></label>' : "") +
+      "</div>";
+    var d = T.dialog("Export Board", body, [
+      { label: "Cancel" },
+      { label: "Copy", onClick: function (host) { var o = opts(host); if (o.fmt === "svg") { T.copy(S.toSVG(o.shapes, o), "SVG copied"); } else T.copyImage(S.toCanvas(o.shapes, o)); } },
+      { label: "Download", suggested: true, onClick: function (host) {
+        var o = opts(host);
+        if (o.fmt === "svg") T.download(T.textBlob(S.toSVG(o.shapes, o), "image/svg+xml"), "whiteboard.svg");
+        else T.canvasBlob(S.toCanvas(o.shapes, o)).then(function (b) { T.download(b, "whiteboard.png"); });
+      } }
+    ]);
+    var h = d.el;
+    h.querySelector("#x-fmt").value = last.fmt; h.querySelector("#x-bg").checked = last.bg; h.querySelector("#x-dark").checked = last.dark; h.querySelector("#x-scale").value = String(last.scale);
+    function sync() { h.querySelector("#x-scale-row").hidden = h.querySelector("#x-fmt").value === "svg"; }
+    h.querySelector("#x-fmt").addEventListener("change", sync); sync();
+    function opts(host) {
+      var o = { fmt: host.querySelector("#x-fmt").value, background: host.querySelector("#x-bg").checked, theme: host.querySelector("#x-dark").checked ? "dark" : "light", scale: +host.querySelector("#x-scale").value };
+      T.store("export", { fmt: o.fmt, bg: o.background, dark: o.theme === "dark", scale: o.scale });
+      var only = host.querySelector("#x-sel");
+      o.shapes = only && only.checked ? E.selected() : E.shapes;
+      o.labelBg = S.PAPER[o.theme];
+      return o;
+    }
+  }
+  $("#export").addEventListener("click", exportDialog);
+
+  /* ---------- Menu ---------- */
+  var menu = $("#menu"), more = $("#more");
+  function setMenu(open) {
+    menu.hidden = !open; more.setAttribute("aria-expanded", String(open));
+    menu.querySelector('[data-m="grid"]').setAttribute("aria-checked", String(!!prefs.grid));
+    menu.querySelector('[data-m="snap"]').setAttribute("aria-checked", String(!!prefs.snap));
+    if (open) menu.querySelector("button").focus();
+  }
+  more.addEventListener("click", function () { setMenu(menu.hidden); });
+  document.addEventListener("pointerdown", function (e) { if (!menu.hidden && !menu.contains(e.target) && e.target !== more && !more.contains(e.target)) setMenu(false); });
+  menu.addEventListener("keydown", function (e) {
+    var items = Array.prototype.slice.call(menu.querySelectorAll("button")), i = items.indexOf(document.activeElement);
+    if (e.key === "Escape") { setMenu(false); more.focus(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  });
+  menu.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var m = b.dataset.m;
+    if (m === "grid" || m === "snap") { prefs[m] = !prefs[m]; T.store("prefs", prefs); b.setAttribute("aria-checked", String(prefs[m])); E.render(); return; }
+    setMenu(false);
+    if (m === "open") fileInput.click();
+    else if (m === "save") saveFile();
+    else if (m === "link") shareLink();
+    else if (m === "copypng") { if (E.shapes.length) T.copyImage(S.toCanvas(E.sel.length ? E.selected() : E.shapes, { theme: theme, background: true, scale: 2, labelBg: boardBg })); else T.toast("Draw something first."); }
+    else if (m === "keys") keysDialog();
+    else if (m === "clear") {
+      if (!E.shapes.length) return;
+      T.dialog("Clear the Board?", "<p>Everything on the board goes. You can bring it back with Undo.</p>", [{ label: "Cancel" }, { label: "Clear", suggested: true, onClick: function () { E.clear(); } }]);
+    }
+  });
+  function keysDialog() {
+    var rows = [["Tools"], ["Select", "V or 1"], ["Move the view", "H, or hold Space"], ["Rectangle", "R"], ["Diamond", "D"], ["Ellipse", "O"], ["Arrow", "A"], ["Line", "L"], ["Pen", "P"], ["Text", "T, or double-click"], ["Sticky note", "N"], ["Picture", "I"], ["Eraser", "E"], ["Laser pointer", "K"],
+      ["Edit"], ["Undo", "Ctrl+Z"], ["Redo", "Ctrl+Shift+Z"], ["Select all", "Ctrl+A"], ["Duplicate", "Ctrl+D, or Alt+drag"], ["Copy, cut, paste", "Ctrl+C, X, V"], ["Delete", "Delete"], ["Group, ungroup", "Ctrl+G, Ctrl+Shift+G"], ["Bring forward, send back", "Ctrl+], Ctrl+["], ["Nudge", "Arrow keys"], ["Type in a shape", "Enter, or double-click"], ["Keep a straight angle", "Hold Shift"],
+      ["View"], ["Zoom in, out", "Ctrl+=, Ctrl+-, or Ctrl+scroll"], ["Reset zoom", "Ctrl+0"], ["Show everything", "Shift+1"], ["Grid", "Ctrl+'"], ["Save board file", "Ctrl+S"], ["Open board file", "Ctrl+O"], ["Export", "Ctrl+Shift+E"]];
+    T.dialog("Keyboard Shortcuts", '<div class="wb-keys">' + rows.map(function (r) { return r.length === 1 ? "<h3>" + T.esc(r[0]) + "</h3>" : "<span>" + T.esc(r[0]) + "</span><kbd>" + T.esc(r[1]) + "</kbd>"; }).join("") + "</div>");
+  }
+  function onKey(e) {
+    var mod = e.ctrlKey || e.metaKey, k = e.key;
+    if (mod && (k === "=" || k === "+")) { e.preventDefault(); zoomCenter(1.25); return true; }
+    if (mod && (k === "-" || k === "_")) { e.preventDefault(); zoomCenter(0.8); return true; }
+    if (mod && k === "0") { e.preventDefault(); zoomCenter(1 / view.z); return true; }
+    if (mod && k === "'") { e.preventDefault(); prefs.grid = !prefs.grid; T.store("prefs", prefs); E.render(); return true; }
+    if (mod && (k === "s" || k === "S")) { e.preventDefault(); saveFile(); return true; }
+    if (mod && (k === "o" || k === "O")) { e.preventDefault(); fileInput.click(); return true; }
+    if (mod && e.shiftKey && (k === "e" || k === "E")) { e.preventDefault(); exportDialog(); return true; }
+    if (!mod && e.shiftKey && (k === "!" || e.code === "Digit1")) { e.preventDefault(); fit(); return true; }
+    if (!mod && k === "?") { keysDialog(); return true; }
+    return false;
+  }
+
+  /* ---------- Start ---------- */
+  window.addEventListener("resize", resize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
+  resize();
+  loadSaved();
+  if (!T.store("view")) fit();
+  viewChanged();
+  openImport();
+  openLink();
+  window.addEventListener("hashchange", openLink);
+  syncHistory();
+})();
+</script>
+</body>
+</html>

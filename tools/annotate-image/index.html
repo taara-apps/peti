@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Annotate Image · Peti</title>
+<meta name="description" content="Mark up a picture with arrows, boxes, text, numbers and a highlighter, and hide private parts. Works in your browser.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261216a">
+<script src="../../assets/js/registry.js?v=20261216a"></script>
+<script src="../../assets/js/core.js?v=20261216a"></script>
+<script src="../../assets/js/sketch.js?v=20261216a"></script>
+<style>
+.an-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; }
+.an-bar .sk-toolbar { box-shadow: none; }
+.an-hist { display: flex; align-items: center; gap: 2px; }
+#panel { margin-bottom: 10px; }
+.an-preview { padding: 12px; }
+.an-stage { display: inline-block; max-width: 100%; line-height: 0; }
+.an-stage canvas { max-width: 100%; max-height: 72vh; width: auto; height: auto; }
+.an-hint { text-align: center; margin: 8px 0 0; }
+</style>
+</head>
+<body data-tool="annotate-image">
+<main class="page"><div class="clamp wide">
+<div class="an-bar">
+  <div id="tools"></div>
+  <div class="an-hist">
+    <button type="button" class="btn flat icon-only" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>
+    <button type="button" class="btn flat icon-only" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled></button>
+    <button type="button" class="btn flat" id="clear-marks" disabled>Clear Marks</button>
+  </div>
+</div>
+<div id="panel" hidden></div>
+<div class="preview-area checker an-preview"><div class="an-stage sk-stage" id="stage"><canvas role="img" aria-label="Picture. Pick a tool and draw on it to add marks." id="cv" tabindex="0"></canvas></div></div>
+<p class="caption dim-label an-hint" id="hint">Choose a picture, or paste one. Pixelate hides names and numbers. Double-click a mark to change its text.</p>
+<div class="button-row center" style="margin-top:12px"><button class="btn" id="pick">Choose Picture…</button></div>
+<section class="group" style="margin-top:18px"><div class="boxed-list">
+  <label class="row"><span class="row-text"><span class="row-title">Save as</span></span><span class="row-suffix"><select id="fmt"><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select></span></label>
+</div></section>
+<div class="button-row center" style="margin-top:18px"><button class="btn pill suggested" id="save">Download</button><button class="btn pill" id="copyimg">Copy Image</button></div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, S = window.Sketch, img = null, name = "picture", cv = $("#cv"), stage = $("#stage");
+  /* The picture is always 1000 units wide for the marks, so pen sizes look the same on any picture. */
+  var L = { W: 1, H: 1, U: 1, k: 1 };
+  var saved = T.store("settings") || {};
+  if (saved.fmt) $("#fmt").value = saved.fmt;
+
+  function sample() {
+    var c = document.createElement("canvas"); c.width = 1200; c.height = 760; var x = c.getContext("2d");
+    x.fillStyle = "#f6f5f4"; x.fillRect(0, 0, 1200, 760);
+    x.fillStyle = "#ffffff"; x.fillRect(80, 70, 1040, 620); x.strokeStyle = "#deddda"; x.lineWidth = 2; x.strokeRect(80, 70, 1040, 620);
+    x.fillStyle = "#241f31"; x.font = "700 44px Inter, sans-serif"; x.fillText("Order summary", 130, 150);
+    x.font = "400 30px Inter, sans-serif"; x.fillStyle = "#5e5c64";
+    [["Name", "Alex Morgan"], ["Card", "4242 4242 4242 4242"], ["Plan", "Yearly"], ["Total", "$96.00"]].forEach(function (r, i) {
+      x.fillText(r[0], 130, 240 + i * 80); x.fillStyle = "#241f31"; x.fillText(r[1], 420, 240 + i * 80); x.fillStyle = "#5e5c64";
+    });
+    x.fillStyle = "#1c71d8"; x.fillRect(130, 580, 260, 64); x.fillStyle = "#ffffff"; x.font = "600 28px Inter, sans-serif"; x.fillText("Pay now", 205, 622);
+    return c;
+  }
+  function paint(target, withHandles, bg) {
+    var c = target.getContext("2d");
+    if (target.width !== L.W || target.height !== L.H) { target.width = L.W; target.height = L.H; }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, L.W, L.H);
+    if (bg) { c.fillStyle = bg; c.fillRect(0, 0, L.W, L.H); }
+    c.drawImage(img, 0, 0, L.W, L.H);
+    c.setTransform(L.U, 0, 0, L.U, 0, 0);
+    S.render(c, E.shapes, E.renderOptions({ theme: "light", pixelSource: { img: img, k: L.U / L.k, width: L.W / L.U, height: L.H / L.U } }));
+    if (withHandles) E.drawOverlay(c);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  function redraw() { if (img) paint(cv, true); }
+  function rect() { return cv.getBoundingClientRect(); }
+  function perPx() { var r = rect(); return r.width ? L.W / r.width : 1; }
+
+  var TOOLS = ["select", "arrow", "rect", "ellipse", "line", "text", "marker", "highlight", "pen", "pixelate", "eraser"];
+  var E = new S.Editor({
+    el: cv, overlay: stage, keyScope: stage, tools: TOOLS,
+    style: { stroke: "#e01b24", sw: 4, fontSize: 32, round: true },
+    toWorld: function (cx, cy) { var r = rect(), f = perPx(); return [(cx - r.left) * f / L.U, (cy - r.top) * f / L.U]; },
+    toScreen: function (x, y) { var r = rect(), f = perPx(); return [x * L.U / f + r.left, y * L.U / f + r.top]; },
+    scale: function () { return L.U / perPx(); },
+    theme: function () { return "light"; },
+    redraw: redraw,
+    onChange: function () { sync(); }
+  });
+  S.toolbar($("#tools"), E, TOOLS);
+  S.stylePanel($("#panel"), E, { compact: true });
+  $("#undo").innerHTML = S.icon("undo"); $("#redo").innerHTML = S.icon("redo");
+  function sync() {
+    $("#undo").disabled = !E.undoStack.length; $("#redo").disabled = !E.redoStack.length; $("#clear-marks").disabled = !E.shapes.length;
+    // With the Select tool and nothing selected, a swipe on the picture scrolls the page on a phone.
+    cv.style.touchAction = E.tool === "select" && !E.sel.length ? "pan-y pinch-zoom" : "none";
+  }
+  E.on(sync);
+  $("#undo").addEventListener("click", function () { E.undo(); });
+  $("#redo").addEventListener("click", function () { E.redo(); });
+  $("#clear-marks").addEventListener("click", function () { E.clear(); });
+
+  function setImage(i, n) {
+    img = i; name = n || "picture";
+    var w = i.naturalWidth || i.width, h = i.naturalHeight || i.height, k = Math.min(1, 4096 / Math.max(w, h));
+    L = { W: Math.round(w * k), H: Math.round(h * k), k: k, U: Math.round(w * k) / 1000 };
+    if (E.shapes.length) E.clear();
+    E.render(); sync();
+  }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*", paste: true, onFiles: function (f) {
+    T.decodeImage(f[0]).then(function (i) { setImage(i, (f[0].name || "picture").replace(/\.[^.]+$/, "")); }, function () { T.toast("This picture can’t be opened"); });
+  } });
+  $("#pick").addEventListener("click", dz.open);
+  $("#fmt").addEventListener("change", function () { T.store("settings", { fmt: $("#fmt").value }); });
+  function finalCanvas(fmt) { E._finishText(); var c = document.createElement("canvas"); paint(c, false, fmt === "jpeg" ? "#ffffff" : null); return c; }
+  $("#save").addEventListener("click", function () {
+    var fmt = $("#fmt").value, c = finalCanvas(fmt);
+    c.toBlob(function (b) { if (b) T.download(b, name + "-marked." + (fmt === "jpeg" ? "jpg" : fmt)); }, "image/" + fmt, 0.92);
+  });
+  $("#copyimg").addEventListener("click", function () { T.copyImage(finalCanvas("png")); });
+  window.addEventListener("resize", function () { E.render(); });
+  setImage(sample(), "picture");
+})();
+</script>
+</body>
+</html>

@@ -55,6 +55,7 @@
     "star": "M8 1l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 11.8 3.8 14l.8-4.7L1.2 6l4.7-.7z",
     "info": "M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm0 1.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM7.25 7h1.5v5h-1.5zm0-2.5h1.5V6h-1.5z",
     "external": "M3 2h4v1.5H3.5v9h9V9H14v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm6 0h5v5h-1.5V4.56L7.53 9.53 6.47 8.47l4.97-4.97H9z",
+    "shapes": "M1.5 1.5h7v7h-7zM3 3v4h4V3zM11.5 7.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 1.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
     "keyboard": "M1.5 3h13a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM2 4.5v7h12v-7zM3 5.5h1.5V7H3zm2.5 0H7V7H5.5zm2.5 0h1.5V7H8zm2.5 0H12V7h-1.5zM3 8h1.5v1.5H3zm2.5 0h5v1.5h-5zm6 0H13v1.5h-1.5z"
   };
   function icon(name, cls) {
@@ -489,7 +490,7 @@
       '<h2 class="title-1">' + esc(S.name) + "</h2>" +
       '<p class="about-dev">' + esc(S.developer || "Taara") + "</p>" +
       '<button class="btn pill small about-version" type="button" data-page="news" aria-label="Version ' + esc(S.version || "") + ', what is new">' + esc(S.version || "") + "</button></div>" +
-      list([link(S.url, "Website"), link(A.issues, "Report an Issue")]) +
+      list([link(A.website || S.url, "Website", "Taara"), link(A.issues, "Report an Issue")]) +
       list([nav("news", "What’s New"), nav("credits", "Credits"), nav("legal", "Legal")]) +
       list([link(A.source, "Source Code", "GitHub"), link(A.support, "Support Taara", "Ko-fi")]);
     var news = (A.news || []).map(function (n) {
@@ -749,7 +750,7 @@
   var OFFLINE_EXTRA = ["vendor/pdf-lib.min.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs", "vendor/jspdf.umd.min.js", "vendor/jszip.min.js",
     "vendor/qrcode.js", "vendor/JsBarcode.all.min.js", "vendor/jsQR.js", "vendor/js-yaml.min.js", "vendor/marked.umd.js", "vendor/heic2any.min.js", "vendor/gifenc.js",
     "assets/data/eff-large-wordlist.txt", "assets/js/pdfstage.js?v=" + VER, "assets/js/pdfpages.js?v=" + VER, "assets/js/cropper.js?v=" + VER,
-    "assets/js/cutout.js?v=" + VER, "assets/js/home.js?v=" + VER, "assets/brand/peti-lockup.svg", "assets/brand/peti-lockup-on-dark.svg",
+    "assets/js/cutout.js?v=" + VER, "assets/js/home.js?v=" + VER, "assets/js/sketch.js?v=" + VER, "assets/brand/peti-lockup.svg", "assets/brand/peti-lockup-on-dark.svg",
     "assets/taara/taara-lockup-on-dark.svg", "assets/taara/raag-icon.svg", "assets/taara/din-icon.svg", "assets/taara/yaad-icon.svg", "assets/taara/panna-icon.svg", "assets/fonts/jetbrains-mono-latin-wght-normal.woff2",
     "assets/fonts/hand/caveat.woff2", "assets/fonts/hand/dancing-script.woff2", "assets/fonts/hand/great-vibes.woff2",
     "assets/taara/taara-mark.svg"].concat(["FoxitDingbats.pfb", "FoxitFixed.pfb", "FoxitFixedBold.pfb", "FoxitFixedBoldItalic.pfb", "FoxitFixedItalic.pfb",

@@ -6,76 +6,183 @@
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
 <title>Screenshot Mockup · Peti</title>
-<meta name="description" content="Put a screenshot in a window frame on a colour background.">
+<meta name="description" content="Put a screenshot in a browser or phone frame on a colour background, and mark it up with arrows, boxes, text and numbers.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261215l">
-<script src="../../assets/js/registry.js?v=20261215l"></script>
-<script src="../../assets/js/core.js?v=20261215l"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261216a">
+<script src="../../assets/js/registry.js?v=20261216a"></script>
+<script src="../../assets/js/core.js?v=20261216a"></script>
+<script src="../../assets/js/sketch.js?v=20261216a"></script>
+<style>
+.mk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; }
+.mk-bar .sk-toolbar { box-shadow: none; }
+.mk-hist { display: flex; align-items: center; gap: 2px; }
+#panel { margin-bottom: 10px; }
+.mk-preview { padding: 12px; }
+.mk-stage { display: inline-block; max-width: 100%; line-height: 0; }
+.mk-stage canvas { max-width: 100%; max-height: 70vh; width: auto; height: auto; }
+.mk-hint { text-align: center; margin: 8px 0 0; }
+</style>
 </head>
 <body data-tool="screenshot-mockup">
 <main class="page"><div class="clamp wide">
-<div class="preview-area checker"><canvas role="img" aria-label="Preview" id="cv" style="max-width:100%;height:auto"></canvas></div>
+<div class="mk-bar">
+  <div id="tools"></div>
+  <div class="mk-hist">
+    <button type="button" class="btn flat icon-only" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>
+    <button type="button" class="btn flat icon-only" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled></button>
+    <button type="button" class="btn flat" id="clear-marks" disabled>Clear Marks</button>
+  </div>
+</div>
+<div id="panel" hidden></div>
+<div class="preview-area checker mk-preview"><div class="mk-stage sk-stage" id="stage"><canvas role="img" aria-label="Mockup preview. Pick a tool and draw on it to add marks." id="cv" tabindex="0"></canvas></div></div>
+<p class="caption dim-label mk-hint">Pick a tool above, then draw on the screenshot. Double-click a mark to change its text.</p>
 <div class="button-row center" style="margin-top:12px"><button class="btn" id="pick">Choose Screenshot…</button></div>
-<div class="grid-2">
+<div class="grid-2" id="options">
 <section class="group"><div class="group-header"><h2 class="heading">Frame</h2></div><div class="boxed-list">
-  <label class="row"><span class="row-text"><span class="row-title">Window</span></span><span class="row-suffix"><select id="frame"><option value="browser">Browser window</option><option value="dark">Dark browser window</option><option value="none">No frame</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Frame</span></span><span class="row-suffix"><select id="frame">
+    <option value="browser">Browser window</option><option value="dark">Dark browser window</option>
+    <option value="phone">Phone, black</option><option value="phone-light">Phone, silver</option>
+    <option value="none">No frame</option></select></span></label>
   <label class="row" id="url-row"><span class="row-text"><span class="row-title">Address shown</span></span><span class="row-suffix grow"><input type="text" id="url" value="example.com"></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Corner rounding</span></span><span class="row-suffix"><input type="range" id="radius" min="0" max="40" value="14" style="width:140px"></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Shadow</span></span><span class="row-suffix"><input type="range" id="shadow" min="0" max="80" value="40" style="width:140px"></span></label>
 </div></section>
 <section class="group"><div class="group-header"><h2 class="heading">Background</h2></div><div class="boxed-list">
-  <label class="row"><span class="row-text"><span class="row-title">Style</span></span><span class="row-suffix"><select id="bgtype"><option value="grad">Gradient</option><option value="solid">One colour</option><option value="none">Clear</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Style</span></span><span class="row-suffix"><select id="bgtype"><option value="grad">Two colours</option><option value="solid">One colour</option><option value="none">Clear</option></select></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Colour 1</span></span><span class="row-suffix"><input type="color" id="c1" value="#3584e4"></span></label>
   <label class="row" id="c2-row"><span class="row-text"><span class="row-title">Colour 2</span></span><span class="row-suffix"><input type="color" id="c2" value="#c061cb"></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Space around</span></span><span class="row-suffix"><input type="range" id="pad" min="0" max="200" value="80" style="width:140px"></span></label>
-  <label class="row"><span class="row-text"><span class="row-title">Shape</span></span><span class="row-suffix"><select id="shape"><option value="auto">Fit the screenshot</option><option value="1.7778">16:9</option><option value="1">Square</option><option value="0.8">4:5</option></select></span></label>
+  <label class="row"><span class="row-text"><span class="row-title">Shape</span></span><span class="row-suffix"><select id="shape"><option value="auto">Fit the screenshot</option><option value="1.7778">16:9</option><option value="1">Square</option><option value="0.8">4:5</option><option value="0.5625">9:16</option></select></span></label>
 </div></section>
 </div>
 <div class="button-row center" style="margin-top:18px"><button class="btn pill suggested" id="save">Download PNG</button><button class="btn pill" id="copyimg">Copy Image</button></div>
 </div></main>
 <script>
 (function () {
-  var $ = T.$, img = null, cv = $("#cv"), ctx = cv.getContext("2d");
+  var $ = T.$, S = window.Sketch, img = null, cv = $("#cv"), stage = $("#stage");
+  /* Marks use "world" units: the screenshot is always 1000 units wide, so pen sizes look the same on any screenshot. */
+  var L = { W: 1, H: 1, sx: 0, sy: 0, sw: 1, sh: 1, U: 1, k: 1 };
+  var base = document.createElement("canvas"), baseKey = "";
+  var settings = ["frame", "url", "radius", "shadow", "bgtype", "c1", "c2", "pad", "shape"];
+  var saved = T.store("settings") || {};
+  settings.forEach(function (id) { if (saved[id] != null) $("#" + id).value = saved[id]; });
+  if (!$("#frame").value) $("#frame").value = "browser";
+
   function sample() {
     var c = document.createElement("canvas"); c.width = 1280; c.height = 800; var x = c.getContext("2d");
     x.fillStyle = "#fafafb"; x.fillRect(0, 0, 1280, 800); x.fillStyle = "#1c71d8"; x.fillRect(0, 0, 1280, 90);
     x.fillStyle = "#fff"; x.font = "700 40px Inter, sans-serif"; x.fillText("Your screenshot here", 60, 60);
     x.fillStyle = "#dedde2"; for (var i = 0; i < 5; i++) x.fillRect(60, 160 + i * 110, 1160 - i * 120, 60);
-    img = c; draw();
+    return c;
   }
-  function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function rr(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function val(id) { return $("#" + id).value; }
 
-  function draw() {
-    if (!img) return;
-    var sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height, k = Math.min(1, 2400 / sw); sw = Math.round(sw * k); sh = Math.round(sh * k);
-    var frame = $("#frame").value, bar = frame === "none" ? 0 : Math.round(Math.max(36, sw * 0.035)), pad = Math.round(+$("#pad").value * sw / 1000), rad = Math.round(+$("#radius").value * sw / 1000);
-    var ww = sw, wh = sh + bar, W = ww + pad * 2, H = wh + pad * 2, shape = $("#shape").value;
+  /* Frame, background and screenshot. Drawn once into "base" and reused while you draw marks. */
+  function paintBase() {
+    var sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height, k = Math.min(1, 2400 / sw);
+    sw = Math.round(sw * k); sh = Math.round(sh * k);
+    var frame = val("frame"), phone = frame === "phone" || frame === "phone-light", browser = frame === "browser" || frame === "dark";
+    var u = sw / 1000;
+    var bar = browser ? Math.round(Math.max(44, sw * 0.045)) : 0;
+    var bez = phone ? Math.round(Math.max(14, Math.min(sw, sh) * 0.045)) : 0;
+    var pad = Math.round(+val("pad") * u), rad = Math.round(+val("radius") * u);
+    var ww = sw + bez * 2, wh = sh + bar + bez * 2, W = ww + pad * 2, H = wh + pad * 2, shape = val("shape");
     if (shape !== "auto") { var a = +shape; if (W / H > a) H = Math.round(W / a); else W = Math.round(H * a); }
-    cv.width = W; cv.height = H; ctx.clearRect(0, 0, W, H);
-    var bt = $("#bgtype").value;
-    $("#c2-row").hidden = bt !== "grad"; $("#url-row").hidden = frame === "none";
-    if (bt === "grad") { var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, $("#c1").value); g.addColorStop(1, $("#c2").value); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-    else if (bt === "solid") { ctx.fillStyle = $("#c1").value; ctx.fillRect(0, 0, W, H); }
+    base.width = W; base.height = H;
+    var ctx = base.getContext("2d"); ctx.clearRect(0, 0, W, H);
+    var bt = val("bgtype");
+    if (bt === "grad") { var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, val("c1")); g.addColorStop(1, val("c2")); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    else if (bt === "solid") { ctx.fillStyle = val("c1"); ctx.fillRect(0, 0, W, H); }
     var x = Math.round((W - ww) / 2), y = Math.round((H - wh) / 2);
-    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = +$("#shadow").value * sw / 1000; ctx.shadowOffsetY = +$("#shadow").value * sw / 3000;
-    rr(x, y, ww, wh, rad); ctx.fillStyle = frame === "dark" ? "#2e2e32" : "#ebebed"; ctx.fill(); ctx.restore();
-    ctx.save(); rr(x, y, ww, wh, rad); ctx.clip();
-    if (bar) {
-      ctx.fillStyle = frame === "dark" ? "#2e2e32" : "#ebebed"; ctx.fillRect(x, y, ww, bar);
-      ["#ff5f57", "#febc2e", "#28c840"].forEach(function (c, i) { ctx.beginPath(); ctx.arc(x + bar * 0.6 + i * bar * 0.45, y + bar / 2, bar * 0.14, 0, 7); ctx.fillStyle = c; ctx.fill(); });
-      var ux = x + bar * 2.2, uw = ww - bar * 3.4; ctx.fillStyle = frame === "dark" ? "#45454b" : "#fff"; rr(ux, y + bar * 0.2, uw, bar * 0.6, bar * 0.3); ctx.fill();
-      ctx.fillStyle = frame === "dark" ? "#c0bfbc" : "#5e5c64"; ctx.font = Math.round(bar * 0.32) + "px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText($("#url").value, ux + uw / 2, y + bar / 2);
+    var body = frame === "dark" ? "#2e2e32" : frame === "phone" ? "#1b1b1f" : frame === "phone-light" ? "#d8d8dc" : "#ebebed";
+    var outer = phone ? Math.max(rad + bez, bez * 2.6) : rad, inner = phone ? Math.max(rad, bez * 1.6) : rad;
+    var shadow = +val("shadow");
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = shadow * u; ctx.shadowOffsetY = shadow * u / 3;
+    rr(ctx, x, y, ww, wh, outer); ctx.fillStyle = frame === "none" ? "#ffffff" : body; ctx.fill(); ctx.restore();
+    if (phone) { // a thin rim, so the edge shows on a dark background
+      rr(ctx, x + 0.5, y + 0.5, ww - 1, wh - 1, outer); ctx.lineWidth = Math.max(1, bez * 0.12); ctx.strokeStyle = frame === "phone" ? "#4a4a52" : "#b4b4ba"; ctx.stroke();
     }
-    ctx.drawImage(img, x, y + bar, sw, sh); ctx.restore();
+    var sx = x + bez, sy = y + bez + bar;
+    ctx.save(); rr(ctx, x, y, ww, wh, outer); ctx.clip();
+    if (bar) {
+      ctx.fillStyle = body; ctx.fillRect(x, y, ww, bar);
+      ["#ff5f57", "#febc2e", "#28c840"].forEach(function (c, i) { ctx.beginPath(); ctx.arc(x + bar * 0.62 + i * bar * 0.48, y + bar / 2, bar * 0.15, 0, 7); ctx.fillStyle = c; ctx.fill(); });
+      var ux = x + bar * 2.3, uw = Math.max(bar, ww - bar * 3.5);
+      ctx.fillStyle = frame === "dark" ? "#45454b" : "#ffffff"; rr(ctx, ux, y + bar * 0.18, uw, bar * 0.64, bar * 0.32); ctx.fill();
+      ctx.fillStyle = frame === "dark" ? "#deddda" : "#3d3846"; ctx.font = "500 " + Math.round(bar * 0.36) + "px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      var text = val("url"), maxW = uw - bar * 0.6;
+      while (text.length > 4 && ctx.measureText(text + "…").width > maxW) text = text.slice(0, -1);
+      if (text !== val("url")) text += "…";
+      ctx.fillText(text, ux + uw / 2, y + bar / 2 + 1);
+    }
+    if (phone) { rr(ctx, sx, sy, sw, sh, inner); ctx.clip(); }
+    ctx.drawImage(img, sx, sy, sw, sh);
+    if (phone && sh > sw) { // the camera cut-out, on an upright screenshot only
+      var pw = sw * 0.28, ph = Math.min(Math.max(10, sw * 0.075), pw / 2.6);
+      ctx.fillStyle = "#000000"; rr(ctx, sx + (sw - pw) / 2, sy + ph * 0.45, pw, ph, ph / 2); ctx.fill();
+    }
+    ctx.restore();
+    $("#c2-row").hidden = bt !== "grad"; $("#url-row").hidden = !browser;
+    L = { W: W, H: H, sx: sx, sy: sy, sw: sw, sh: sh, U: u, k: k };
   }
-  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*", paste: true, onFiles: function (f) { T.decodeImage(f[0]).then(function (i) { img = i; draw(); }); } });
+
+  /* The whole picture: base plus marks. Selection handles show on screen only, never in a download. */
+  function paint(target, withHandles) {
+    var c = target.getContext("2d");
+    if (target.width !== L.W || target.height !== L.H) { target.width = L.W; target.height = L.H; }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, L.W, L.H); c.drawImage(base, 0, 0);
+    c.setTransform(L.U, 0, 0, L.U, L.sx, L.sy);
+    S.render(c, E.shapes, E.renderOptions({ theme: "light", pixelSource: { img: img, k: L.U / L.k, width: L.sw / L.U, height: L.sh / L.U } }));
+    if (withHandles) E.drawOverlay(c);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  function redraw() {
+    if (!img) return;
+    var key = settings.map(val).join("|");
+    if (key !== baseKey) { baseKey = key; paintBase(); }
+    paint(cv, true);
+  }
+  function rect() { return cv.getBoundingClientRect(); }
+  function perPx() { var r = rect(); return r.width ? L.W / r.width : 1; } // canvas pixels for each screen pixel
+
+  var TOOLS = ["select", "arrow", "rect", "ellipse", "text", "marker", "highlight", "pen", "pixelate", "eraser"];
+  var E = new S.Editor({
+    el: cv, overlay: stage, keyScope: stage, tools: TOOLS,
+    style: { stroke: "#e01b24", sw: 4, fontSize: 32, round: true },
+    toWorld: function (cx, cy) { var r = rect(), f = perPx(); return [((cx - r.left) * f - L.sx) / L.U, ((cy - r.top) * f - L.sy) / L.U]; },
+    toScreen: function (x, y) { var r = rect(), f = perPx(); return [(x * L.U + L.sx) / f + r.left, (y * L.U + L.sy) / f + r.top]; },
+    scale: function () { return L.U / perPx(); },
+    theme: function () { return "light"; },
+    redraw: redraw,
+    onChange: function () { sync(); }
+  });
+  S.toolbar($("#tools"), E, TOOLS);
+  S.stylePanel($("#panel"), E, { compact: true });
+  $("#undo").innerHTML = S.icon("undo"); $("#redo").innerHTML = S.icon("redo");
+  function sync() {
+    $("#undo").disabled = !E.undoStack.length; $("#redo").disabled = !E.redoStack.length; $("#clear-marks").disabled = !E.shapes.length;
+    // With the Select tool and nothing selected, a swipe on the picture scrolls the page on a phone.
+    cv.style.touchAction = E.tool === "select" && !E.sel.length ? "pan-y pinch-zoom" : "none";
+  }
+  E.on(sync);
+  $("#undo").addEventListener("click", function () { E.undo(); });
+  $("#redo").addEventListener("click", function () { E.redo(); });
+  $("#clear-marks").addEventListener("click", function () { E.clear(); });
+
+  function setImage(i) { img = i; baseKey = ""; if (E.shapes.length) E.clear(); E.render(); sync(); }
+  var dz = T.dropzone(document.querySelector("main"), { accept: "image/*", paste: true, onFiles: function (f) { T.decodeImage(f[0]).then(setImage); } });
   $("#pick").addEventListener("click", dz.open);
-  T.onInput(document.querySelector("main"), draw, 30);
-  $("#save").addEventListener("click", function () { T.canvasBlob(cv).then(function (b) { T.download(b, "mockup.png"); }); });
-  $("#copyimg").addEventListener("click", function () { T.copyImage(cv); });
-  sample();
+  T.onInput($("#options"), function () {
+    var s = {}; settings.forEach(function (id) { s[id] = val(id); }); T.store("settings", s);
+    E.render();
+  }, 30);
+  function finalCanvas() { E._finishText(); var c = document.createElement("canvas"); paint(c, false); return c; }
+  $("#save").addEventListener("click", function () { T.canvasBlob(finalCanvas()).then(function (b) { T.download(b, "mockup.png"); }); });
+  $("#copyimg").addEventListener("click", function () { T.copyImage(finalCanvas()); });
+  window.addEventListener("resize", function () { E.render(); });
+  setImage(sample());
 })();
 </script>
 </body>
