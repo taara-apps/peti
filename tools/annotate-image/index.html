@@ -9,10 +9,10 @@
 <meta name="description" content="Mark up a picture with arrows, boxes, text, numbers and a highlighter, and hide private parts. Works in your browser.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261216h">
-<script src="../../assets/js/registry.js?v=20261216h"></script>
-<script src="../../assets/js/core.js?v=20261216h"></script>
-<script src="../../assets/js/sketch.js?v=20261216h"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261216i">
+<script src="../../assets/js/registry.js?v=20261216i"></script>
+<script src="../../assets/js/core.js?v=20261216i"></script>
+<script src="../../assets/js/sketch.js?v=20261216i"></script>
 <style>
 .an-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .an-wrap .sk-toolbar { box-shadow: none; }
@@ -27,6 +27,11 @@
 .an-stage canvas { max-width: 100%; max-height: max(260px, calc(100vh - 290px)); width: auto; height: auto; }
 .an-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .an-actions select { width: auto; }
+.an-actions .an-hist { margin: 0; padding: 0 6px 0 0; border-left: 0; border-right: 1px solid var(--separator); }
+@media (max-width: 600px) {
+  .an-opts #panel:not(.more-open) { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .an-opts #panel::-webkit-scrollbar { display: none; }
+}
 @media (max-width: 560px) {
   .an-hint { white-space: normal; font-size: 12px; line-height: 1.3; }
   .an-stage canvas { max-height: 62vh; }
@@ -135,6 +140,10 @@
   });
   $("#copyimg").addEventListener("click", function () { T.copyImage(finalCanvas("png")); });
   window.addEventListener("resize", function () { E.render(); });
+  /* On a phone, undo and clear sit with the save buttons, so the options row has room. */
+  var narrow = window.matchMedia("(max-width: 600px)"), hist = document.querySelector(".an-hist");
+  function placeHist() { if (narrow.matches) $(".an-actions").insertBefore(hist, $(".an-actions").firstChild); else $(".an-opts").appendChild(hist); }
+  if (narrow.addEventListener) narrow.addEventListener("change", placeHist); placeHist();
   setImage(sample(), "picture");
 })();
 </script>
