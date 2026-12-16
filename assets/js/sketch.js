@@ -1130,7 +1130,7 @@
   }
   function choice(key, items) {
     return '<div class="toggle-group sk-choice" role="group" data-key="' + key + '">' + items.map(function (it) {
-      return '<button type="button" data-val="' + esc(JSON.stringify(it.v)) + '" title="' + esc(it.t || it.l) + '" aria-label="' + esc(it.t || it.l) + '" aria-pressed="false">' + (it.i ? icon(it.i) : esc(it.l)) + "</button>";
+      return '<button type="button" data-val="' + esc(JSON.stringify(it.v)) + '" title="' + esc(it.t || it.l) + '" aria-label="' + esc(it.t || it.l) + '" aria-pressed="false">' + (it.i ? icon(it.i, it.x) : esc(it.l)) + "</button>";
     }).join("") + "</div>";
   }
   /* The style controls. They show what fits the selection, or the tool in hand.
@@ -1141,7 +1141,7 @@
     var sections = [
       { id: "stroke", title: "Stroke", html: swatches("stroke", STROKES, E.style.stroke) },
       { id: "fill", title: "Fill", html: swatches("fill", FILLS, E.style.fill) },
-      { id: "sw", title: "Width", html: choice("sw", [{ v: 1, l: "Thin" }, { v: 2, l: "Medium" }, { v: 4, l: "Bold" }, { v: 7, l: "Heavy" }]) },
+      { id: "sw", title: "Width", html: choice("sw", [[1, "Thin", 1], [2, "Medium", 1.75], [4, "Bold", 2.75], [7, "Heavy", 4]].map(function (w) { return { v: w[0], t: w[1], i: "solid", x: ' style="stroke-width:' + w[2] + 'px"' }; })) },
       { id: "dash", title: "Line", html: choice("dash", [{ v: "solid", i: "solid", t: "Solid" }, { v: "dashed", i: "dashed", t: "Dashed" }, { v: "dotted", i: "dotted", t: "Dotted" }]) },
       { id: "round", title: "Corners", html: choice("round", [{ v: false, i: "sharp", t: "Sharp" }, { v: true, i: "rounded", t: "Round" }]) },
       { id: "curve", title: "Path", html: choice("curve", [{ v: false, i: "straight", t: "Straight" }, { v: true, i: "curve", t: "Curved" }]) },
