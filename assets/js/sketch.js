@@ -1146,7 +1146,7 @@
       { id: "dash", title: "Line", html: choice("dash", [{ v: "solid", i: "solid", t: "Solid" }, { v: "dashed", i: "dashed", t: "Dashed" }, { v: "dotted", i: "dotted", t: "Dotted" }]) },
       { id: "round", title: "Corners", html: choice("round", [{ v: false, i: "sharp", t: "Sharp" }, { v: true, i: "rounded", t: "Round" }]) },
       { id: "curve", title: "Path", html: choice("curve", [{ v: false, i: "straight", t: "Straight" }, { v: true, i: "curve", t: "Curved" }]) },
-      { id: "heads", title: "Ends", html: '<div class="sk-heads"><label><span>Start</span><select data-key="startHead">' + headsList.map(function (h) { return '<option value="' + h.v + '">' + h.l + "</option>"; }).join("") + '</select></label><label><span>End</span><select data-key="endHead">' + headsList.map(function (h) { return '<option value="' + h.v + '">' + h.l + "</option>"; }).join("") + "</select></label></div>" },
+      { id: "heads", title: "Ends", html: '<div class="sk-heads"><label><span>Start</span><select class="entry" data-key="startHead">' + headsList.map(function (h) { return '<option value="' + h.v + '">' + h.l + "</option>"; }).join("") + '</select></label><label><span>End</span><select class="entry" data-key="endHead">' + headsList.map(function (h) { return '<option value="' + h.v + '">' + h.l + "</option>"; }).join("") + "</select></label></div>" },
       { id: "fontSize", title: "Text size", html: choice("fontSize", [{ v: 16, l: "S", t: "Small" }, { v: 20, l: "M", t: "Medium" }, { v: 28, l: "L", t: "Large" }, { v: 40, l: "XL", t: "Extra large" }]) },
       { id: "opacity", title: "Opacity", html: '<input type="range" min="10" max="100" step="5" data-key="opacity" aria-label="Opacity">' }
     ];

@@ -1057,7 +1057,7 @@ div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
 .sk-more[aria-expanded="true"] { background: var(--fill-neutral); }
 .sk-heads { display: flex; gap: 8px; }
 .sk-heads label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--label-secondary); }
-.sk-heads select { min-height: 30px; }
+.sk-heads select { min-height: 30px; width: auto; }
 .sk-row { display: flex; flex-wrap: wrap; gap: 2px; }
 .sk-row .sk-btn { width: 32px; min-height: 32px; }
 .sk-panel input[type="range"] { width: 160px; }
