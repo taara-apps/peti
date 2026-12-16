@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Mind Map · Peti</title>
+<meta name="description" content="Type an outline and see it as a mind map, ready to download as PNG or SVG, or to keep editing on the whiteboard.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261216a">
+<script src="../../assets/js/registry.js?v=20261216a"></script>
+<script src="../../assets/js/core.js?v=20261216a"></script>
+<script src="../../assets/js/sketch.js?v=20261216a"></script>
+<style>
+.mm-preview { padding: 16px; overflow: auto; min-height: 240px; }
+.mm-preview canvas { max-width: 100%; height: auto; }
+</style>
+</head>
+<body data-tool="mind-map">
+<main class="page"><div class="clamp wide">
+<div class="split">
+  <div class="pane-in">
+    <h2 class="heading">Outline</h2>
+    <textarea class="view mono" id="src" rows="16" spellcheck="false" aria-label="Outline. The first line is the centre. Indent a line to put it under the line above."></textarea>
+    <p class="caption dim-label" style="margin-top:8px">The first line is the centre. Indent a line with spaces or Tab to put it under the line above. Lines may start with a dash.</p>
+    <section class="group" style="margin-top:14px"><div class="boxed-list">
+      <label class="row"><span class="row-text"><span class="row-title">Layout</span></span><span class="row-suffix"><select id="side"><option value="both">Both sides</option><option value="right">Right side only</option></select></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Colour each branch</span></span><span class="switch"><input type="checkbox" id="colour" checked><span></span></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Curved lines</span></span><span class="switch"><input type="checkbox" id="curve" checked><span></span></span></label>
+    </div></section>
+  </div>
+  <div class="pane-out">
+    <h2 class="heading">Mind Map</h2>
+    <div class="preview-area mm-preview" id="out"><canvas id="cv" role="img" aria-label="Mind map preview"></canvas></div>
+    <div class="button-row center" style="margin-top:14px">
+      <button class="btn pill suggested" id="png">Download PNG</button>
+      <button class="btn pill" id="svg">Download SVG</button>
+      <button class="btn pill" id="copy">Copy Image</button>
+      <button class="btn pill" id="wb">Open in Whiteboard</button>
+    </div>
+  </div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, S = window.Sketch, cv = $("#cv");
+  var SAMPLE = [
+    "Plan a trip",
+    "  Where",
+    "    City",
+    "    Beach",
+    "  When",
+    "    Spring",
+    "    Long weekend",
+    "  Budget",
+    "    Travel",
+    "    Stay",
+    "    Food",
+    "  Packing",
+    "    Clothes",
+    "    Chargers",
+    "  Bookings",
+    "    Train",
+    "    Hotel"
+  ].join("\n");
+  var saved = T.store("settings") || {};
+  $("#src").value = saved.src != null ? saved.src : SAMPLE;
+  if (saved.side) $("#side").value = saved.side;
+  if (saved.colour != null) $("#colour").checked = saved.colour;
+  if (saved.curve != null) $("#curve").checked = saved.curve;
+
+  var BRANCH = ["#1c71d8", "#26a269", "#e66100", "#9141ac", "#e01b24", "#2190a4", "#c64600", "#613583"];
+  var TINT = { "#1c71d8": "#dbe8fb", "#26a269": "#d9f2e2", "#e66100": "#fde3cf", "#9141ac": "#efdcf4", "#e01b24": "#fbdada", "#2190a4": "#d5eef2", "#c64600": "#f8dfcf", "#613583": "#e6dcef" };
+
+  /* ---------- Reading the outline ---------- */
+  function parse(src) {
+    var root = null, stack = [];
+    src.split(/\r?\n/).forEach(function (raw) {
+      if (!raw.trim()) return;
+      var ind = 0, m = /^[ \t]*/.exec(raw)[0];
+      for (var i = 0; i < m.length; i++) ind += m.charAt(i) === "\t" ? 4 : 1;
+      var text = raw.trim().replace(/^([-*+•]|\d+[.)])\s+/, "").trim();
+      if (!text) return;
+      var n = { text: text, kids: [] };
+      if (!root) { root = n; root.ind = -1; stack = [root]; return; }
+      n.ind = ind;
+      while (stack.length > 1 && stack[stack.length - 1].ind >= ind) stack.pop();
+      stack[stack.length - 1].kids.push(n); stack.push(n);
+    });
+    return root;
+  }
+
+  /* ---------- Laying it out ---------- */
+  var SIZE = [26, 19, 16], GAP_X = 64, GAP_Y = 14;
+  function measure(n, depth) {
+    n.depth = depth; n.size = SIZE[Math.min(depth, 2)];
+    var lines = S.wrap(n.text, n.size, depth ? 220 : 260), w = 0;
+    lines.forEach(function (l) { w = Math.max(w, S.measure(l, n.size).w); });
+    n.text2 = lines.join("\n");
+    var h = lines.length * n.size * 1.25;
+    if (depth === 0) { n.w = Math.round(Math.max(170, w * 1.4 + 40)); n.h = Math.round(Math.max(84, h * 1.5 + 30)); }
+    else if (depth === 1) { n.w = Math.round(w + 36); n.h = Math.round(h + 22); }
+    else { n.w = Math.round(w + 4); n.h = Math.round(h + 4); }
+    n.kids.forEach(function (k) { measure(k, depth + 1); });
+  }
+  function leaves(n) { return n.kids.length ? n.kids.reduce(function (s, k) { return s + leaves(k); }, 0) : 1; }
+  function stackY(n, cur) { // lays out a subtree from top to bottom; returns the next free y
+    if (!n.kids.length) { n.cy = cur.y + n.h / 2; cur.y += n.h + GAP_Y; return; }
+    var start = cur.y;
+    n.kids.forEach(function (k) { stackY(k, cur); });
+    n.cy = (n.kids[0].cy + n.kids[n.kids.length - 1].cy) / 2;
+    if (n.cy - n.h / 2 < start) { var dy = start - (n.cy - n.h / 2); shift(n, dy); cur.y += dy; }
+  }
+  function shift(n, dy) { n.cy += dy; n.kids.forEach(function (k) { shift(k, dy); }); }
+  function placeX(n, x, dirn) { // x is the near edge
+    n.cx = x + dirn * n.w / 2;
+    n.kids.forEach(function (k) { placeX(k, x + dirn * (n.w + GAP_X), dirn); });
+  }
+  function build(root) {
+    measure(root, 0);
+    var top = root.kids, total = top.reduce(function (s, k) { return s + leaves(k); }, 0), right = [], left = [], acc = 0;
+    top.forEach(function (k, i) { k.colour = BRANCH[i % BRANCH.length]; });
+    if ($("#side").value === "right") right = top.slice();
+    else top.forEach(function (k) { if (acc < total / 2 || !right.length) { right.push(k); acc += leaves(k); } else left.push(k); });
+    root.cx = 0; root.cy = 0;
+    [[right, 1], [left, -1]].forEach(function (pair) {
+      var list = pair[0], dirn = pair[1]; if (!list.length) return;
+      var cur = { y: 0 };
+      list.forEach(function (k) { stackY(k, cur); cur.y += 18; }); // a little more room between branches
+      var mid = (list[0].cy + list[list.length - 1].cy) / 2;
+      list.forEach(function (k) { shift(k, -mid); placeX(k, dirn * (root.w / 2 + GAP_X), dirn); });
+    });
+    var colour = $("#colour").checked, curve = $("#curve").checked, shapes = [];
+    function boxFor(n) {
+      var c = colour ? (n.colour || "#77767b") : "#77767b";
+      if (n.depth === 0) return S.make("ellipse", { x: n.cx - n.w / 2, y: n.cy - n.h / 2, w: n.w, h: n.h, text: n.text2 }, { stroke: "ink", fill: colour ? "#f9f06b" : "none", sw: 2.5, dash: "solid", opacity: 1, round: true, fontSize: n.size });
+      if (n.depth === 1) return S.make("rect", { x: n.cx - n.w / 2, y: n.cy - n.h / 2, w: n.w, h: n.h, text: n.text2 }, { stroke: c, fill: colour ? TINT[c] || "none" : "none", sw: 2, dash: "solid", opacity: 1, round: true, fontSize: n.size });
+      return S.make("text", { x: n.cx - n.w / 2, y: n.cy - n.h / 2, text: n.text2 }, { stroke: "ink", fontSize: n.size, opacity: 1 });
+    }
+    function walk(n, colourOf) {
+      n.shape = boxFor(n); shapes.push(n.shape);
+      n.kids.forEach(function (k) {
+        var col = colourOf || k.colour;
+        if (!k.colour) k.colour = col;
+        walk(k, col);
+        var dirn = k.cx > n.cx ? 1 : -1, ay = n.cy, ax = n.cx + dirn * (n.w / 2 + 4);
+        if (n.depth === 0) { // spread the branches over the side of the centre oval
+          var dy = Math.max(-n.h * 0.3, Math.min(n.h * 0.3, (k.cy - n.cy) * 0.2)), r = dy / (n.h / 2);
+          ay = n.cy + dy; ax = n.cx + dirn * (n.w / 2 * Math.sqrt(1 - r * r) + 4);
+        }
+        var bx = k.cx - dirn * (k.w / 2 + 4), by = k.cy, pts;
+        if (curve && Math.abs(by - ay) > 2) { // an S curve that leaves and arrives level
+          pts = []; var c1 = ax + (bx - ax) * 0.55, c2 = bx - (bx - ax) * 0.55;
+          for (var i = 0; i <= 16; i++) {
+            var t = i / 16, u = 1 - t;
+            pts.push([Math.round((u * u * u * ax + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t * bx) * 10) / 10,
+                      Math.round((u * u * u * ay + 3 * u * u * t * ay + 3 * u * t * t * by + t * t * t * by) * 10) / 10]);
+          }
+        } else pts = [[ax, ay], [bx, by]];
+        shapes.unshift(S.make("line", { points: pts, start: n.shape.id, end: k.shape.id },
+          { stroke: colour ? col : "#77767b", sw: Math.max(1.5, 4 - n.depth), dash: "solid", opacity: 1, startHead: "none", endHead: "none", curve: false }));
+      });
+    }
+    walk(root, null);
+    return shapes;
+  }
+
+  /* ---------- Preview ---------- */
+  var shapes = [];
+  function update() {
+    var root = parse($("#src").value);
+    shapes = root ? build(root) : [];
+    draw();
+    T.store("settings", { src: $("#src").value, side: $("#side").value, colour: $("#colour").checked, curve: $("#curve").checked });
+    ["png", "svg", "copy", "wb"].forEach(function (id) { $("#" + id).disabled = !shapes.length; });
+  }
+  function draw() {
+    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (!shapes.length) { cv.width = 1; cv.height = 1; cv.style.width = "1px"; return; }
+    var c = S.toCanvas(shapes, { theme: S.theme(), pad: 20, scale: dpr });
+    cv.width = c.width; cv.height = c.height; cv.getContext("2d").drawImage(c, 0, 0);
+    cv.style.width = Math.round(c.width / dpr) + "px";
+  }
+  T.onInput(document.querySelector("main"), update, 150);
+  S.onTheme(draw);
+  // Tab in the outline indents the line instead of leaving the box.
+  $("#src").addEventListener("keydown", function (e) {
+    if (e.key !== "Tab" || e.ctrlKey || e.metaKey || e.altKey) return;
+    var ta = e.target, v = ta.value, s = ta.selectionStart, st = v.lastIndexOf("\n", s - 1) + 1;
+    e.preventDefault();
+    if (e.shiftKey) { if (v.substr(st, 2) === "  ") { ta.value = v.slice(0, st) + v.slice(st + 2); ta.selectionStart = ta.selectionEnd = Math.max(st, s - 2); } }
+    else { ta.value = v.slice(0, st) + "  " + v.slice(st); ta.selectionStart = ta.selectionEnd = s + 2; }
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+  /* ---------- Saving ---------- */
+  $("#png").addEventListener("click", function () { S.toCanvas(shapes, { theme: "light", background: true, scale: 2 }).toBlob(function (b) { T.download(b, "mind-map.png"); }, "image/png"); });
+  $("#svg").addEventListener("click", function () { T.download(T.textBlob(S.toSVG(shapes, { theme: "light", background: true }), "image/svg+xml;charset=utf-8"), "mind-map.svg"); });
+  $("#copy").addEventListener("click", function () { T.copyImage(S.toCanvas(shapes, { theme: "light", background: true, scale: 2 })); });
+  $("#wb").addEventListener("click", function () {
+    try { localStorage.setItem("toolbox:whiteboard:import", JSON.stringify({ type: "peti-shapes", shapes: shapes })); } catch (e) { T.toast("This browser could not pass the map on."); return; }
+    location.href = "../whiteboard/index.html";
+  });
+  update();
+})();
+</script>
+</body>
+</html>

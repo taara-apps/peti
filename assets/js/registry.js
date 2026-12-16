@@ -9,8 +9,9 @@ window.SITE = {
   summary: "Small tools, right in your browser",
   tagline: "Small tools that run in your browser. Your files stay on your device.",
   developer: "Taara",
-  version: "1.1",
+  version: "1.2",
   about: {
+    "website": "https://taara-apps.github.io/",
     "issues": "https://github.com/taara-apps/peti/issues",
     "source": "https://github.com/taara-apps/peti",
     "support": "https://ko-fi.com/taaraapps",
@@ -19,6 +20,17 @@ window.SITE = {
     "licenseName": "GNU General Public License, version 3 or later",
     "licenseUrl": "https://www.gnu.org/licenses/gpl-3.0.html",
     "news": [
+      {
+        "version": "1.2",
+        "date": "December 16, 2026",
+        "items": [
+          "Whiteboard: sketch on an endless board with shapes, arrows that stay joined, sticky notes, pictures and a laser pointer.",
+          "Flowchart Maker and Mind Map: type steps or an outline, and get a tidy chart to download or keep editing on the whiteboard.",
+          "Annotate Image: mark up a picture with arrows, boxes, text and numbers, and pixelate private parts.",
+          "Screenshot Mockup: phone frames, a clearer browser bar, and the same marking tools.",
+          "Bulk barcodes start with thinner bars, so more fit on a page."
+        ]
+      },
       {
         "version": "1.1",
         "date": "December 15, 2026",
@@ -177,6 +189,7 @@ window.CATEGORIES = [
   { id: "photos", name: "Photo Effects", icon: "portrait", color: "#d56199", color2: "#a33e72", blurb: "Change how a photo looks" },
   { id: "pdf", name: "PDF", icon: "pdf", color: "#e62d42", color2: "#a51d2d", blurb: "Work with the pages of a PDF" },
   { id: "documents", name: "Documents", icon: "pen", color: "#986a44", color2: "#63452c", blurb: "Make invoices and sign papers" },
+  { id: "draw", name: "Drawing", icon: "shapes", color: "#1f9b79", color2: "#146b53", blurb: "Sketch, make diagrams and mark up pictures" },
   { id: "text", name: "Text", icon: "text", color: "#3a944a", color2: "#26693a", blurb: "Count words and change text" },
   { id: "developer", name: "Developer", icon: "code", color: "#6f8396", color2: "#3d4b57", blurb: "Formatters and converters for code and data" },
   { id: "calculators", name: "Calculators", icon: "calculator", color: "#2190a4", color2: "#16697a", blurb: "Quick answers to everyday sums" },
@@ -217,7 +230,7 @@ window.TOOLS = [
   { id: "crop-image", name: "Crop Image", category: "images", summary: "Crop a picture freely or to a set shape such as square or 16:9.", keywords: "cut trim aspect ratio" },
   { id: "compare-images", name: "Compare Images", category: "images", summary: "Compare two pictures with a slider, or join them side by side.", keywords: "before after merge combine" },
   { id: "meme-generator", name: "Meme Generator", category: "images", summary: "Add top and bottom text to your own picture.", keywords: "caption funny" },
-  { id: "screenshot-mockup", name: "Screenshot Mockup", category: "images", summary: "Put a screenshot in a window frame on a colour background.", keywords: "frame browser mac device" },
+  { id: "screenshot-mockup", name: "Screenshot Mockup", category: "images", summary: "Put a screenshot in a browser or phone frame on a colour background, and mark it up with arrows, boxes and text.", keywords: "frame browser mac device phone annotate arrow markup highlight" },
   { id: "remove-background", name: "Remove Photo Background", category: "images", summary: "Cut the person or thing out of a photo, and put it on a clear, white or coloured background.", keywords: "cutout cut out transparent png background eraser product photo portrait" },
   { id: "remove-metadata", name: "Remove Photo Metadata", category: "images", summary: "Remove location, camera and other hidden details from photos and PDFs.", keywords: "exif gps privacy strip" },
   { id: "image-to-text", name: "Image to Text", category: "images", summary: "Read the text in a picture (OCR) and copy it.", keywords: "ocr scan extract" },
@@ -232,6 +245,10 @@ window.TOOLS = [
   { id: "round-profile-picture", name: "Round Profile Picture", category: "photos", summary: "Cut a photo into a circle with an optional coloured ring, ready for a profile or avatar.", keywords: "avatar circle dp display picture ring" },
 
   // PDF
+  { id: "whiteboard", name: "Whiteboard", category: "draw", summary: "Sketch ideas and diagrams on an endless board, with shapes, arrows, notes and pictures.", keywords: "draw sketch diagram canvas board shapes arrows sticky notes brainstorm paint" },
+  { id: "annotate-image", name: "Annotate Image", category: "draw", summary: "Mark up a picture with arrows, boxes, text, numbers and a highlighter, and hide private parts.", keywords: "markup arrow highlight screenshot note label blur pixelate draw on image" },
+  { id: "flowchart-maker", name: "Flowchart Maker", category: "draw", summary: "Type the steps and links, and get a tidy flowchart to download or keep editing.", keywords: "diagram flow chart process text to diagram graph boxes arrows" },
+  { id: "mind-map", name: "Mind Map", category: "draw", summary: "Type an outline and see it as a mind map, ready to download or keep editing.", keywords: "brainstorm outline tree ideas map branches" },
   { id: "merge-pdf", name: "Merge PDF", category: "pdf", summary: "Join several PDF files into one, in the order you choose.", keywords: "combine join" },
   { id: "split-pdf", name: "Split PDF", category: "pdf", summary: "Take pages out of a PDF, or split every page into its own file.", keywords: "extract pages range" },
   { id: "organize-pdf", name: "Organize PDF", category: "pdf", summary: "Move, turn and remove pages, or add blank ones, and see every page as you work.", keywords: "rearrange reorder rotate delete pages sort insert" },

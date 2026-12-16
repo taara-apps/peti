@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<title>Flowchart Maker · Peti</title>
+<meta name="description" content="Type the steps and links, and get a tidy flowchart to download as PNG or SVG, or to keep editing on the whiteboard.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261216a">
+<script src="../../assets/js/registry.js?v=20261216a"></script>
+<script src="../../assets/js/core.js?v=20261216a"></script>
+<script src="../../assets/js/sketch.js?v=20261216a"></script>
+<style>
+.fc-preview { padding: 16px; overflow: auto; min-height: 240px; }
+.fc-preview canvas { max-width: 100%; height: auto; }
+.fc-help code { font-size: 0.92em; }
+.fc-help ul { margin: 6px 0 0; padding-left: 20px; }
+.fc-help li { margin: 2px 0; }
+</style>
+</head>
+<body data-tool="flowchart-maker">
+<main class="page"><div class="clamp wide">
+<div class="split">
+  <div class="pane-in">
+    <h2 class="heading">Steps and Links</h2>
+    <textarea class="view mono" id="src" rows="14" spellcheck="false" aria-label="Steps and links, one link per line"></textarea>
+    <details class="fc-help caption dim-label" style="margin-top:8px"><summary>How to write it</summary>
+      <ul>
+        <li><code>A -&gt; B</code> joins two steps with an arrow. <code>A -&gt; B -&gt; C</code> makes a chain.</li>
+        <li><code>A -&gt; B: yes</code> puts a word on the arrow.</li>
+        <li><code>[Step]</code> is a box, <code>(Start)</code> is a rounded start or end, <code>{Question?}</code> is a choice.</li>
+        <li>A line that starts with <code>#</code> is a note and is not drawn.</li>
+      </ul>
+    </details>
+    <section class="group" style="margin-top:14px"><div class="boxed-list">
+      <label class="row"><span class="row-text"><span class="row-title">Direction</span></span><span class="row-suffix"><select id="dir"><option value="TB">Top to bottom</option><option value="LR">Left to right</option></select></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Box colour</span></span><span class="row-suffix"><select id="fill"><option value="none">None</option><option value="#99c1f1">Blue</option><option value="#8ff0a4">Green</option><option value="#f9f06b">Yellow</option><option value="#ffbe6f">Orange</option><option value="#dc8add">Purple</option><option value="#deddda">Grey</option></select></span></label>
+      <label class="row"><span class="row-text"><span class="row-title">Colour by shape</span><span class="row-subtitle">Starts, steps and choices each get their own colour</span></span><span class="switch"><input type="checkbox" id="bytype" checked><span></span></span></label>
+    </div></section>
+  </div>
+  <div class="pane-out">
+    <h2 class="heading">Flowchart</h2>
+    <div class="preview-area fc-preview" id="out"><canvas id="cv" role="img" aria-label="Flowchart preview"></canvas></div>
+    <p class="warning" id="err" hidden></p>
+    <div class="button-row center" style="margin-top:14px">
+      <button class="btn pill suggested" id="png">Download PNG</button>
+      <button class="btn pill" id="svg">Download SVG</button>
+      <button class="btn pill" id="copy">Copy Image</button>
+      <button class="btn pill" id="wb">Open in Whiteboard</button>
+    </div>
+  </div>
+</div>
+</div></main>
+<script>
+(function () {
+  var $ = T.$, S = window.Sketch, cv = $("#cv");
+  var SAMPLE = [
+    "(Start) -> [Get the order]",
+    "[Get the order] -> {In stock?}",
+    "{In stock?} -> [Pack and ship]: yes",
+    "{In stock?} -> [Order from supplier]: no",
+    "[Order from supplier] -> [Pack and ship]",
+    "[Pack and ship] -> (Done)"
+  ].join("\n");
+  var saved = T.store("settings") || {};
+  $("#src").value = saved.src != null ? saved.src : SAMPLE;
+  if (saved.dir) $("#dir").value = saved.dir;
+  if (saved.fill) $("#fill").value = saved.fill;
+  if (saved.bytype != null) $("#bytype").checked = saved.bytype;
+
+  /* ---------- Reading the text ---------- */
+  function token(t) {
+    t = t.trim(); var m;
+    if ((m = /^\[(.*)\]$/.exec(t))) return { text: m[1].trim(), type: "rect" };
+    if ((m = /^\((.*)\)$/.exec(t))) return { text: m[1].trim(), type: "ellipse" };
+    if ((m = /^\{(.*)\}$/.exec(t))) return { text: m[1].trim(), type: "diamond" };
+    return { text: t, type: null };
+  }
+  function parse(src) {
+    var nodes = {}, order = [], edges = [], bad = [];
+    function node(t) {
+      var k = token(t); if (!k.text) return null;
+      var key = k.text.toLowerCase();
+      if (!nodes[key]) { nodes[key] = { key: key, text: k.text.replace(/\\n/g, "\n"), type: k.type || "rect", set: !!k.type, out: [], inn: [] }; order.push(key); }
+      else if (k.type && !nodes[key].set) { nodes[key].type = k.type; nodes[key].set = true; }
+      return nodes[key];
+    }
+    src.split(/\r?\n/).forEach(function (line, i) {
+      line = line.trim(); if (!line || line.charAt(0) === "#") return;
+      var label = "", m = /^(.*?(?:->|=>)[^:]*?):\s*(.+)$/.exec(line);
+      if (m) { line = m[1]; label = m[2].trim(); }
+      var parts = line.split(/\s*(?:->|=>)\s*/);
+      if (parts.length === 1) { if (!node(parts[0])) bad.push(i + 1); return; }
+      var prev = null;
+      parts.forEach(function (p, j) {
+        var n = node(p); if (!n) { bad.push(i + 1); prev = null; return; }
+        if (prev) edges.push({ a: prev.key, b: n.key, label: j === parts.length - 1 ? label : "" });
+        prev = n;
+      });
+    });
+    return { nodes: nodes, order: order, edges: edges, bad: bad };
+  }
+
+  /* ---------- Laying it out: layers by longest path, then fewer crossings ---------- */
+  var FONT = 18, GAP_LAYER = 80, GAP_NODE = 56;
+  var COLORS = { ellipse: "#8ff0a4", rect: "#99c1f1", diamond: "#f9f06b" };
+  function size(n) {
+    var lines = S.wrap(n.text, FONT, n.type === "diamond" ? 170 : 200), w = 0;
+    lines.forEach(function (l) { w = Math.max(w, S.measure(l, FONT).w); });
+    var h = lines.length * FONT * 1.25;
+    var bw = Math.max(130, w + 44), bh = Math.max(58, h + 30);
+    if (n.type === "diamond") { bw = Math.max(170, w * 2 + 40); bh = Math.max(100, h * 2 + 30); }
+    if (n.type === "ellipse") { bw = Math.max(140, w * 1.45 + 30); bh = Math.max(62, h * 1.5 + 20); }
+    n.w = Math.round(bw); n.h = Math.round(bh);
+  }
+  function layout(g, dir) {
+    var keys = g.order, N = g.nodes;
+    keys.forEach(function (k) { size(N[k]); N[k].out = []; N[k].inn = []; });
+    // Find the links that loop back, so they do not stretch the layers.
+    var state = {}, back = {};
+    function dfs(k) {
+      state[k] = 1;
+      g.edges.forEach(function (e, i) { if (e.a !== k) return; if (state[e.b] === 1) back[i] = 1; else if (!state[e.b]) dfs(e.b); });
+      state[k] = 2;
+    }
+    keys.forEach(function (k) { if (!state[k]) dfs(k); });
+    var layer = {}, guard = 0;
+    keys.forEach(function (k) { layer[k] = 0; });
+    var changed = true;
+    while (changed && guard++ < keys.length + 2) {
+      changed = false;
+      g.edges.forEach(function (e, i) { if (back[i] || e.a === e.b) return; if (layer[e.b] < layer[e.a] + 1) { layer[e.b] = layer[e.a] + 1; changed = true; } });
+    }
+    // A link that skips layers gets a hidden stop on each layer it passes, so it can bend around the steps there.
+    var all = keys.slice(), via = {};
+    g.edges.forEach(function (e, i) {
+      if (back[i] || e.a === e.b) return;
+      var prev = e.a; via[i] = [];
+      for (var l = layer[e.a] + 1; l < layer[e.b]; l++) {
+        var d = "\u0000" + i + ":" + l;
+        N[d] = { key: d, dummy: true, w: 24, h: 24, inn: [], out: [] }; layer[d] = l; all.push(d); via[i].push(d);
+        N[prev].out.push(d); N[d].inn.push(prev); prev = d;
+      }
+      N[prev].out.push(e.b); N[e.b].inn.push(prev);
+    });
+    var layers = [];
+    all.forEach(function (k) { (layers[layer[k]] = layers[layer[k]] || []).push(k); });
+    layers = layers.filter(Boolean);
+    var pos = {};
+    function index() { layers.forEach(function (L) { L.forEach(function (k, i) { pos[k] = i; }); }); }
+    index();
+    function bary(list, nb) { var s = 0, c = 0; list.forEach(function (o) { if (pos[o] != null) { s += pos[o]; c++; } }); return c ? s / c : nb; }
+    for (var it = 0; it < 6; it++) {
+      var down = it % 2 === 0;
+      var seq = down ? layers.slice(1) : layers.slice(0, -1).reverse();
+      seq.forEach(function (L) {
+        var w = {}; L.forEach(function (k, i) { w[k] = bary(down ? N[k].inn : N[k].out, i); });
+        L.sort(function (a, b) { return w[a] - w[b]; });
+        L.forEach(function (k, i) { pos[k] = i; });
+      });
+    }
+    // Place: across the layer, then down the layers. "Main" is the flow direction.
+    var main = 0, place = {};
+    layers.forEach(function (L) {
+      var thick = 0, total = 0;
+      L.forEach(function (k) { var n = N[k]; thick = Math.max(thick, dir === "LR" ? n.w : n.h); total += dir === "LR" ? n.h : n.w; });
+      total += GAP_NODE * (L.length - 1);
+      var at = -total / 2;
+      L.forEach(function (k) {
+        var n = N[k], across = dir === "LR" ? n.h : n.w, along = dir === "LR" ? n.w : n.h;
+        place[k] = { across: at + across / 2, along: main + thick / 2 };
+        at += across + GAP_NODE;
+      });
+      main += thick + GAP_LAYER;
+    });
+    // Pull each node toward the middle of the nodes it joins, without overlap.
+    for (var pass = 0; pass < 4; pass++) {
+      layers.forEach(function (L, li) {
+        if (!li && pass % 2) return;
+        var want = L.map(function (k) {
+          var nb = N[k].inn.concat(N[k].out); if (!nb.length) return place[k].across;
+          return nb.reduce(function (s, o) { return s + place[o].across; }, 0) / nb.length;
+        });
+        L.forEach(function (k, i) { place[k].across = want[i]; });
+        for (var i = 1; i < L.length; i++) {
+          var a = N[L[i - 1]], b = N[L[i]], need = ((dir === "LR" ? a.h + b.h : a.w + b.w) / 2) + GAP_NODE;
+          if (place[L[i]].across - place[L[i - 1]].across < need) place[L[i]].across = place[L[i - 1]].across + need;
+        }
+        // keep the row centred where it wanted to be
+        var shift = want.reduce(function (s, v) { return s + v; }, 0) / L.length - L.reduce(function (s, k) { return s + place[k].across; }, 0) / L.length;
+        L.forEach(function (k) { place[k].across += shift; });
+      });
+    }
+    var fill = $("#fill").value, bytype = $("#bytype").checked, shapes = [], id = {};
+    keys.forEach(function (k) {
+      var n = N[k], p = place[k], cx = dir === "LR" ? p.along : p.across, cy = dir === "LR" ? p.across : p.along;
+      var s = S.make(n.type, { x: Math.round(cx - n.w / 2), y: Math.round(cy - n.h / 2), w: n.w, h: n.h, text: n.text },
+        { stroke: "ink", fill: bytype ? COLORS[n.type] : fill, sw: 2, dash: "solid", opacity: 1, round: true, fontSize: FONT });
+      id[k] = s.id; shapes.push(s);
+    });
+    g.edges.forEach(function (e, i) {
+      var A = shapes.filter(function (s) { return s.id === id[e.a]; })[0], B = shapes.filter(function (s) { return s.id === id[e.b]; })[0];
+      var ca = [A.x + A.w / 2, A.y + A.h / 2], cb = [B.x + B.w / 2, B.y + B.h / 2], pts;
+      if (e.a === e.b) { // a step that loops to itself
+        var r = dir === "LR" ? [[ca[0] + A.w / 2, ca[1] - 10], [ca[0] + A.w / 2 + 50, ca[1] - A.h], [ca[0], ca[1] - A.h / 2]] : [[ca[0] + A.w / 2, ca[1] - 10], [ca[0] + A.w / 2 + 60, ca[1]], [ca[0] + A.w / 2, ca[1] + 10]];
+        pts = r;
+      } else if (back[i] || Math.abs((dir === "LR" ? cb[0] - ca[0] : cb[1] - ca[1])) < 1) { // loops back: go round the side
+        var off = (dir === "LR" ? Math.max(A.h, B.h) : Math.max(A.w, B.w)) / 2 + 60;
+        var mid = dir === "LR" ? [(ca[0] + cb[0]) / 2, Math.max(ca[1], cb[1]) + off] : [Math.max(ca[0], cb[0]) + off, (ca[1] + cb[1]) / 2];
+        pts = [ca, mid, cb];
+      } else pts = [ca].concat((via[i] || []).map(function (d) { var p = place[d]; return dir === "LR" ? [p.along, p.across] : [p.across, p.along]; }), [cb]);
+      var arr = S.make("arrow", { points: pts, start: A.id, end: B.id, curve: pts.length > 2 }, { stroke: "ink", sw: 2, dash: "solid", opacity: 1, fontSize: 15, startHead: "none", endHead: "arrow" });
+      if (e.label) arr.text = e.label;
+      shapes.push(arr);
+    });
+    // Arrows first, so boxes sit on top of their ends.
+    shapes.sort(function (a, b) { return (a.type === "arrow" ? 0 : 1) - (b.type === "arrow" ? 0 : 1); });
+    S.updateBindings(shapes);
+    return shapes;
+  }
+
+  /* ---------- Preview ---------- */
+  var shapes = [];
+  function build() {
+    var g = parse($("#src").value);
+    var err = $("#err");
+    if (g.bad.length) { err.hidden = false; err.textContent = "Line " + g.bad.slice(0, 5).join(", ") + (g.bad.length > 1 ? " have" : " has") + " an empty step, so part of it was left out."; }
+    else err.hidden = true;
+    shapes = g.order.length ? layout(g, $("#dir").value) : [];
+    draw();
+    T.store("settings", { src: $("#src").value, dir: $("#dir").value, fill: $("#fill").value, bytype: $("#bytype").checked });
+    ["png", "svg", "copy", "wb"].forEach(function (id) { $("#" + id).disabled = !shapes.length; });
+  }
+  function draw() {
+    var theme = S.theme(), dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (!shapes.length) { cv.width = 1; cv.height = 1; cv.style.width = "1px"; return; }
+    var c = S.toCanvas(shapes, { theme: theme, pad: 20, scale: dpr, labelBg: getComputedStyle($("#out")).backgroundColor });
+    cv.width = c.width; cv.height = c.height; cv.getContext("2d").drawImage(c, 0, 0);
+    cv.style.width = Math.round(c.width / dpr) + "px";
+  }
+  T.onInput(document.querySelector("main"), build, 150);
+  S.onTheme(draw);
+
+  /* ---------- Saving ---------- */
+  $("#png").addEventListener("click", function () { S.toCanvas(shapes, { theme: "light", background: true, scale: 2, labelBg: "#ffffff" }).toBlob(function (b) { T.download(b, "flowchart.png"); }, "image/png"); });
+  $("#svg").addEventListener("click", function () { T.download(T.textBlob(S.toSVG(shapes, { theme: "light", background: true, labelBg: "#ffffff" }), "image/svg+xml;charset=utf-8"), "flowchart.svg"); });
+  $("#copy").addEventListener("click", function () { T.copyImage(S.toCanvas(shapes, { theme: "light", background: true, scale: 2, labelBg: "#ffffff" })); });
+  $("#wb").addEventListener("click", function () {
+    try { localStorage.setItem("toolbox:whiteboard:import", JSON.stringify({ type: "peti-shapes", shapes: shapes })); } catch (e) { T.toast("This browser could not pass the chart on."); return; }
+    location.href = "../whiteboard/index.html";
+  });
+  build();
+})();
+</script>
+</body>
+</html>
