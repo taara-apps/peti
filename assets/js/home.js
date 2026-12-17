@@ -63,9 +63,44 @@
         '<button class="btn flat icon-only" data-step="-1" title="Previous" aria-label="Previous">' + T.icon("go-previous") + "</button>" +
         featured.map(function (x, i) { return '<button class="dot" data-slide="' + i + '" aria-label="' + T.esc(T.toolById(x.id).name) + '"' + (i === slide ? ' aria-current="true"' : "") + "></button>"; }).join("") +
         '<button class="btn flat icon-only" data-step="1" title="Next" aria-label="Next">' + T.icon("go-next") + "</button>" +
+        '<button class="btn flat icon-only feature-play" data-play title="' + playLabel() + '" aria-label="' + playLabel() + '" aria-pressed="' + (stopped ? "true" : "false") + '">' + T.icon(stopped ? "play" : "pause") + "</button>" +
       "</div>";
+    feature.classList.toggle("feature-moving", !stopped && featured.length > 1);
+    restart();
   }
+
+  /* Move to the next featured tool every few seconds. The pause button stops it for good on this
+     device; pointing at the panel, focusing inside it or leaving the tab only holds it. With reduced
+     motion on, it starts stopped, and the play button can still turn it on. */
+  var EVERY = 6000, timer = 0, held = false;
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var saved = null; try { saved = localStorage.getItem("peti-feature-auto"); } catch (e) {}
+  var stopped = saved ? saved === "off" : !!reduce;
+  function playLabel() { return stopped ? "Play the slides" : "Pause the slides"; }
+  function restart() {
+    clearTimeout(timer);
+    if (stopped || held || featured.length < 2) return;
+    timer = setTimeout(function () {
+      if (feature.hidden || document.hidden) { restart(); return; }
+      go(1);
+    }, EVERY);
+  }
+  function hold(on) { held = on; feature.classList.toggle("feature-held", on); restart(); }
+  feature.addEventListener("mouseenter", function () { hold(true); });
+  feature.addEventListener("mouseleave", function () { if (!feature.contains(document.activeElement)) hold(false); });
+  feature.addEventListener("focusin", function () { hold(true); });
+  feature.addEventListener("focusout", function (e) { if (!feature.contains(e.relatedTarget) && !feature.matches(":hover")) hold(false); });
+  document.addEventListener("visibilitychange", restart);
   feature.addEventListener("click", function (e) {
+    var p = e.target.closest("[data-play]");
+    if (p) {
+      stopped = !stopped;
+      try { localStorage.setItem("peti-feature-auto", stopped ? "off" : "on"); } catch (err) {}
+      p.innerHTML = T.icon(stopped ? "play" : "pause");
+      p.title = playLabel(); p.setAttribute("aria-label", playLabel()); p.setAttribute("aria-pressed", stopped ? "true" : "false");
+      feature.classList.toggle("feature-moving", !stopped && featured.length > 1);
+      restart(); return;
+    }
     var b = e.target.closest("[data-step],[data-slide]");
     if (!b) return;
     if (b.hasAttribute("data-slide")) { var to = +b.getAttribute("data-slide"); if (to === slide) return; dir = to < slide ? -1 : 1; slide = to; drawFeature(); }
