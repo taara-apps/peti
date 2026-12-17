@@ -9,20 +9,21 @@
 <meta name="description" content="Find a bedtime or alarm time that ends on a full sleep cycle.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
-<script src="../../assets/js/registry.js?v=20261217h"></script>
-<script src="../../assets/js/core.js?v=20261217h"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217i">
+<script src="../../assets/js/registry.js?v=20261217i"></script>
+<script src="../../assets/js/core.js?v=20261217i"></script>
 </head>
 <body data-tool="sleep-calculator">
 <style>
 .sl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
-.sl-opt { border-radius: 16px; padding: 16px; background: var(--card-bg); border: 1px solid var(--card-border); text-align: center; animation: rise var(--duration-normal) var(--ease-standard) both; }
-.sl-opt b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
-.sl-opt small { color: var(--row-subtitle); font-size: 13px; }
+.sl-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 16px; padding: 16px 12px; background: var(--card-bg); border: 1px solid var(--card-border); text-align: center; animation: rise var(--duration-normal) var(--ease-standard) both; }
+.sl-opt b { font-size: 22px; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sl-opt small { color: var(--row-subtitle); font-size: 13px; line-height: 1.4; }
 .sl-opt.best { border-color: var(--accent-bg); box-shadow: inset 0 0 0 1px var(--accent-bg); }
-.sl-opt.best::after { content: "Best fit"; display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 99px; background: var(--accent-bg); color: var(--on-accent); font-size: 12px; font-weight: 700; }
+.sl-opt.best::after { content: "Best fit"; margin-top: 4px; padding: 2px 8px; border-radius: 99px; background: var(--accent-bg); color: var(--on-accent); font-size: 12px; font-weight: 700; }
 .sl-bar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; margin-top: 8px; }
 .sl-bar span { flex: 1; border-right: 2px solid var(--card-bg); }
+.sl-bar span:last-child { border-right: 0; }
 .sl-bar .fall { flex: .17; background: var(--card-border); }
 .sl-bar span:nth-child(even) { background: #3d3846; }
 .sl-bar span:nth-child(odd):not(.fall) { background: #5e5c64; }
