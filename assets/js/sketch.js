@@ -7,7 +7,7 @@
    startHead, endHead, curve, text (a label), n (marker number), src (image). */
 (function () {
   "use strict";
-  var FONT = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  var FONT = 'Lexend, sans-serif';
   var LH = 1.25;
   var BOX = { rect: 1, ellipse: 1, diamond: 1, note: 1, image: 1, pixelate: 1, text: 1, marker: 1 };
   var PATH = { line: 1, arrow: 1, pen: 1, highlight: 1 };
