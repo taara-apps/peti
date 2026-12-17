@@ -691,7 +691,7 @@ a.sidebar-brand { color: var(--label); text-decoration: none; }
 .home-filters { justify-content: flex-start; margin-bottom: 0; }
 
 /* Featured tool: a night panel with a gold rising star, as on Taara's own pages */
-.feature { touch-action: pan-y; position: relative; display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: center;
+.feature { touch-action: pan-y; position: relative; display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: center; grid-template-rows: auto 1fr auto;
   padding: var(--space-3); border-radius: var(--radius-surface); color: #fff; overflow: hidden; margin-bottom: var(--space-4); background: #241f31; box-shadow: var(--shadow-1); isolation: isolate; }
 .feature::before { content: ""; position: absolute; left: -64px; top: -64px; width: 168px; height: 168px; border-radius: 50%; background: #f6d32d; z-index: -1;
   transition: transform .9s var(--ease-spring); }
@@ -708,13 +708,13 @@ a.sidebar-brand { color: var(--label); text-decoration: none; }
 .feature-sub { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: #deddda; max-width: 60ch; }
 .feature-facts { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .feature-facts li { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.1); }
-.feature-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.feature-actions { grid-column: 1 / -1; align-self: start; display: flex; flex-wrap: wrap; gap: 8px; }
 .feature-actions .btn { text-decoration: none; }
 .feature-actions .btn.suggested { background: #deddda; color: #241f31; }
 .feature-actions .btn.suggested:hover { background: #ffffff; }
 .feature-actions .btn:not(.suggested) { background: rgba(255,255,255,.12); color: #fff; }
 .feature-actions .btn:not(.suggested):hover { background: rgba(255,255,255,.22); }
-.feature-pager { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.feature-pager { grid-column: 1 / -1; align-self: end; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .feature-pager .btn { color: #fff; }
 .feature-pager .feature-play { margin-left: 4px; }
 .feature-pager .dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: var(--radius-pill); background: rgba(255,255,255,.4); cursor: pointer; transition: width var(--duration-normal) var(--ease-spring), background var(--duration-normal); }

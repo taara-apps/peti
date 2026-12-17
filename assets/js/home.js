@@ -41,13 +41,19 @@
   var featured = (window.FEATURED || []).filter(function (f) { return T.toolById(f.id); });
   function drawFeature() {
     if (!featured.length) { feature.hidden = true; return; }
-    var f = featured[slide], t = T.toolById(f.id), c = T.categoryById(t.category);
-    var href = T.toolHref(t);
+    var c = T.categoryById(T.toolById(featured[slide].id).category);
     feature.style.setProperty("--c1", c.color); feature.style.setProperty("--c2", c.color2);
     feature.style.setProperty("--dir", dir);
+    fitHeight();
     feature.classList.remove("feature-swap"); void feature.offsetWidth; feature.classList.add("feature-swap");
-    feature.innerHTML =
-      '<div class="feature-band"></div>' +
+    feature.innerHTML = slideHTML(slide);
+    feature.classList.toggle("feature-moving", !stopped && featured.length > 1);
+    restart();
+  }
+
+  function slideHTML(n) {
+    var f = featured[n], t = T.toolById(f.id), href = T.toolHref(t);
+    return '<div class="feature-band"></div>' +
       '<div class="feature-art">' + T.toolIcon(t, 128) + "</div>" +
       '<div class="feature-text">' +
         '<p class="feature-line">Featured · ' + T.esc(f.line) + "</p>" +
@@ -61,13 +67,36 @@
       "</div>" +
       '<div class="feature-pager">' +
         '<button class="btn flat icon-only" data-step="-1" title="Previous" aria-label="Previous">' + T.icon("go-previous") + "</button>" +
-        featured.map(function (x, i) { return '<button class="dot" data-slide="' + i + '" aria-label="' + T.esc(T.toolById(x.id).name) + '"' + (i === slide ? ' aria-current="true"' : "") + "></button>"; }).join("") +
+        featured.map(function (x, i) { return '<button class="dot" data-slide="' + i + '" aria-label="' + T.esc(T.toolById(x.id).name) + '"' + (i === n ? ' aria-current="true"' : "") + "></button>"; }).join("") +
         '<button class="btn flat icon-only" data-step="1" title="Next" aria-label="Next">' + T.icon("go-next") + "</button>" +
         '<button class="btn flat icon-only feature-play" data-play title="' + playLabel() + '" aria-label="' + playLabel() + '" aria-pressed="' + (stopped ? "true" : "false") + '">' + T.icon(stopped ? "play" : "pause") + "</button>" +
       "</div>";
-    feature.classList.toggle("feature-moving", !stopped && featured.length > 1);
-    restart();
   }
+
+  /* Keep the panel as tall as its tallest slide, so the tools below do not jump as it moves.
+     Measured again only when the panel's width changes. */
+  var fitWidth = -1;
+  function fitHeight() {
+    var w = feature.clientWidth;
+    if (!w || w === fitWidth || featured.length < 2) return;
+    fitWidth = w; feature.style.minHeight = "";
+    var tallest = 0;
+    for (var i = 0; i < featured.length; i++) { feature.innerHTML = slideHTML(i); tallest = Math.max(tallest, feature.offsetHeight); }
+    feature.style.minHeight = tallest + "px";
+  }
+  var fitTimer = 0;
+  function refit(force) {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(function () {
+      if (feature.hidden || (!force && feature.clientWidth === fitWidth)) return;
+      var had = feature.contains(document.activeElement) && document.activeElement.getAttribute("aria-label");
+      fitWidth = -1; drawFeature();
+      if (had) { var back = feature.querySelector('[aria-label="' + had + '"]'); if (back) back.focus(); }
+    }, 150);
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { refit(false); }).observe(feature);
+  else window.addEventListener("resize", function () { refit(false); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { refit(true); });
 
   /* Move to the next featured tool every few seconds. The pause button stops it for good on this
      device; pointing at the panel, focusing inside it or leaving the tab only holds it. With reduced
