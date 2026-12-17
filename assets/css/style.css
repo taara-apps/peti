@@ -674,7 +674,7 @@ a.sidebar-brand { color: var(--label); text-decoration: none; }
 .nav-row:hover { background: var(--hover); }
 .nav-row[aria-current] { background: var(--accent-bg); color: var(--on-accent); }
 .nav-row[aria-current] .count { color: var(--on-accent); }
-.home-content { min-width: 0; padding: var(--space-3) var(--space-2) var(--space-8); }
+.home-content { min-width: 0; padding: var(--space-3) var(--space-3) var(--space-8); }
 .home-top { max-width: 720px; margin: 0 auto var(--space-3); }
 .home-top > * + * { margin-top: var(--space-2); }
 .home-hero { text-align: center; }
