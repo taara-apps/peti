@@ -9,9 +9,9 @@
 <meta name="description" content="Make a website icon from letters, an emoji or a picture, with favicon.ico, phone icons and the code to add.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="favicon-generator">
 <style>
@@ -21,16 +21,16 @@
 .fv-bar { height: 34px; border-radius: 0 10px 10px 10px; background: var(--card-bg); border: 1px solid var(--card-border); display: flex; align-items: center; padding: 0 12px; color: var(--label-secondary); font-size: 13px; }
 .fv-stage { padding: 16px; border-radius: 16px; background: var(--entry-bg); }
 .fv-stage.dark { background: #241f31; }
-.fv-sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 18px; margin-top: 16px; }
-.fv-size { display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--label-secondary); }
+.fv-sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-top: 16px; }
+.fv-size { display: grid; justify-items: center; gap: 8px; font-size: 12px; color: var(--label-secondary); }
 .fv-size canvas { display: block; }
-.fv-home { display: flex; gap: 18px; align-items: flex-end; margin-top: 16px; }
-.fv-home figure { margin: 0; display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--label-secondary); }
+.fv-home { display: flex; gap: 16px; align-items: flex-end; margin-top: 16px; }
+.fv-home figure { margin: 0; display: grid; justify-items: center; gap: 8px; font-size: 12px; color: var(--label-secondary); }
 .fv-home canvas { width: 60px; height: 60px; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
 .fv-home .round canvas { border-radius: 50%; }
-.fv-emoji { display: flex; flex-wrap: wrap; gap: 6px; }
+.fv-emoji { display: flex; flex-wrap: wrap; gap: 8px; }
 .fv-emoji button { width: 38px; height: 38px; border-radius: 999px; font-size: 20px; line-height: 1; }
-pre.fv-code { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--entry-bg); font: 12.5px/1.6 var(--font-mono, monospace); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.fv-code { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--entry-bg); font: 12.5px/1.6 var(--font-mono, monospace); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 <main class="page"><div class="clamp wide">
 <div class="split">
@@ -62,14 +62,14 @@ pre.fv-code { margin: 0; padding: 12px 14px; border-radius: 12px; background: va
     <div class="fv-sizes" id="sizes"></div>
     <div class="fv-home"><figure><canvas id="p-apple" width="180" height="180" role="img" aria-label="Icon on an iPhone home screen"></canvas>iPhone</figure><figure class="round"><canvas id="p-and" width="192" height="192" role="img" aria-label="Icon on an Android home screen"></canvas>Android</figure></div>
   </div>
-  <div class="button-row" style="margin-top:10px"><button class="btn flat small" id="theme">See on Dark</button></div>
+  <div class="button-row" style="margin-top:var(--space-3)"><button class="btn flat small" id="theme">See on Dark</button></div>
 </section>
 <section class="group"><div class="group-header"><h2 class="heading">Download</h2><p>Seven files: favicon.ico, PNGs in five sizes and a web manifest.</p></div>
   <div class="button-row"><button class="btn suggested pill" id="zip">Download All as ZIP</button><button class="btn pill" id="ico">favicon.ico Only</button></div>
 </section>
 <section class="group"><div class="group-header"><h2 class="heading">Put this in your page</h2><p>Inside the &lt;head&gt; tag, with the files in your site's top folder.</p></div>
   <pre class="fv-code" id="code"></pre>
-  <div class="button-row" style="margin-top:8px"><button class="btn" data-copy="code">Copy Code</button></div>
+  <div class="button-row" style="margin-top:var(--space-3)"><button class="btn" data-copy="code">Copy Code</button></div>
 </section>
 </div>
 </div>

@@ -9,9 +9,9 @@
 <meta name="description" content="Turn Markdown into HTML with a live preview.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="markdown-to-html">
 <style>.md-frame { width: 100%; height: 420px; border: 1px solid var(--card-border); border-radius: var(--radius-card); background: #fff; }</style>
@@ -34,7 +34,7 @@ Write **Markdown** here and copy the *HTML*.
     <textarea class="view mono" id="out" aria-label="HTML output" rows="18" readonly hidden></textarea>
   </div>
 </div>
-<div class="button-row center" style="margin-top:18px"><button class="btn pill suggested" data-copy="out">Copy HTML</button><button class="btn pill" id="dl">Download HTML</button></div>
+<div class="button-row center" style="margin-top:var(--space-3)"><button class="btn pill suggested" data-copy="out">Copy HTML</button><button class="btn pill" id="dl">Download HTML</button></div>
 </div></main>
 <script>
 (function () {
@@ -44,7 +44,7 @@ Write **Markdown** here and copy the *HTML*.
     if (!window.marked) return;
     var out = window.marked.parse($("#md").value);
     $("#out").value = out;
-    $("#preview").srcdoc = "<!doctype html><meta charset='utf-8'><style>body{font:15px/1.6 system-ui,sans-serif;padding:12px 18px;color:#222}pre,code{background:#f3f3f5}</style>" + out;
+    $("#preview").srcdoc = "<!doctype html><meta charset='utf-8'><style>body{font:15px/1.6 system-ui,sans-serif;padding:12px 16px;color:#222}pre,code{background:#f3f3f5}</style>" + out;
   }
   T.loadScript("vendor/marked.umd.js").then(render);
   T.onInput($("#md"), render, 200);

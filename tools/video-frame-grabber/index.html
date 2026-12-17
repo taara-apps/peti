@@ -9,9 +9,9 @@
 <meta name="description" content="Save still pictures from a video, one at a time or across the whole clip.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="video-frame-grabber">
 <style>
@@ -19,9 +19,9 @@
 .fg-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
 .fg-shot { position: relative; border-radius: 16px; overflow: hidden; background: var(--night); animation: rise var(--duration-normal) var(--ease-standard) both; }
 .fg-shot img { width: 100%; display: block; }
-.fg-shot span { position: absolute; left: 6px; bottom: 6px; padding: 2px 6px; border-radius: 999px; background: rgba(36,31,49,.8); color: #fff; font: 600 11px/1.3 var(--font-mono, monospace); }
+.fg-shot span { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(36,31,49,.8); color: #fff; font: 600 11px/1.3 var(--font-mono, monospace); }
 .fg-shot button { position: absolute; right: 6px; top: 6px; }
-.fg-step { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.fg-step { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 </style>
 <main class="page"><div class="clamp wide">
 <div class="dropzone" id="drop"><span class="dz-title">Drop a video here, or tap to choose one</span><span class="dz-sub">MP4, WebM or MOV. It stays on your device.</span></div>
@@ -43,13 +43,13 @@
   <div class="row"><span class="row-text"><span class="row-title">Format</span></span><span class="row-suffix"><div class="toggle-group" id="fmt"><button data-value="png">PNG</button><button data-value="jpeg">JPG</button><button data-value="webp">WebP</button></div></span></div>
   <label class="row"><span class="row-text"><span class="row-title">Grab one every</span><span class="row-subtitle">Seconds, across the whole video</span></span><span class="row-suffix"><input type="number" id="every" value="5" min="0.5" step="0.5" class="num-entry"></span></label>
 </div></section>
-<div class="button-row" style="margin-top:10px"><button class="btn pill" id="many">Grab Across Video</button><button class="btn pill flat" id="other">Choose Another Video</button></div>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn pill" id="many">Grab Across Video</button><button class="btn pill flat" id="other">Choose Another Video</button></div>
 <p class="caption dim-label" id="status" aria-live="polite"></p>
 </div>
 </div>
 <section class="group" id="shots-g" hidden><div class="group-header"><h2 class="heading">Saved frames</h2><p id="shots-n"></p></div>
 <div class="fg-strip" id="shots"></div>
-<div class="button-row" style="margin-top:10px"><button class="btn suggested pill" id="zip">Download All as ZIP</button><button class="btn pill flat" id="clear">Clear</button></div></section>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn suggested pill" id="zip">Download All as ZIP</button><button class="btn pill flat" id="clear">Clear</button></div></section>
 </div>
 </div></main>
 <script>

@@ -577,7 +577,7 @@ textarea.mono, .mono-area { font-family: var(--font-mono); font-size: 14px; line
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; background: var(--progress-fill); vertical-align: -1px; }
 .legend i.alt { background: var(--star); }
 table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
-table.data th, table.data td { padding: 6px 10px; border-bottom: 1px solid var(--separator); text-align: left; vertical-align: top; }
+table.data th, table.data td { padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--separator); text-align: left; vertical-align: top; }
 table.data th { font-weight: 600; position: sticky; top: 0; background: var(--card-bg); }
 table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table-wrap { max-height: 480px; overflow: auto; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-medium); box-shadow: var(--shadow-1); }
@@ -601,7 +601,7 @@ table.data tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--fi
 .dz-sub { display: block; font-size: 13px; line-height: 18px; color: var(--label-secondary); max-width: 420px; }
 
 /* ---------- Banner ---------- */
-.banner { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: 10px var(--space-2); background: var(--banner-bg); color: var(--label); text-align: center; font-size: 14px; line-height: 20px; border-radius: var(--radius-box); box-shadow: var(--shadow-2), 0 0 0 1px var(--raised-edge, transparent); }
+.banner { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2); background: var(--banner-bg); color: var(--label); text-align: center; font-size: 14px; line-height: 20px; border-radius: var(--radius-box); box-shadow: var(--shadow-2), 0 0 0 1px var(--raised-edge, transparent); }
 .banner.error { background: color-mix(in srgb, var(--error) 14%, var(--bg-view)); }
 .banner.success { background: color-mix(in srgb, var(--success) 16%, var(--bg-view)); }
 
@@ -663,7 +663,7 @@ progress::-moz-progress-bar { background: var(--progress-fill); }
 /* ---------- Home: sidebar, featured tool, tiles (after Taara's Raag) ---------- */
 .home-shell { display: grid; grid-template-columns: minmax(0, 1fr); min-height: calc(100vh - var(--header-bar-height)); }
 .sidebar { display: none; }
-.sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 12px; font-weight: 600; font-size: 18px; }
+.sidebar-brand { display: flex; align-items: center; gap: 12px; padding: 4px 12px 12px; font-weight: 600; font-size: 18px; }
 a.sidebar-brand { color: var(--label); text-decoration: none; }
 .sidebar-label { padding: 16px 12px 8px; font-size: 12px; font-weight: 600; color: var(--label-secondary); }
 .nav-row { display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 12px; border-radius: var(--radius-small); color: var(--label); text-decoration: none; font-size: 14px; font-weight: 500; }
@@ -725,10 +725,10 @@ a.sidebar-brand { color: var(--label); text-decoration: none; }
 /* Sections of tiles: rows with the icon on the left */
 .shelf + .shelf { margin-top: var(--space-4); }
 /* Widgets band on the home page */
-.shelf-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 4px var(--space-2); }
+.shelf-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 0 4px var(--space-2); }
 .shelf-title { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; }
 .shelf-sub { margin: 0; font-size: 13px; color: var(--label-secondary); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr)); gap: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr)); gap: 12px; }
 .tile { display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; align-items: center;
   padding: 12px; border-radius: var(--radius-box); background: var(--card-bg); border: 1px solid var(--card-border); box-shadow: var(--shadow-1);
   color: var(--label); text-decoration: none; min-width: 0; position: relative; overflow: hidden;
@@ -929,7 +929,7 @@ button.thumb { font: inherit; color: inherit; text-align: start; cursor: pointer
 .picked { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
 .picked-swatch { width: 64px; height: 64px; border-radius: var(--radius-box); border: 1px solid var(--card-border); flex: none; }
 .palette { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
-.pal-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--card-bg); font: inherit; font-size: 13px; color: inherit; cursor: pointer; }
+.pal-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--card-bg); font: inherit; font-size: 13px; color: inherit; cursor: pointer; }
 .pal-sw { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); flex: none; }
 .pal-chip .btn.circular { min-width: 24px; min-height: 24px; padding: 0; }
 
@@ -942,7 +942,7 @@ button.thumb { font: inherit; color: inherit; text-align: start; cursor: pointer
 .pg-img canvas { max-width: 100%; max-height: 100%; box-shadow: 0 1px 3px rgba(0,0,0,.25); border-radius: 4px; background: #fff; }
 .pg-img.loading canvas { opacity: .4; }
 .pg-foot { display: flex; align-items: center; justify-content: space-between; min-height: 28px; font-size: 13px; font-variant-numeric: tabular-nums; }
-.pg-num { display: inline-flex; align-items: center; gap: 5px; padding-inline-start: 4px; }
+.pg-num { display: inline-flex; align-items: center; gap: 4px; padding-inline-start: 4px; }
 .pg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .pg-tools { display: flex; }
 .pg-check { position: absolute; top: 8px; inset-inline-end: 8px; width: 22px; height: 22px; border-radius: var(--radius-small); border: 2px solid var(--card-border); background: var(--card-bg); display: grid; place-items: center; color: transparent; }
@@ -1026,7 +1026,7 @@ main:focus { outline: none; }
 .btn.taara-ghost { background: rgba(255,255,255,.1); color: #fff; }
 .btn.taara-ghost:hover { background: rgba(255,255,255,.18); }
 .taara-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
-.taara-app { display: flex; gap: 14px; align-items: center; padding: 16px; border-radius: var(--radius-box); background: var(--card-bg); border: 1px solid var(--card-border); box-shadow: var(--shadow-1); color: inherit; text-decoration: none; transition: background-color var(--duration-normal) var(--ease-standard); }
+.taara-app { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: var(--radius-box); background: var(--card-bg); border: 1px solid var(--card-border); box-shadow: var(--shadow-1); color: inherit; text-decoration: none; transition: background-color var(--duration-normal) var(--ease-standard); }
 a.taara-app:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
 .taara-app img { flex: none; }
 .taara-app span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -1034,9 +1034,9 @@ a.taara-app:hover { background-image: linear-gradient(var(--hover), var(--hover)
 .taara-app em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--label); margin-top: 2px; }
 div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
 .taara-app.here { outline: 2px solid var(--accent-bg); outline-offset: 2px; }
-.taara-note { text-align: center; margin-top: var(--space-3, 18px); }
+.taara-note { text-align: center; margin-top: var(--space-3); }
 @media (max-width: 600px) { .taara-hero { padding: var(--space-4) var(--space-3); } }
-.sidebar-taara { display: flex; align-items: center; gap: 10px; margin: 16px 4px 4px; padding: 12px; border-radius: var(--radius-box); background: var(--card-bg); border: 1px solid var(--card-border); box-shadow: var(--shadow-1); color: var(--label); text-decoration: none; transition: background-color var(--duration-normal) var(--ease-standard); }
+.sidebar-taara { display: flex; align-items: center; gap: 12px; margin: 16px 4px 4px; padding: 12px; border-radius: var(--radius-box); background: var(--card-bg); border: 1px solid var(--card-border); box-shadow: var(--shadow-1); color: var(--label); text-decoration: none; transition: background-color var(--duration-normal) var(--ease-standard); }
 .sidebar-taara:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
 .sidebar-taara span { display: flex; flex-direction: column; min-width: 0; }
 .sidebar-taara b { font-size: 14px; }
@@ -1048,7 +1048,7 @@ div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
 .wm-pick-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .wm-search { flex: 0 1 280px; min-width: 200px; }
 .wm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); gap: 8px; }
-.wm-tile { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px 8px 8px; border-radius: var(--radius-box); border: 1px solid var(--card-border); background: var(--card-bg); box-shadow: var(--shadow-1); color: var(--label); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; transition: background-color var(--duration-normal) var(--ease-standard); animation: rise var(--duration-normal) var(--ease-standard) both; animation-delay: calc(var(--i, 0) * 18ms); }
+.wm-tile { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px 8px 8px; border-radius: var(--radius-box); border: 1px solid var(--card-border); background: var(--card-bg); box-shadow: var(--shadow-1); color: var(--label); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; transition: background-color var(--duration-normal) var(--ease-standard); animation: rise var(--duration-normal) var(--ease-standard) both; animation-delay: calc(var(--i, 0) * 18ms); }
 .wm-tile span { min-width: 0; line-height: 18px; overflow-wrap: anywhere; }
 .wm-tile .tool-icon { flex: none; }
 .wm-tile:not([aria-selected="true"]):hover { background-image: linear-gradient(var(--hover), var(--hover)); }
@@ -1063,14 +1063,14 @@ div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
 }
 .wm-actions { margin-top: 12px; }
 .wm-stage { border-radius: var(--radius-box); box-shadow: var(--shadow-1); border: 1px solid var(--card-border); overflow: hidden; background: var(--card-bg); }
-.wm-page-bar { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-bottom: 1px solid var(--card-border); background: var(--card-bg); }
+.wm-page-bar { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-bottom: 1px solid var(--card-border); background: var(--card-bg); }
 .wm-page-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--card-border); }
-.wm-page-bar span { margin-left: 10px; font-size: 12px; color: var(--label-secondary); }
+.wm-page-bar span { margin-left: 12px; font-size: 12px; color: var(--label-secondary); }
 .wm-page { padding: var(--space-3); background: var(--bg-window); transition: background-color var(--duration-normal); }
 .wm-page.light { background: #f1f3f5; }
 .wm-page.dark { background: #000000; }
-.wm-lines { display: grid; gap: 8px; margin: 4px 0 18px; }
-.wm-lines + .wm-frame-host + .wm-lines { margin: 18px 0 4px; }
+.wm-lines { display: grid; gap: 8px; margin: 4px 0 16px; }
+.wm-lines + .wm-frame-host + .wm-lines { margin: 16px 0 4px; }
 .wm-lines b, .wm-lines i { display: block; height: 10px; border-radius: 999px; background: rgba(128,128,140,.22); }
 .wm-lines b { width: 45%; height: 16px; background: rgba(128,128,140,.32); }
 .wm-lines i.short { width: 60%; }
@@ -1095,9 +1095,9 @@ div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
 .sk-btn[aria-pressed="true"], .sk-btn[aria-pressed="true"]:hover { background: var(--accent-bg); color: var(--on-accent); }
 .sk-btn .icon { width: 18px; height: 18px; }
 .sk-sep { flex: none; width: 1px; align-self: stretch; margin: 4px 3px; background: var(--separator); }
-.sk-panel { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-surface); box-shadow: var(--shadow-2); }
+.sk-panel { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-surface); box-shadow: var(--shadow-2); }
 .sk-panel[hidden] { display: none; }
-.sk-panel.compact { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; box-shadow: none; }
+.sk-panel.compact { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; box-shadow: none; }
 .sk-sec-title { font-size: 12px; font-weight: 600; color: var(--label-secondary); margin-bottom: 4px; }
 .sk-swatches { display: flex; flex-wrap: wrap; gap: 4px; max-width: 232px; }
 .sk-swatch { position: relative; width: 24px; height: 24px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--label) 18%, transparent); background: var(--c, transparent); cursor: pointer; padding: 0; }
@@ -1110,7 +1110,7 @@ div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
 .sk-choice > button { min-height: 26px; padding: 0 8px; font-size: 13px; }
 .sk-choice > button .icon { width: 16px; height: 16px; vertical-align: -3px; }
 /* A one-line options bar: only the main options, the rest behind More Options. */
-.sk-panel.row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.sk-panel.row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
 .sk-panel.row:not(.more-open) { height: 36px; flex-wrap: nowrap; }
 .sk-panel.row .sk-sec { flex: none; display: flex; align-items: center; position: relative; }
 .sk-panel.row .sk-sec-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1131,3 +1131,14 @@ div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
 .sk-stage { position: relative; }
 .sk-stage canvas { display: block; outline: none; }
 .status-icon { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+/* A heading at the top of a wrapper block lines up like a group heading. */
+:where(.clamp, .pane-in, .pane-out) > div > h2.heading:first-child { margin: var(--space-3) 0 var(--space-1); padding: 0 var(--space-1); }
+/* Phones: every control is at least 44 px to touch (Taara UI accessibility checklist).
+   Small buttons keep their look and get a larger invisible hit area. */
+@media (pointer: coarse) {
+  :root { --button-height: 44px; --control-height: 44px; --entry-height: 44px; }
+  .btn.icon-only, .btn.circular { width: 44px; }
+  .sk-btn, .sk-row .sk-btn { width: 44px; min-height: 44px; }
+  .btn.small, .chip, .home-filters .toggle-group > button { position: relative; }
+  .btn.small::after, .chip::after, .home-filters .toggle-group > button::after { content: ""; position: absolute; inset: -6px -2px; }
+}

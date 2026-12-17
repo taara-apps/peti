@@ -9,30 +9,30 @@
 <meta name="description" content="Count anything with big buttons, several counters and goals.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="tally-counter">
 <style>
 .tc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; }
-.tc { position: relative; border-radius: 16px; background: var(--card-bg); border: 1px solid var(--card-border); padding: 14px; display: flex; flex-direction: column; gap: 10px; animation: rise var(--duration-normal) var(--ease-standard) both; overflow: hidden; }
+.tc { position: relative; border-radius: 16px; background: var(--card-bg); border: 1px solid var(--card-border); padding: 16px; display: flex; flex-direction: column; gap: 12px; animation: rise var(--duration-normal) var(--ease-standard) both; overflow: hidden; }
 .tc input.name { border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--label); padding: 2px 0; min-width: 0; }
 .tc .n { font-size: 52px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .tc .n.bump { animation: pop var(--duration-normal) var(--ease-standard) var(--ease-spring); }
 .tc .plus { height: 64px; border-radius: 999px; border: 0; background: var(--c); color: #fff; font-size: 30px; font-weight: 800; cursor: pointer; transition: transform var(--duration-normal) var(--ease-standard), filter var(--duration-normal) var(--ease-standard); }
 .tc .plus:active { transform: scale(.96); }
 .tc .plus:hover { filter: brightness(1.06); }
-.tc .row2 { display: flex; gap: 6px; justify-content: space-between; align-items: center; position: relative; }
+.tc .row2 { display: flex; gap: 8px; justify-content: space-between; align-items: center; position: relative; }
 .tc .bar { height: 6px; border-radius: 999px; background: var(--entry-bg); overflow: hidden; }
 .tc .bar i { display: block; height: 100%; background: var(--c); width: 0; transition: width var(--duration-normal) var(--ease-standard) var(--ease-out); }
-.tc .row2 label { display: inline-flex; align-items: center; gap: 6px; }
+.tc .row2 label { display: inline-flex; align-items: center; gap: 8px; }
 .tc .goal { width: 74px; height: 30px; border: 0; border-radius: 8px; background: var(--entry-bg); color: var(--label); font: inherit; font-size: 14px; padding: 0 8px; text-align: center; }
 </style>
 <main class="page"><div class="clamp wide">
 <div class="button-row center" style="margin-bottom:14px"><button class="btn pill flat" id="csv">Download CSV</button><button class="btn pill" id="zero">Set All to 0</button><button class="btn pill suggested" id="add">Add Counter</button></div>
 <div class="tc-grid" id="grid"></div>
-<p class="caption dim-label" style="margin-top:14px">Keys: Space or + adds to the first counter, − takes one off. Counts stay on this device.</p>
+<p class="caption dim-label" style="margin-top:var(--space-1)">Keys: Space or + adds to the first counter, − takes one off. Counts stay on this device.</p>
 </div></main>
 <script>
 (function () {

@@ -9,9 +9,9 @@
 <meta name="description" content="Encode and decode Base64 text and files.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="base64">
 <main class="page"><div class="clamp wide">
@@ -23,11 +23,11 @@
 </div></section>
 <h2 class="heading" id="in-label">Text</h2>
 <textarea class="view mono" id="in" aria-label="Input" rows="8" spellcheck="false">Hello, world!</textarea>
-<div class="button-row" style="margin-top:8px"><button class="btn" id="file">Encode a File…</button></div>
-<h2 class="heading" id="out-label" style="margin-top:18px">Base64</h2>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn" id="file">Encode a File…</button></div>
+<h2 class="heading" id="out-label" style="margin-top:var(--space-3)">Base64</h2>
 <textarea class="view mono" id="out" aria-label="Output" rows="8" readonly spellcheck="false"></textarea>
-<div class="button-row" style="margin-top:8px"><button class="btn" data-copy="out">Copy Result</button><button class="btn" id="dl" hidden>Download Decoded File</button></div>
-<div id="img-wrap" class="preview-area checker" style="margin-top:12px" hidden><img id="img" alt="Decoded picture" style="max-width:100%"></div>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn" data-copy="out">Copy Result</button><button class="btn" id="dl" hidden>Download Decoded File</button></div>
+<div id="img-wrap" class="preview-area checker" style="margin-top:var(--space-3)" hidden><img id="img" alt="Decoded picture" style="max-width:100%"></div>
 </div></main>
 <script>
 (function () {

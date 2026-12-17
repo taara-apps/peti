@@ -9,9 +9,9 @@
 <meta name="description" content="Write a regular expression and see every match light up.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="regex-tester">
 <main class="page"><div class="clamp xl split">
@@ -29,11 +29,11 @@
     <textarea class="view mono" id="text" aria-label="Test text" rows="10" spellcheck="false" style="position:relative;background:transparent">Write to anna@example.com or team@peti.com.
 Old address: bob@mail.org</textarea>
   </div>
-  <section class="group" style="margin-top:14px"><div class="group-header"><h2 class="heading">Replace</h2></div><div class="boxed-list">
+  <section class="group" style="margin-top:var(--space-3)"><div class="group-header"><h2 class="heading">Replace</h2></div><div class="boxed-list">
     <label class="row"><span class="row-text"><span class="row-title">Replace with</span><span class="row-subtitle">Use $1, $2 for groups, $&amp; for the whole match</span></span><span class="row-suffix grow"><input type="text" id="rep" class="mono" value="$1 at $2"></span></label>
   </div></section>
   <textarea class="view mono" id="replaced" aria-label="Text after replace" rows="4" readonly></textarea>
-  <div class="button-row" style="margin-top:8px"><button class="btn" data-copy="replaced">Copy Result</button></div>
+  <div class="button-row" style="margin-top:var(--space-3)"><button class="btn" data-copy="replaced">Copy Result</button></div>
 </div>
 <div class="pane-out">
   <section class="group" id="matches"><div class="group-header"><h2 class="heading">Matches</h2></div><div class="boxed-list"></div></section>

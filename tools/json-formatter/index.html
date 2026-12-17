@@ -9,23 +9,23 @@
 <meta name="description" content="Format, check and minify JSON.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="json-formatter">
 <main class="page"><div class="clamp wide">
 <textarea class="view mono" id="in" aria-label="JSON input" rows="14" spellcheck="false" placeholder="Paste JSON here.">{"name":"Peti","tools":["barcode","qr"],"free":true,"version":1.2}</textarea>
-<div class="button-row" style="margin-top:12px;flex-wrap:wrap">
+<div class="button-row" style="margin-top:var(--space-3);flex-wrap:wrap">
   <button class="btn suggested" id="fmt">Format</button>
   <button class="btn" id="min">Minify</button>
   <button class="btn" id="sort">Sort Keys</button>
   <select class="entry" id="indent" aria-label="Indent" title="Indent" style="width:auto"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tabs</option></select>
   <button class="btn" id="open">Open File…</button>
 </div>
-<div class="banner" id="status" style="margin-top:12px">Paste JSON and press Format.</div>
-<textarea class="view mono" id="out" aria-label="Output" rows="16" readonly spellcheck="false" style="margin-top:12px"></textarea>
-<div class="button-row" style="margin-top:12px"><button class="btn" data-copy="out">Copy Result</button><button class="btn" id="dl">Download</button></div>
+<div class="banner" id="status" style="margin-top:var(--space-3)">Paste JSON and press Format.</div>
+<textarea class="view mono" id="out" aria-label="Output" rows="16" readonly spellcheck="false" style="margin-top:var(--space-3)"></textarea>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn" data-copy="out">Copy Result</button><button class="btn" id="dl">Download</button></div>
 </div></main>
 <script>
 (function () {

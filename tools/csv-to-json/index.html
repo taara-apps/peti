@@ -9,9 +9,9 @@
 <meta name="description" content="Turn CSV rows into JSON, or JSON back into CSV.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="csv-to-json">
 <main class="page"><div class="clamp wide">
@@ -25,10 +25,10 @@
 <textarea class="view mono" id="in" aria-label="CSV input" rows="10" spellcheck="false">name,city,age
 Asha,Ottawa,31
 Ben,"Toronto, ON",27</textarea>
-<div class="button-row" style="margin-top:8px"><button class="btn" id="open">Open File…</button></div>
-<div class="banner" id="status" style="margin-top:12px" hidden></div>
-<textarea class="view mono" id="out" aria-label="JSON output" rows="12" readonly spellcheck="false" style="margin-top:12px"></textarea>
-<div class="button-row" style="margin-top:8px"><button class="btn" data-copy="out">Copy Result</button><button class="btn" id="dl">Download</button></div>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn" id="open">Open File…</button></div>
+<div class="banner" id="status" style="margin-top:var(--space-3)" hidden></div>
+<textarea class="view mono" id="out" aria-label="JSON output" rows="12" readonly spellcheck="false" style="margin-top:var(--space-3)"></textarea>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn" data-copy="out">Copy Result</button><button class="btn" id="dl">Download</button></div>
 </div></main>
 <script>
 (function () {

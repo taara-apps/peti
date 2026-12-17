@@ -9,24 +9,24 @@
 <meta name="description" content="Look for dead pixels with full screen colours, and check grey steps and refresh rate.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="screen-test">
 <style>
-.sc-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: 10px; }
-.sc-sw { height: 84px; border-radius: 16px; border: 1px solid var(--card-border); cursor: pointer; display: flex; align-items: flex-end; padding: 8px 10px; font: 600 13px/1 Inter, system-ui, sans-serif; transition: transform var(--duration-normal) var(--ease-standard) var(--ease-spring); }
+.sc-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: 12px; }
+.sc-sw { height: 84px; border-radius: 16px; border: 1px solid var(--card-border); cursor: pointer; display: flex; align-items: flex-end; padding: 8px 12px; font: 600 13px/1 Inter, system-ui, sans-serif; transition: transform var(--duration-normal) var(--ease-standard) var(--ease-spring); }
 .sc-sw:hover { transform: translateY(-2px); }
 .sc-full { position: fixed; inset: 0; z-index: 9999; cursor: none; }
-.sc-full .hint { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 14px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font: 600 13px/1.2 Inter, system-ui, sans-serif; transition: opacity var(--duration-normal) var(--ease-standard); }
+.sc-full .hint { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 16px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font: 600 13px/1.2 Inter, system-ui, sans-serif; transition: opacity var(--duration-normal) var(--ease-standard); }
 .sc-steps { display: flex; height: 54px; border-radius: 12px; overflow: hidden; }
 .sc-steps span { flex: 1; }
 </style>
 <main class="page"><div class="clamp wide">
 <section class="group"><div class="group-header"><h2 class="heading">Dead pixel and colour test</h2><p>Pick a colour to fill the whole screen. Look closely for dots that stay black, white or one colour. Click or use the arrow keys for the next colour, and Esc to leave.</p></div>
 <div class="sc-swatches" id="sw"></div>
-<div class="button-row" style="margin-top:12px"><button class="btn pill suggested" id="run">Start Full Screen Test</button></div></section>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn pill suggested" id="run">Start Full Screen Test</button></div></section>
 <section class="group"><div class="group-header"><h2 class="heading">Grey steps</h2><p>You should see 16 separate steps. If the darkest or lightest look the same, your brightness or contrast may be set too high or too low.</p></div>
 <div class="sc-steps" id="steps" aria-hidden="true"></div></section>
 <section class="group"><div class="group-header"><h2 class="heading">Your screen</h2></div><div class="boxed-list">

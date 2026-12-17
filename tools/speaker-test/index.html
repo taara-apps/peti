@@ -9,14 +9,14 @@
 <meta name="description" content="Play sound on the left, the right or both speakers, or a tone sweep.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="speaker-test">
 <style>
 .sp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.sp { border-radius: 16px; padding: 18px; background: var(--card-bg); border: 1px solid var(--card-border); text-align: center; cursor: pointer; font: inherit; color: var(--label); transition: transform var(--duration-normal) var(--ease-standard), border-color var(--duration-normal) var(--ease-standard); }
+.sp { border-radius: 16px; padding: 16px; background: var(--card-bg); border: 1px solid var(--card-border); text-align: center; cursor: pointer; font: inherit; color: var(--label); transition: transform var(--duration-normal) var(--ease-standard), border-color var(--duration-normal) var(--ease-standard); }
 .sp:hover { transform: translateY(-2px); }
 .sp svg { width: 84px; height: 84px; display: block; margin: 0 auto 8px; }
 .sp .cone { fill: var(--label); } .sp .ring { fill: none; stroke: var(--card-border); stroke-width: 6; transition: stroke var(--duration-normal) var(--ease-standard); }
@@ -32,7 +32,7 @@
   <button class="sp" data-pan="-1"><svg viewBox="0 0 84 84" aria-hidden="true"><circle class="ring" cx="42" cy="42" r="36"/><circle class="cone" cx="42" cy="42" r="18"/><circle cx="42" cy="42" r="6" fill="#f6d32d"/></svg><b>Left</b></button>
   <button class="sp" data-pan="1"><svg viewBox="0 0 84 84" aria-hidden="true"><circle class="ring" cx="42" cy="42" r="36"/><circle class="cone" cx="42" cy="42" r="18"/><circle cx="42" cy="42" r="6" fill="#f6d32d"/></svg><b>Right</b></button>
 </div>
-<div class="button-row center" style="margin-top:12px"><button class="btn pill suggested" id="both">Play Both</button><button class="btn pill" id="sweep">Play a Sweep</button><button class="btn pill flat" id="stop">Stop</button></div>
+<div class="button-row center" style="margin-top:var(--space-3)"><button class="btn pill suggested" id="both">Play Both</button><button class="btn pill" id="sweep">Play a Sweep</button><button class="btn pill flat" id="stop">Stop</button></div>
 </section>
 <section class="group"><div class="group-header"><h2 class="heading">Sound</h2></div><div class="boxed-list">
   <label class="row"><span class="row-text"><span class="row-title">Pitch</span><span class="row-subtitle">Hertz</span></span><span class="row-suffix grow"><input type="range" id="f" min="60" max="2000" value="440" aria-label="Pitch"><span class="mono" id="fv" style="min-width:64px;text-align:right">440 Hz</span></span></label>

@@ -9,16 +9,16 @@
 <meta name="description" content="Remove the paper and shadows from a photo of your signature so only the ink is left.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="signature-cleaner">
 <style>
-.sc-view { min-height: 220px; border-radius: 12px; display: grid; place-items: center; padding: 14px; background: repeating-conic-gradient(#e6e6e6 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.sc-view { min-height: 220px; border-radius: 12px; display: grid; place-items: center; padding: 16px; background: repeating-conic-gradient(#e6e6e6 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
 .sc-view canvas, .sc-view img { max-width: 100%; max-height: 340px; display: block; }
-.paper { border-radius: 12px; background: #fff; color: #333; padding: 14px 18px; font-size: 13px; border: 1px solid var(--card-border); margin-top: 12px; }
-.paper .sig-line { display: flex; align-items: flex-end; gap: 8px; margin-top: 6px; }
+.paper { border-radius: 12px; background: #fff; color: #333; padding: 16px 16px; font-size: 13px; border: 1px solid var(--card-border); margin-top: 12px; }
+.paper .sig-line { display: flex; align-items: flex-end; gap: 8px; margin-top: 8px; }
 .paper .sig-slot { flex: 1; border-bottom: 1px solid #333; min-height: 60px; display: flex; align-items: flex-end; }
 .paper img { max-height: 70px; max-width: 100%; margin-bottom: -8px; display: block; }
 .inks { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -36,7 +36,7 @@
   <button data-value="before">Original</button>
 </div></div>
 <div class="sc-view"><canvas role="img" aria-label="Signature with the paper removed" id="cv"></canvas><canvas role="img" aria-label="Original photo" id="orig" hidden></canvas></div>
-<p class="caption dim-label" id="info" style="text-align:center;margin-top:6px"></p>
+<p class="caption dim-label" id="info" style="text-align:center;margin-top:var(--space-1)"></p>
 <div class="paper" aria-hidden="true"><div>Please sign below.</div><div class="sig-line"><span>Signed</span><div class="sig-slot" id="slot"></div></div></div>
 <section class="group"><div class="boxed-list">
   <label class="row"><span class="row-text"><span class="row-title">Strength</span><span class="row-subtitle">Raise it if paper still shows. Lower it if the ink breaks up.</span></span><span class="row-suffix"><input type="range" id="th" min="20" max="90" value="55" style="width:160px" aria-label="Strength"></span></label>
@@ -47,7 +47,7 @@
   <label class="row"><span class="row-text"><span class="row-title">Darker ink</span><span class="row-subtitle">Makes thin or faint lines stronger.</span></span><span class="switch"><input type="checkbox" id="bold"><span></span></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Trim empty space</span></span><span class="switch"><input type="checkbox" id="trim" checked><span></span></span></label>
 </div></section>
-<div class="button-row center" style="margin-top:18px"><button class="btn pill flat" id="other">Open Another…</button><button class="btn pill" id="copyimg">Copy Image</button><button class="btn pill suggested" id="save">Download PNG</button></div>
+<div class="button-row center" style="margin-top:var(--space-3)"><button class="btn pill flat" id="other">Open Another…</button><button class="btn pill" id="copyimg">Copy Image</button><button class="btn pill suggested" id="save">Download PNG</button></div>
 </div>
 </div></main>
 <script>

@@ -448,7 +448,7 @@
      closes it on Escape and makes the page behind it inert. */
   function dialog(title, bodyHtml, buttons) {
     var opener = document.activeElement, n = ++dialogCount;
-    var host = h('<dialog class="dialog-scrim" aria-labelledby="dlg-title-' + n + '"><div class="dialog"><h2 class="title-2" id="dlg-title-' + n + '"></h2><div class="dialog-body"></div><div class="button-row center" style="margin-top:18px"></div></div></dialog>');
+    var host = h('<dialog class="dialog-scrim" aria-labelledby="dlg-title-' + n + '"><div class="dialog"><h2 class="title-2" id="dlg-title-' + n + '"></h2><div class="dialog-body"></div><div class="button-row center" style="margin-top:var(--space-4)"></div></div></dialog>');
     host.querySelector("h2").textContent = title;
     host.querySelector(".dialog-body").innerHTML = bodyHtml;
     var native = typeof host.showModal === "function", done = false;

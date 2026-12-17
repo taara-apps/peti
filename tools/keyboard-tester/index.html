@@ -9,14 +9,14 @@
 <meta name="description" content="Press every key and see which ones work, with a live layout and key codes.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="keyboard-tester">
 <style>
-.kb { display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 16px; background: var(--night); overflow-x: auto; }
-.kb .r { display: flex; gap: 5px; }
+.kb { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 16px; background: var(--night); overflow-x: auto; }
+.kb .r { display: flex; gap: 4px; }
 .kb .k { flex: 0 0 auto; width: 44px; height: 42px; border-radius: 8px; background: #3d3846; color: #deddda; font: 600 12px/1 var(--font-sans); display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #1a1623; transition: background-color var(--duration-normal) var(--ease-standard), color var(--duration-normal); user-select: none; white-space: nowrap; }
 .kb .k.w15 { width: 68px; } .kb .k.w175 { width: 80px; } .kb .k.w2 { width: 92px; } .kb .k.w225 { width: 104px; } .kb .k.w275 { width: 128px; } .kb .k.space { width: 280px; }
 .kb .k.seen { background: #8ff0a4; color: #241f31; }
@@ -26,7 +26,7 @@
 .kb-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 </style>
 <main class="page"><div class="clamp wide">
-<p class="caption dim-label" style="margin-bottom:12px">Press each key on your keyboard. Keys you have pressed turn gold, and a key held down turns orange. Some keys, such as the Windows key or Fn, are taken by your system and may not show.</p>
+<p class="caption dim-label" style="margin-bottom:var(--space-2)">Press each key on your keyboard. Keys you have pressed turn gold, and a key held down turns orange. Some keys, such as the Windows key or Fn, are taken by your system and may not show.</p>
 <div class="kb-wrap"><div class="kb" id="kb" aria-hidden="true"></div></div>
 <section class="group"><div class="view-box"><div class="kb-last" id="last" aria-live="polite">Press any key</div>
 <div class="kb-meta">
@@ -35,7 +35,7 @@
   <div><span class="caption dim-label">Keys tested</span><div id="m-count">0</div></div>
   <div><span class="caption dim-label">Held down now</span><div class="mono" id="m-held">–</div></div>
 </div></div></section>
-<div class="button-row" style="margin-top:12px"><button class="btn pill" id="reset">Start Again</button></div>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn pill" id="reset">Start Again</button></div>
 <section class="group" id="hist-g"><div class="group-header"><h2 class="heading">Keys pressed, newest first</h2></div><div class="boxed-list"></div></section>
 </div></main>
 <script>

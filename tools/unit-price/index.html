@@ -9,18 +9,18 @@
 <meta name="description" content="Compare packs of different sizes and see which one costs less for the same amount.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="unit-price">
 <style>
-.up-item { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) auto auto; gap: 8px; align-items: center; padding: 10px 12px; }
+.up-item { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) auto auto; gap: 8px; align-items: center; padding: 12px 12px; }
 .up-item + .up-item { border-top: 1px solid var(--card-border); }
 .up-item input, .up-item select { width: 100%; min-width: 0; }
 .up-item .up-n { font-weight: 700; width: 22px; text-align: center; color: var(--label-secondary); }
 .up-head { font-size: 12px; color: var(--label-secondary); padding: 8px 12px 0; display: grid; grid-template-columns: 22px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) 44px; gap: 8px; }
-.up-bars { display: grid; gap: 10px; }
+.up-bars { display: grid; gap: 12px; }
 .up-bar { display: grid; gap: 4px; }
 .up-bar .t { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
 .up-bar .t b { font-variant-numeric: tabular-nums; }
@@ -43,7 +43,7 @@
   <div class="up-head"><span></span><span class="h-nm">Name</span><span>Price</span><span>Amount</span><span></span></div>
   <div id="items"></div>
 </div>
-<div class="button-row" style="margin-top:10px"><button class="btn pill" id="add">Add Item</button></div>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn pill" id="add">Add Item</button></div>
 </div>
 <div class="pane-out">
 <div class="card big-result"><div class="caption dim-label">Best value</div><div class="value" id="best">–</div><div class="caption dim-label" id="best-sub"></div></div>

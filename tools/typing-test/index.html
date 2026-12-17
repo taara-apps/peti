@@ -9,9 +9,9 @@
 <meta name="description" content="Check typing speed and accuracy, with a speed chart and missed keys.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="typing-test">
 <style>
@@ -24,8 +24,8 @@
 .prog { height: 6px; border-radius: 999px; background: var(--progress-track); overflow: hidden; margin-top: 8px; }
 .prog span { display: block; height: 100%; background: var(--progress-fill); width: 0; transition: width .25s linear; }
 #chart { width: 100%; height: 160px; display: block; }
-.keys { display: flex; flex-wrap: wrap; gap: 6px; }
-.keys span { padding: 4px 10px; border-radius: 8px; background: color-mix(in srgb, var(--error) 14%, transparent); font-family: var(--font-mono, ui-monospace, monospace); font-weight: 700; }
+.keys { display: flex; flex-wrap: wrap; gap: 8px; }
+.keys span { padding: 4px 12px; border-radius: 8px; background: color-mix(in srgb, var(--error) 14%, transparent); font-family: var(--font-mono, ui-monospace, monospace); font-weight: 700; }
 </style>
 <main class="page"><div class="clamp">
 <div class="toggle-wrap"><div class="toggle-group" id="len" aria-label="Test length">
@@ -41,8 +41,8 @@
   <div class="stat"><span class="stat-value" id="best">–</span><span class="stat-label">Your best</span></div>
 </div><div class="prog" aria-hidden="true"><span id="bar"></span></div></section>
 <div class="card" style="padding:18px"><div id="passage" aria-hidden="true"></div></div>
-<textarea class="view" id="input" aria-label="Type the text shown above" rows="2" style="margin-top:12px" placeholder="Start typing here. The clock starts with your first key." spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
-<div class="button-row center" style="margin-top:12px"><button class="btn pill" id="restart">New Text</button><button class="btn pill flat" id="again">Same Text Again</button></div>
+<textarea class="view" id="input" aria-label="Type the text shown above" rows="2" style="margin-top:var(--space-3)" placeholder="Start typing here. The clock starts with your first key." spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+<div class="button-row center" style="margin-top:var(--space-3)"><button class="btn pill" id="restart">New Text</button><button class="btn pill flat" id="again">Same Text Again</button></div>
 <p class="caption dim-label" style="text-align:center">Press Tab then Enter to start over. Words per minute counts 5 correct characters as one word.</p>
 <section class="group" id="result" hidden>
   <div class="group-header"><h2 class="heading">Result</h2><p id="summary"></p></div>
@@ -52,8 +52,8 @@
     <div class="stat"><span class="stat-value" id="r-err">0</span><span class="stat-label">Errors</span></div>
     <div class="stat"><span class="stat-value" id="r-cons">–</span><span class="stat-label">Steadiness</span></div>
   </div>
-  <div class="card" style="padding:10px;margin-top:12px"><canvas id="chart" role="img" aria-label="Speed over time"></canvas></div>
-  <div id="miss-g" hidden style="margin-top:12px"><p class="caption">Keys you missed most</p><div class="keys" id="keys"></div></div>
+  <div class="card" style="padding:10px;margin-top:var(--space-3)"><canvas id="chart" role="img" aria-label="Speed over time"></canvas></div>
+  <div id="miss-g" hidden style="margin-top:var(--space-3)"><p class="caption">Keys you missed most</p><div class="keys" id="keys"></div></div>
 </section>
 <section class="group"><div class="group-header"><h2 class="heading">Text</h2></div><div class="boxed-list">
   <label class="row"><span class="row-text"><span class="row-title">Kind</span></span><span class="row-suffix"><select id="kind" aria-label="Kind of text"><option value="words">Common words</option><option value="sentences">Sentences</option><option value="numbers">Words and numbers</option><option value="custom">My own text</option></select></span></label>
