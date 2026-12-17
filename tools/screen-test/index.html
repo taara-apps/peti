@@ -9,17 +9,17 @@
 <meta name="description" content="Look for dead pixels with full screen colours, and check grey steps and refresh rate.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217d">
-<script src="../../assets/js/registry.js?v=20261217d"></script>
-<script src="../../assets/js/core.js?v=20261217d"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217e">
+<script src="../../assets/js/registry.js?v=20261217e"></script>
+<script src="../../assets/js/core.js?v=20261217e"></script>
 </head>
 <body data-tool="screen-test">
 <style>
 .sc-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: 10px; }
-.sc-sw { height: 84px; border-radius: 14px; border: 1px solid var(--card-border); cursor: pointer; display: flex; align-items: flex-end; padding: 8px 10px; font: 600 13px/1 Inter, system-ui, sans-serif; transition: transform .25s var(--ease-spring); }
+.sc-sw { height: 84px; border-radius: 16px; border: 1px solid var(--card-border); cursor: pointer; display: flex; align-items: flex-end; padding: 8px 10px; font: 600 13px/1 Inter, system-ui, sans-serif; transition: transform var(--duration-normal) var(--ease-standard) var(--ease-spring); }
 .sc-sw:hover { transform: translateY(-2px); }
 .sc-full { position: fixed; inset: 0; z-index: 9999; cursor: none; }
-.sc-full .hint { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 14px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font: 600 13px/1.2 Inter, system-ui, sans-serif; transition: opacity .6s; }
+.sc-full .hint { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 14px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font: 600 13px/1.2 Inter, system-ui, sans-serif; transition: opacity var(--duration-normal) var(--ease-standard); }
 .sc-steps { display: flex; height: 54px; border-radius: 12px; overflow: hidden; }
 .sc-steps span { flex: 1; }
 </style>

@@ -9,18 +9,18 @@
 <meta name="description" content="Press every key and see which ones work, with a live layout and key codes.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217d">
-<script src="../../assets/js/registry.js?v=20261217d"></script>
-<script src="../../assets/js/core.js?v=20261217d"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217e">
+<script src="../../assets/js/registry.js?v=20261217e"></script>
+<script src="../../assets/js/core.js?v=20261217e"></script>
 </head>
 <body data-tool="keyboard-tester">
 <style>
-.kb { display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 16px; background: #241f31; overflow-x: auto; }
+.kb { display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 16px; background: var(--night); overflow-x: auto; }
 .kb .r { display: flex; gap: 5px; }
-.kb .k { flex: 0 0 auto; width: 44px; height: 42px; border-radius: 8px; background: #3d3846; color: #deddda; font: 600 12px/1 Inter, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #1a1623; transition: background .25s, color .25s, transform .08s; user-select: none; white-space: nowrap; }
+.kb .k { flex: 0 0 auto; width: 44px; height: 42px; border-radius: 8px; background: #3d3846; color: #deddda; font: 600 12px/1 var(--font-sans); display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #1a1623; transition: background-color var(--duration-normal) var(--ease-standard), color var(--duration-normal); user-select: none; white-space: nowrap; }
 .kb .k.w15 { width: 68px; } .kb .k.w175 { width: 80px; } .kb .k.w2 { width: 92px; } .kb .k.w225 { width: 104px; } .kb .k.w275 { width: 128px; } .kb .k.space { width: 280px; }
-.kb .k.seen { background: #f6d32d; color: #241f31; }
-.kb .k.down { background: #ffa348; color: #241f31; transform: translateY(2px); box-shadow: 0 1px 0 #1a1623; }
+.kb .k.seen { background: #8ff0a4; color: #241f31; }
+.kb .k.down { background: #ffffff; color: #241f31; transform: translateY(2px); box-shadow: 0 1px 0 #1a1623; transition: none; }
 .kb-wrap { overflow-x: auto; padding-bottom: 4px; }
 .kb-last { font: 700 clamp(1.6rem, 6vw, 2.4rem)/1.2 var(--font-mono, monospace); text-align: center; padding: 12px; }
 .kb-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }

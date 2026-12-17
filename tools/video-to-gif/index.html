@@ -9,22 +9,22 @@
 <meta name="description" content="Turn a short part of a video into an animated GIF.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217d">
-<script src="../../assets/js/registry.js?v=20261217d"></script>
-<script src="../../assets/js/core.js?v=20261217d"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217e">
+<script src="../../assets/js/registry.js?v=20261217e"></script>
+<script src="../../assets/js/core.js?v=20261217e"></script>
 </head>
 <body data-tool="video-to-gif">
 <style>
-.vg-video { width: 100%; max-height: 52vh; border-radius: 14px; background: #241f31; display: block; }
+.vg-video { width: 100%; max-height: 52vh; border-radius: 16px; background: #241f31; display: block; }
 .vg-range { position: relative; height: 34px; margin-top: 10px; }
 .vg-range input[type=range] { position: absolute; inset: 0; width: 100%; pointer-events: none; background: none; -webkit-appearance: none; appearance: none; }
 .vg-range input[type=range]::-webkit-slider-thumb { pointer-events: auto; }
 .vg-range input[type=range]::-moz-range-thumb { pointer-events: auto; }
-.vg-track { position: absolute; left: 0; right: 0; top: 15px; height: 4px; border-radius: 2px; background: var(--entry-bg); }
-.vg-track i { position: absolute; top: 0; bottom: 0; background: #f6d32d; border-radius: 2px; }
+.vg-track { position: absolute; left: 0; right: 0; top: 15px; height: 4px; border-radius: 4px; background: var(--entry-bg); }
+.vg-track i { position: absolute; top: 0; bottom: 0; background: var(--accent-bg); border-radius: 4px; }
 .vg-out img { max-width: 100%; border-radius: 12px; display: block; margin: 0 auto; image-rendering: auto; }
 .vg-bar { height: 8px; border-radius: 4px; background: var(--entry-bg); overflow: hidden; }
-.vg-bar i { display: block; height: 100%; width: 0; background: #f6d32d; transition: width .15s; }
+.vg-bar i { display: block; height: 100%; width: 0; background: var(--progress-fill); transition: width var(--duration-normal) linear; }
 </style>
 <main class="page"><div class="clamp wide">
 <div class="dropzone" id="drop"><span class="dz-title">Drop a video here, or tap to choose one</span><span class="dz-sub">MP4, WebM or MOV. Short clips work best. It stays on your device.</span></div>
