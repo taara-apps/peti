@@ -493,9 +493,8 @@
       '<h2 class="title-1">' + esc(S.name) + "</h2>" +
       '<p class="about-dev">' + esc(S.developer || "Taara") + "</p>" +
       '<button class="btn pill small about-version" type="button" data-page="news" aria-label="Version ' + esc(S.version || "") + ', what is new">' + esc(S.version || "") + "</button></div>" +
-      list([link(A.website || S.url, "Website", "Taara"), link(A.issues, "Report an Issue")]) +
-      list([nav("news", "What’s New"), nav("credits", "Credits"), nav("legal", "Legal")]) +
-      list([link(A.source, "Source Code", "GitHub"), link(A.support, "Support Taara", "Ko-fi")]);
+      list([link(A.website || S.url, "Website"), link(A.issues, "Report an Issue"), link(A.support, "Support Taara")]) +
+      list([nav("news", "What’s New"), nav("credits", "Credits"), nav("legal", "Legal")]);
     var news = (A.news || []).map(function (n) {
       return '<div class="about-news"><p class="about-news-head"><b>' + esc(n.version) + '</b> <span class="dim-label">' + esc(n.date) + "</span></p><ul>" +
         n.items.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul></div>";
@@ -505,7 +504,7 @@
       '<h3 class="heading">Built with</h3>' + list((A.parts || []).map(function (p) { return link(p[2], p[0], p[1]); })) +
       '<p class="caption"><a href="' + ROOT + 'credits.html">All credits</a></p>';
     var legal =
-      '<p class="about-legal">' + esc(A.copyright || "") + "</p>" + (A.license ? '<p class="about-legal">' + esc(A.license) + "</p>" : "") + (A.licenseUrl ? list([link(A.licenseUrl, A.licenseName || "Licence", "Read the full licence")]) : "") +
+      '<p class="about-legal">' + esc(A.copyright || "") + "</p>" + (A.license ? '<p class="about-legal">' + esc(A.license) + "</p>" : "") + list([A.licenseUrl ? link(A.licenseUrl, A.licenseName || "Licence", "Read the full licence") : "", A.source ? link(A.source, "Source Code", "GitHub") : ""].filter(Boolean)) +
       '<h3 class="heading">Parts from other people</h3>' + list((A.parts || []).map(function (p) { return link(p[2], p[0], p[3]); }));
     var pages = { news: ["What’s New", news], credits: ["Credits", credits], legal: ["Legal", legal] };
     var d = dialog("About " + S.name, '<div class="about-pages"><div class="about-page" data-name="main">' + main + "</div></div>", []);
@@ -513,20 +512,20 @@
     box.classList.add("about-dialog");
     var head = h('<div class="about-bar"><button class="btn flat circular about-back" type="button" aria-label="Back" hidden>' + icon("go-previous") + '</button><span class="about-title"></span><button class="btn flat circular about-close" type="button" aria-label="Close">' + icon("close") + "</button></div>");
     box.insertBefore(head, box.firstChild);
-    var holder = box.querySelector(".about-pages"), mainPage = holder.firstChild;
+    var holder = box.querySelector(".about-pages"), mainPage = holder.firstChild, scroller = box.querySelector(".dialog-body");
     head.querySelector(".about-close").addEventListener("click", d.close);
     function show(name) {
       var old = holder.querySelector(".about-page.sub");
       if (old) holder.removeChild(old);
       var back = head.querySelector(".about-back"), title = head.querySelector(".about-title");
-      if (!name) { mainPage.hidden = false; back.hidden = true; title.textContent = ""; box.scrollTop = 0; var r = mainPage.querySelector('[data-page="' + show.last + '"]'); (r || head.querySelector(".about-close")).focus(); return; }
+      if (!name) { mainPage.hidden = false; back.hidden = true; title.textContent = ""; scroller.scrollTop = 0; var r = mainPage.querySelector('[data-page="' + show.last + '"]'); (r || head.querySelector(".about-close")).focus(); return; }
       show.last = name;
       /* Keep the window the same size on every page. */
       if (!box.style.height) box.style.height = box.offsetHeight + "px";
       var pg = h('<div class="about-page sub"></div>');
       pg.innerHTML = pages[name][1];
       mainPage.hidden = true; holder.appendChild(pg);
-      back.hidden = false; title.textContent = pages[name][0]; box.scrollTop = 0; back.focus();
+      back.hidden = false; title.textContent = pages[name][0]; scroller.scrollTop = 0; back.focus();
     }
     head.querySelector(".about-back").addEventListener("click", function () { show(null); });
     holder.addEventListener("click", function (e) { var b = e.target.closest("[data-page]"); if (b) show(b.getAttribute("data-page")); });
