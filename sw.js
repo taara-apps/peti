@@ -7,6 +7,7 @@ var CACHE = "peti-files";
 var BASE = new URL("./", self.location.href).href;
 var SHELL = ["index.html", "credits.html", "taara.html", "404.html", "assets/icon.svg",
   "assets/css/style.css?v=" + VERSION, "assets/js/registry.js?v=" + VERSION, "assets/js/core.js?v=" + VERSION,
+  "assets/fonts/lexend-latin-wght-normal.woff2", "assets/fonts/lexend-latin-ext-wght-normal.woff2",
   "assets/fonts/inter-latin-wght-normal.woff2", "assets/fonts/inter-latin-ext-wght-normal.woff2",
   "assets/js/home.js?v=" + VERSION, "assets/brand/peti-lockup.svg", "assets/brand/peti-lockup-on-dark.svg"];
 

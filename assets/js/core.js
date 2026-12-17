@@ -18,49 +18,52 @@
   var SIDEBAR_KEY = "toolbox:sidebar";
   try { if (localStorage.getItem(SIDEBAR_KEY) === "hidden") document.documentElement.classList.add("sidebar-off"); } catch (e) { /* storage off */ }
 
-  /* ---------- Symbolic icons (16px grid, drawn for this site) ---------- */
+  /* The site's text is Lexend. Some tools still draw Inter onto pictures, so load it early for them. */
+  try { if (document.fonts && document.fonts.load) ["400", "600", "800"].forEach(function (w) { document.fonts.load(w + " 16px Inter").catch(function () {}); }); } catch (e) { /* fonts API off */ }
+
+  /* ---------- Icons: Regular outline, 16px grid, 1.8px round lines (Taara UI) ---------- */
   var ICONS = {
-    "go-previous": "M10.7 2.3 5 8l5.7 5.7 1.06-1.06L7.12 8l4.64-4.64z",
-    "go-next": "M5.3 2.3 11 8l-5.7 5.7-1.06-1.06L8.88 8 4.24 3.36z",
-    "menu": "M2 3h12v1.5H2zm0 4.25h12v1.5H2zm0 4.25h12V13H2z",
-    "sidebar-show": "M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h2v-9zm3.5 0v9H13a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5z",
-    "search": "M6.5 1a5.5 5.5 0 0 1 4.38 8.82l3.65 3.65-1.06 1.06-3.65-3.65A5.5 5.5 0 1 1 6.5 1zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
-    "copy": "M5 1h8a2 2 0 0 1 2 2v8h-1.5V3a.5.5 0 0 0-.5-.5H5zM3 4h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h7a.5.5 0 0 0 .5-.5V6a.5.5 0 0 0-.5-.5z",
-    "download": "M7.25 1h1.5v7.19l2.47-2.47 1.06 1.06L8 11.06 3.72 6.78l1.06-1.06 2.47 2.47zM2 12.5h12V14H2z",
-    "trash": "M6 1h4l.5 1H14v1.5H2V2h3.5zM3 5h10l-.8 8.6A1.5 1.5 0 0 1 10.7 15H5.3a1.5 1.5 0 0 1-1.5-1.4zm1.66 1.5.6 7h5.48l.6-7z",
-    "add": "M7.25 2h1.5v5.25H14v1.5H8.75V14h-1.5V8.75H2v-1.5h5.25z",
-    "close": "M3.47 2.41 8 6.94l4.53-4.53 1.06 1.06L9.06 8l4.53 4.53-1.06 1.06L8 9.06l-4.53 4.53-1.06-1.06L6.94 8 2.41 3.47z",
-    "refresh": "M8 1.5a6.5 6.5 0 0 1 5.5 3H11V6h5V1h-1.5v2.2A8 8 0 1 0 16 8h-1.5A6.5 6.5 0 1 1 8 1.5z",
-    "swap": "M4.5 1 8 4.5 6.94 5.56 5.25 3.87V11h-1.5V3.87L2.06 5.56 1 4.5zm7 14L8 11.5l1.06-1.06 1.69 1.69V5h1.5v7.13l1.69-1.69L15 11.5z",
-    "folder": "M1 3a1 1 0 0 1 1-1h4.5l1.5 1.5h6a1 1 0 0 1 1 1V13a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1zm1.5.5v9h11v-7.5H7.38l-1.5-1.5z",
-    "up": "M8 3.5 13.5 9l-1.06 1.06L8 5.62l-4.44 4.44L2.5 9z",
-    "down": "M8 12.5 2.5 7l1.06-1.06L8 10.38l4.44-4.44L13.5 7z",
-    "play": "M4 2.5v11l9-5.5z",
-    "pause": "M4 2.5h3v11H4zm5 0h3v11H9z",
-    "check": "M13.5 3.5 6 11 2.5 7.5 1.44 8.56 6 13.12l8.56-8.56z",
-    "warning": "M8 1 15.5 14.5H.5zm0 3L3.05 13h9.9zM7.25 6.5h1.5v3.5h-1.5zm0 4.5h1.5v1.25h-1.5z",
-    "camera": "M5.5 2h5l1 1.5H14a1 1 0 0 1 1 1V13a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1h2.5zM8 5.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm0 1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z",
-    "mic": "M8 1a2.5 2.5 0 0 1 2.5 2.5v4a2.5 2.5 0 0 1-5 0v-4A2.5 2.5 0 0 1 8 1zm-5 6.5h1.5a3.5 3.5 0 0 0 7 0H13a5 5 0 0 1-4.25 4.94V15h-1.5v-2.56A5 5 0 0 1 3 7.5z",
-    "barcode": "M1 2h1.5v12H1zm3 0h1v12H4zm2.5 0h2v12h-2zm3.5 0h1v12h-1zm2.25 0h.75v12h-.75zm1.75 0H15v12h-1z",
-    "image": "M2 2h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm.5 1.5v7.4l3-3 2.5 2.5 2-2 3.5 3.5V3.5zM11 5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z",
-    "portrait": "M2 1h12a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm.5 1.5v11h1.63a4 4 0 0 1 7.74 0h1.63v-11zM8 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z",
-    "pdf": "M3 1h6.5L13 4.5V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm.5 1.5v11h8V5.5H8.5v-3zM5 8h6v1.5H5zm0 2.75h6v1.5H5z",
-    "pen": "M11.3 1.3a1 1 0 0 1 1.4 0l2 2a1 1 0 0 1 0 1.4L6 13.4l-4.5 1.1L2.6 10zM3.9 10.8l-.4 1.7 1.7-.4 7.6-7.6-1.3-1.3z",
-    "text": "M7 2h2l4.5 12h-1.7l-1.2-3.2H5.4L4.2 14H2.5zm-1 7.3h4L8 3.9z",
-    "code": "M5.2 3.5 6.3 4.6 2.9 8l3.4 3.4-1.1 1.1L.7 8zm5.6 0L15.3 8l-4.5 4.5-1.1-1.1L13.1 8 9.7 4.6z",
-    "calculator": "M3 1h10a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm.5 1.5v3h9v-3zM4 8h2v1.5H4zm3 0h2v1.5H7zm3 0h2v1.5h-2zm-6 3h2v1.5H4zm3 0h2v1.5H7zm3 0h2v1.5h-2z",
-    "money": "M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm0 1.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM7.25 3.5h1.5v1H10.5V6H7.5a.5.5 0 0 0 0 1h1a2 2 0 0 1 .25 3.98v1.02h-1.5V11H5.5V9.5h3a.5.5 0 0 0 0-1h-1a2 2 0 0 1-.25-3.98z",
-    "clock": "M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm0 1.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM7.25 4h1.5v3.69l2.28 2.28-1.06 1.06L7.25 8.31z",
-    "share": "M12 1a2.5 2.5 0 1 1-1.86 4.17L6.42 7.2a2.5 2.5 0 0 1 0 1.6l3.72 2.03a2.5 2.5 0 1 1-.72 1.32L5.7 10.12a2.5 2.5 0 1 1 0-4.24l3.72-2.03A2.5 2.5 0 0 1 12 1z",
-    "star": "M8 1l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 11.8 3.8 14l.8-4.7L1.2 6l4.7-.7z",
-    "info": "M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm0 1.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM7.25 7h1.5v5h-1.5zm0-2.5h1.5V6h-1.5z",
-    "external": "M3 2h4v1.5H3.5v9h9V9H14v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm6 0h5v5h-1.5V4.56L7.53 9.53 6.47 8.47l4.97-4.97H9z",
-    "shapes": "M1.5 1.5h7v7h-7zM3 3v4h4V3zM11.5 7.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 1.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
-    "keyboard": "M1.5 3h13a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM2 4.5v7h12v-7zM3 5.5h1.5V7H3zm2.5 0H7V7H5.5zm2.5 0h1.5V7H8zm2.5 0H12V7h-1.5zM3 8h1.5v1.5H3zm2.5 0h5v1.5h-5zm6 0H13v1.5h-1.5z"
+    "go-previous": "M10 3 5 8l5 5",
+    "go-next": "M6 3l5 5-5 5",
+    "menu": "M2.5 4h11M2.5 8h11M2.5 12h11",
+    "sidebar-show": "M3 2.5h10A1.5 1.5 0 0 1 14.5 4v8a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 12V4A1.5 1.5 0 0 1 3 2.5zM6 2.5v11",
+    "search": "M7 2.25a4.75 4.75 0 1 1 0 9.5 4.75 4.75 0 0 1 0-9.5zM10.5 10.5l3.5 3.5",
+    "copy": "M6 5.5h6.5a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1zM11 5.5V3.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1V10a1 1 0 0 0 1 1H5",
+    "download": "M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11",
+    "trash": "M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.1a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4M6.75 7v4M9.25 7v4",
+    "add": "M8 2.5v11M2.5 8h11",
+    "close": "M3.5 3.5l9 9M12.5 3.5l-9 9",
+    "refresh": "M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3.5H10",
+    "swap": "M5 13V3M2.5 5.5 5 3l2.5 2.5M11 3v10M8.5 10.5 11 13l2.5-2.5",
+    "folder": "M1.75 4a1 1 0 0 1 1-1h3.5l1.5 1.5h5.5a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-10.5a1 1 0 0 1-1-1z",
+    "up": "M3.5 10 8 5.5l4.5 4.5",
+    "down": "M3.5 6 8 10.5 12.5 6",
+    "play": "M5 3v10l8-5z",
+    "pause": "M5.5 3.5v9M10.5 3.5v9",
+    "check": "M3 8.5l3 3 7-7",
+    "warning": "M8 2 14.5 13.5h-13zM8 6.5v3M8 11.75v.01",
+    "camera": "M5.5 3h5l1 1.5h2a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1h2zM8 6.25a2.25 2.25 0 1 1 0 4.5 2.25 2.25 0 0 1 0-4.5z",
+    "mic": "M8 1.75a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0v-3.5a2 2 0 0 1 2-2zM4 7.5a4 4 0 0 0 8 0M8 11.5V14",
+    "barcode": "M2 3v10M4.5 3v10M7 3v10M9 3v10M11.5 3v10M14 3v10",
+    "image": "M3 2.5h10a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zM2 11l3.5-3.5 3 3 2-2L14 12M10.5 5.5v.01",
+    "portrait": "M3 2h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM8 4.75a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM4.75 14a3.25 3.25 0 0 1 6.5 0",
+    "pdf": "M4 1.5h5L12.5 5v8.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1zM9 1.5V5h3.5M5.5 8.5h4.5M5.5 11h4.5",
+    "pen": "M11 2.5l2.5 2.5L6 12.5l-3.5 1 1-3.5zM9.5 4l2.5 2.5",
+    "text": "M3 13.5 8 2.5l5 11M5 9.5h6",
+    "code": "M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4",
+    "calculator": "M4 1.5h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1zM5.5 4.5h5M5.5 8h.01M8 8h.01M10.5 8h.01M5.5 11h.01M8 11h.01M10.5 11h.01",
+    "money": "M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM10 5.5H7.25a1.25 1.25 0 0 0 0 2.5h1.5a1.25 1.25 0 0 1 0 2.5H6M8 4.25v1.25M8 10.5v1.25",
+    "clock": "M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM8 4.5V8l2.5 2.5",
+    "share": "M12 1.75a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5zM4 6.25a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5zM12 10.75a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5zM5.5 7.1l5-2.6M5.5 8.9l5 2.6",
+    "star": "M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z",
+    "info": "M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM8 7v4.25M8 4.75v.01",
+    "external": "M6.5 3H3.5a1 1 0 0 0-1 1v8.5a1 1 0 0 0 1 1H12a1 1 0 0 0 1-1V9.5M9.5 2.5h4v4M13.5 2.5 7.5 8.5",
+    "shapes": "M2 2h6v6H2zM11.5 8a3 3 0 1 1 0 6 3 3 0 0 1 0-6z",
+    "keyboard": "M2 3.5h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM4 6.5h.01M6.5 6.5h.01M9 6.5h.01M11.5 6.5h.01M5 9.5h6"
   };
   function icon(name, cls) {
     var d = ICONS[name] || ICONS.info;
-    return '<svg class="icon ' + (cls || "") + '" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="' + d + '"/></svg>';
+    return '<svg class="icon ' + (cls || "") + '" viewBox="0 0 16 16" aria-hidden="true"><path d="' + d + '"/></svg>';
   }
 
   /* ---------- Small DOM helpers ---------- */
@@ -637,8 +640,8 @@
           return '<a class="nav-row" href="' + ROOT + "index.html" + (c.id === "all" ? "" : "?category=" + c.id) + '">' + icon(c.icon) + "<span>" + esc(c.name) + '</span><span class="count">' + n + "</span></a>";
         }).join("") + "</nav>" +
         '<div class="sidebar-label">More</div>' +
-        '<a class="nav-row" href="' + ROOT + 'tools/widget-maker/index.html"' + (toolId === "widget-maker" ? ' aria-current="page"' : "") + '><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h5v5H2zm7 0h5v5H9zM2 9h5v5H2zm7 0h5v5H9z"/></svg><span>Website Widgets</span></a>' +
-        '<a class="nav-row" href="' + ROOT + 'credits.html"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm-.75 6v5h1.5V7zM8 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg><span>Credits</span></a>' +
+        '<a class="nav-row" href="' + ROOT + 'tools/widget-maker/index.html"' + (toolId === "widget-maker" ? ' aria-current="page"' : "") + '><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z"/></svg><span>Website Widgets</span></a>' +
+        '<a class="nav-row" href="' + ROOT + 'credits.html"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM8 7v4.25M8 4.75v.01"/></svg><span>Credits</span></a>' +
         '<a class="sidebar-taara" href="' + ROOT + 'taara.html"><img src="' + ROOT + 'assets/taara/taara-mark.svg" width="28" height="28" alt=""><span><b>A Taara app</b><small>See the other apps</small></span></a>' +
         "</aside>");
       var shell = h('<div class="home-shell"></div>');
