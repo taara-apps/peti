@@ -9,20 +9,20 @@
 <meta name="description" content="Hear any text read out loud, with the voices on your device.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="text-to-speech">
 <main class="page"><div class="clamp wide">
 <textarea class="view" id="in" aria-label="Text to read aloud" rows="8">Peti reads this text out loud with a voice from your device. Pick a voice and a speed, then press Play.</textarea>
 <p class="caption dim-label" id="len"></p>
-<div class="button-row center" style="margin:12px 0">
+<div class="button-row center" style="margin:var(--space-3) 0">
   <button class="btn pill suggested" id="play">Play</button><button class="btn pill" id="pause" disabled>Pause</button><button class="btn pill flat" id="stop" disabled>Stop</button>
 </div>
 <div id="bar" style="height:6px;border-radius: 999px;background:var(--card-border);overflow:hidden"><div id="fill" style="height:100%;width:0;background:var(--accent-bg);transition:width var(--duration-normal) var(--ease-standard)"></div></div>
-<div id="reading" style="margin-top:14px;padding:var(--space-3);border:1px solid var(--card-border);border-radius:var(--radius-card);background:var(--card-bg);line-height:1.7;font-size:1.05rem" hidden></div>
-<section class="group" style="margin-top:14px"><div class="boxed-list">
+<div id="reading" style="margin-top:var(--space-3);padding:var(--space-3);border:1px solid var(--card-border);border-radius:var(--radius-card);background:var(--card-bg);line-height:1.7;font-size:1.05rem" hidden></div>
+<section class="group" style="margin-top:var(--space-3)"><div class="boxed-list">
   <label class="row"><span class="row-text"><span class="row-title">Language</span></span><span class="row-suffix"><select id="lang"></select></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Voice</span></span><span class="row-suffix"><select id="voice"></select></span></label>
   <label class="row"><span class="row-text"><span class="row-title">Speed</span></span><span class="row-suffix"><input type="range" id="rate" min="0.5" max="2" step="0.1" value="1"> <span id="rate-v" class="mono slider-v">1×</span></span></label>

@@ -9,9 +9,9 @@
 <meta name="description" content="A plain or scientific calculator that shows the answer as you type.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="calculator">
 <main class="page"><div class="clamp" style="max-width:460px">
@@ -22,9 +22,9 @@
   <input id="expr" class="mono" aria-label="Sum" autocomplete="off" spellcheck="false" style="width:100%;border:0;background:transparent;text-align:right;font-size:1.25rem;color:var(--label-secondary);padding:0;outline:none" value="">
   <div id="res" class="mono" aria-live="polite" style="font-size:2.4rem;font-weight:700;min-height:3rem;overflow-x:auto;white-space:nowrap">0</div>
 </div>
-<div id="sci-row" hidden style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px"></div>
-<div id="pad" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px"></div>
-<div class="button-row" style="margin-top:12px;justify-content:space-between"><button class="btn flat" id="angle">Angles: Degrees</button><button class="btn flat" data-copy="res">Copy Answer</button></div>
+<div id="sci-row" hidden style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:var(--space-3)"></div>
+<div id="pad" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:var(--space-3)"></div>
+<div class="button-row" style="margin-top:var(--space-3);justify-content:space-between"><button class="btn flat" id="angle">Angles: Degrees</button><button class="btn flat" data-copy="res">Copy Answer</button></div>
 <section class="group" id="hist" hidden><div class="group-header"><h2 class="heading">History</h2><p>Tap a line to use it again.</p></div><div class="boxed-list"></div></section>
 </div></main>
 <style>

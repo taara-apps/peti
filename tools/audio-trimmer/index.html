@@ -9,9 +9,9 @@
 <meta name="description" content="Cut a sound file to the part you need, add fades and save it as WAV.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="audio-trimmer">
 <style>
@@ -20,9 +20,9 @@
 .at-sel { position: absolute; top: 0; bottom: 0; background: rgba(255,255,255,.14); border-left: 3px solid #ffffff; border-right: 3px solid #ffffff; pointer-events: none; }
 .at-shade { position: absolute; top: 0; bottom: 0; background: rgba(36,31,49,.55); pointer-events: none; }
 .at-head { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffffff; pointer-events: none; display: none; }
-.at-grip { position: absolute; top: 50%; width: 18px; height: 44px; margin: -22px 0 0 -9px; border-radius: 999px; background: #ffffff; cursor: ew-resize; touch-action: none; }
+.at-grip { position: absolute; top: 50%; width: 18px; height: 44px; margin: -24px 0 0 -8px; border-radius: 999px; background: #ffffff; cursor: ew-resize; touch-action: none; }
 .at-grip::after { content: ""; position: absolute; left: 7px; top: 12px; width: 4px; height: 20px; border-left: 2px solid #241f31; border-right: 2px solid #241f31; }
-.at-times { display: flex; justify-content: space-between; font: 600 13px/1.4 var(--font-mono, monospace); color: var(--label-secondary); margin-top: 6px; }
+.at-times { display: flex; justify-content: space-between; font: 600 13px/1.4 var(--font-mono, monospace); color: var(--label-secondary); margin-top: 8px; }
 </style>
 <main class="page"><div class="clamp wide">
 <div class="dropzone" id="drop"><span class="dz-title">Drop an audio file here, or tap to choose one</span><span class="dz-sub">MP3, WAV, M4A, OGG, or the sound from a video. It stays on your device.</span></div>
@@ -31,7 +31,7 @@
 <div class="at-wave" id="wave"><canvas id="cv" width="1600" height="300" aria-hidden="true"></canvas><div class="at-shade" id="sh1"></div><div class="at-shade" id="sh2"></div><div class="at-sel" id="sel"></div><div class="at-head" id="head"></div>
 <div class="at-grip" id="g1" role="slider" tabindex="0" aria-label="Start"></div><div class="at-grip" id="g2" role="slider" tabindex="0" aria-label="End"></div></div>
 <div class="at-times"><span id="t1">0:00.0</span><span id="tlen"></span><span id="t2">0:00.0</span></div>
-<div class="button-row center" style="margin-top:12px"><button class="btn pill suggested" id="play">Play Selection</button><button class="btn pill" id="save">Download WAV</button><button class="btn pill flat" id="other">Choose Another File</button></div>
+<div class="button-row center" style="margin-top:var(--space-3)"><button class="btn pill suggested" id="play">Play Selection</button><button class="btn pill" id="save">Download WAV</button><button class="btn pill flat" id="other">Choose Another File</button></div>
 </section>
 <section class="group"><div class="group-header"><h2 class="heading">Fine tune</h2></div><div class="boxed-list">
   <label class="row"><span class="row-text"><span class="row-title">Start</span><span class="row-subtitle">Seconds</span></span><span class="row-suffix"><input type="number" id="n1" step="0.1" min="0" value="0" class="num-entry"></span></label>

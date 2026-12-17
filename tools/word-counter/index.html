@@ -9,9 +9,9 @@
 <meta name="description" content="Count words and characters, check the length limit for a post or title, and see the words you use most.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="word-counter">
 <style>
@@ -30,7 +30,7 @@
 <div class="button-row"><button class="btn" data-copy="text">Copy Text</button><button class="btn flat" id="clear">Clear</button></div>
 <section class="group wc-limit"><div class="group-header"><h2 class="heading">Length limit</h2><p>Pick a place you are writing for. The bar fills as you type.</p></div>
   <div class="chips" id="limits" style="display:flex;flex-wrap:wrap;gap:6px"></div>
-  <div class="card" style="padding:12px 14px;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span id="lim-name">No limit</span><span class="mono" id="lim-left"></span></div><div class="bar" id="lim-bar" role="progressbar" aria-label="Length used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span style="width:0"></span></div></div>
+  <div class="card" style="padding:12px 14px;margin-top:var(--space-3)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span id="lim-name">No limit</span><span class="mono" id="lim-left"></span></div><div class="bar" id="lim-bar" role="progressbar" aria-label="Length used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span style="width:0"></span></div></div>
 </section>
 </div>
 <div class="pane-out">
@@ -47,8 +47,8 @@
 <section class="group" id="more"><div class="group-header"><h2 class="heading">More about the text</h2></div><div class="boxed-list"></div></section>
 <section class="group"><div class="group-header"><h2 class="heading">Most used words</h2><p id="top-note">Short common English words are left out.</p></div>
   <div class="toggle-wrap"><div class="toggle-group" id="mode" aria-label="What to count"><button data-value="1" aria-pressed="true">Words</button><button data-value="2">Two-word phrases</button></div></div>
-  <label class="row" style="margin-top:8px"><span class="row-text"><span class="row-title">Include common words</span></span><span class="switch"><input type="checkbox" id="stop"><span></span></span></label>
-  <div class="boxed-list wc-top" id="top" style="margin-top:8px"></div>
+  <label class="row" style="margin-top:var(--space-1)"><span class="row-text"><span class="row-title">Include common words</span></span><span class="switch"><input type="checkbox" id="stop"><span></span></span></label>
+  <div class="boxed-list wc-top" id="top" style="margin-top:var(--space-3)"></div>
 </section>
 </div>
 </div></main>

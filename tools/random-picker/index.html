@@ -9,21 +9,21 @@
 <meta name="description" content="Spin a wheel, pick several winners, split teams or draw numbers.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="random-picker">
 <style>
 .wheel-wrap { position: relative; max-width: 380px; margin: 0 auto; }
 .wheel-wrap .ptr { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--label); }
-.chips-out { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
-.chips-out span { padding: 6px 12px; border-radius: 16px; font-weight: 700; color: #fff; }
-.teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; }
+.chips-out { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+.chips-out span { padding: 8px 12px; border-radius: 16px; font-weight: 700; color: #fff; }
+.teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
 .teams .card { padding: 12px; }
-.teams h3 { margin: 0 0 6px; font-size: 15px; }
-.teams ol { margin: 0; padding-left: 20px; }
-.hist-list { margin: 0; padding-left: 20px; }
+.teams h3 { margin: 0 0 8px; font-size: 15px; }
+.teams ol { margin: 0; padding-left: 24px; }
+.hist-list { margin: 0; padding-left: 24px; }
 .num-out { font-size: 64px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; margin: 12px 0; }
 </style>
 <main class="page"><div class="clamp">
@@ -68,7 +68,7 @@ Salad</textarea>
     <div class="wheel-wrap"><canvas role="img" aria-label="Spinning wheel of choices" id="wheel" width="720" height="720" style="width:100%;height:auto;display:block;cursor:pointer"></canvas><div class="ptr"></div></div>
   </div>
   <div id="out-number" hidden><div class="num-out" id="num" aria-live="polite">?</div></div>
-  <div class="button-row center" style="margin-top:14px"><button class="btn pill suggested" id="go">Spin</button></div>
+  <div class="button-row center" style="margin-top:var(--space-3)"><button class="btn pill suggested" id="go">Spin</button></div>
   <div class="big-result"><div class="value" id="winner" aria-live="polite"></div></div>
   <div class="chips-out" id="chips"></div>
   <div class="teams" id="teams"></div>

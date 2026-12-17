@@ -9,9 +9,9 @@
 <meta name="description" content="Compare two texts and see which lines were added, removed or changed.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="diff-checker">
 <style>
@@ -29,7 +29,7 @@
 .diff .fold { display: block; width: 100%; text-align: center; padding: 4px; border: 0; background: var(--fill-neutral); color: var(--label-secondary); font: inherit; font-size: 12px; cursor: pointer; }
 .diff .fold:hover { background: var(--fill-neutral-hover); }
 .diff-stats { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
-.diff-stats .pill { padding: 3px 10px; border-radius: var(--radius-pill); font-weight: 700; font-size: 13px; background: var(--fill-neutral); }
+.diff-stats .pill { padding: 4px 12px; border-radius: var(--radius-pill); font-weight: 700; font-size: 13px; background: var(--fill-neutral); }
 .diff-stats .pill.a { color: var(--success-text); } .diff-stats .pill.d { color: var(--error); }
 .diff-box.drop-target.dragging textarea { outline: 2px dashed var(--accent-text); }
 </style>
@@ -43,7 +43,7 @@ Bring your laptop.
 Lunch will be served at noon.
 Parking is free.</textarea></div>
 </div>
-<div class="button-row" style="margin-top:10px"><button class="btn" id="swap">Swap Sides</button><button class="btn flat" id="clear">Clear Both</button></div>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn" id="swap">Swap Sides</button><button class="btn flat" id="clear">Clear Both</button></div>
 <section class="group"><div class="boxed-list">
   <div class="row"><span class="row-text"><span class="row-title">Show</span></span><span class="row-suffix grow"><div class="toggle-group" id="view" aria-label="Layout"><button data-value="side" aria-pressed="true">Side by side</button><button data-value="unified">One column</button></div></span></div>
   <div class="row"><span class="row-text"><span class="row-title">Mark changes in a line by</span></span><span class="row-suffix grow"><div class="toggle-group" id="gran" aria-label="Change detail"><button data-value="word" aria-pressed="true">Word</button><button data-value="char">Letter</button></div></span></div>
@@ -54,7 +54,7 @@ Parking is free.</textarea></div>
 </div></section>
 <div class="diff-stats" id="stats" aria-live="polite"></div>
 <div class="view-box diff side" id="out"></div>
-<div class="button-row" style="margin-top:12px"><button class="btn" id="copy-patch">Copy as Patch</button><button class="btn" id="dl-patch">Download .diff</button></div>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn" id="copy-patch">Copy as Patch</button><button class="btn" id="dl-patch">Download .diff</button></div>
 </div></main>
 <script>
 (function () {

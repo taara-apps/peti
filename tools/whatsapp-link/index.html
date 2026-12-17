@@ -9,22 +9,22 @@
 <meta name="description" content="Make a link and QR code that open a WhatsApp chat with any number, with your message ready to send.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="whatsapp-link">
 <style>
 .wa-phone { max-width: 320px; margin: 0 auto; border-radius: 28px; border: 1px solid var(--card-border); background: var(--card-bg); overflow: hidden; box-shadow: var(--shadow-raised); }
-.wa-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #075e54; color: #fff; }
+.wa-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #075e54; color: #fff; }
 .wa-avatar { width: 34px; height: 34px; border-radius: 50%; background: #dfe5e7; color: #075e54; display: grid; place-items: center; font-weight: 800; }
 .wa-name { font-weight: 700; font-size: 15px; } .wa-sub { font-size: 12px; opacity: .85; }
-.wa-chat { min-height: 150px; padding: 14px; background: #efeae2; display: flex; flex-direction: column; justify-content: flex-end; }
-.wa-bubble { align-self: flex-end; max-width: 85%; background: #d9fdd3; color: #111b21; border-radius: 10px 0 10px 10px; padding: 7px 10px 5px; font-size: 14px; line-height: 19px; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px .5px rgba(0,0,0,.13); }
+.wa-chat { min-height: 150px; padding: 16px; background: #efeae2; display: flex; flex-direction: column; justify-content: flex-end; }
+.wa-bubble { align-self: flex-end; max-width: 85%; background: #d9fdd3; color: #111b21; border-radius: 10px 0 10px 10px; padding: 8px 12px 4px; font-size: 14px; line-height: 19px; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px .5px rgba(0,0,0,.13); }
 .wa-bubble .tm { display: block; text-align: right; font-size: 11px; color: #667781; margin-top: 2px; }
-.wa-empty { align-self: center; font-size: 13px; color: #54656f; background: #fff; border-radius: 8px; padding: 6px 10px; }
-.wa-input { display: flex; gap: 8px; padding: 8px 10px; background: #f0f2f5; align-items: center; }
-.wa-input span { flex: 1; background: #fff; border-radius: 18px; padding: 7px 12px; color: #667781; font-size: 13px; }
+.wa-empty { align-self: center; font-size: 13px; color: #54656f; background: #fff; border-radius: 8px; padding: 8px 12px; }
+.wa-input { display: flex; gap: 8px; padding: 8px 12px; background: #f0f2f5; align-items: center; }
+.wa-input span { flex: 1; background: #fff; border-radius: 18px; padding: 8px 12px; color: #667781; font-size: 13px; }
 .wa-qr { text-align: center; margin-top: var(--space-3); }
 .wa-qr canvas { width: 170px; height: 170px; image-rendering: pixelated; background: #fff; padding: 8px; border-radius: 10px; border: 1px solid var(--card-border); }
 </style>
@@ -39,7 +39,7 @@
 <section class="group"><div class="boxed-list">
   <div class="row result"><span class="row-text"><span class="row-title">Chat link</span></span><span class="value" id="link">–</span><button class="btn flat icon-only small" data-copy="link" title="Copy" aria-label="Copy"></button></div>
 </div></section>
-<div class="button-row" style="margin-top:12px"><a class="btn suggested" id="open" target="_blank" rel="noopener">Open Chat</a><button class="btn" id="share">Share Link</button></div>
+<div class="button-row" style="margin-top:var(--space-3)"><a class="btn suggested" id="open" target="_blank" rel="noopener">Open Chat</a><button class="btn" id="share">Share Link</button></div>
 <p class="caption dim-label">The link opens WhatsApp on a phone or computer. Nothing is sent until you press send there. Leave the number empty to pick the person inside WhatsApp.</p>
 </div>
 <div class="pane-out">

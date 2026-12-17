@@ -9,9 +9,9 @@
 <meta name="description" content="Write notes that save on this device as you type, then download them.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="notepad">
 <style>
@@ -19,7 +19,7 @@
 @media (min-width: 820px) { .np { grid-template-columns: 240px 1fr; align-items: start; } }
 .np-list { display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow: auto; padding: 2px; }
 @media (max-width: 819px) { .np-list { flex-direction: row; overflow-x: auto; max-height: none; } .np-list .np-item { min-width: 160px; } }
-.np-item { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--label); font: inherit; cursor: pointer; transition: background var(--duration-normal) var(--ease-standard); animation: rise var(--duration-normal) var(--ease-standard) both; }
+.np-item { display: block; width: 100%; text-align: left; padding: 12px 12px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--label); font: inherit; cursor: pointer; transition: background var(--duration-normal) var(--ease-standard); animation: rise var(--duration-normal) var(--ease-standard) both; }
 .np-item:hover { background: var(--card-bg); }
 .np-item[aria-current="true"] { background: var(--card-bg); border-color: var(--card-border); }
 .np-item b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -31,8 +31,8 @@
 <main class="page"><div class="clamp wide">
 <div class="np">
 <div>
-  <div class="button-row" style="margin-bottom:8px"><button class="btn pill suggested" id="new">New Note</button></div>
-  <label class="search-entry" style="margin-bottom:8px"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2.25a4.75 4.75 0 1 1 0 9.5 4.75 4.75 0 0 1 0-9.5zM10.5 10.5l3.5 3.5"/></svg><input type="search" id="find" placeholder="Search notes" aria-label="Search notes"></label>
+  <div class="button-row" style="margin-bottom:var(--space-1)"><button class="btn pill suggested" id="new">New Note</button></div>
+  <label class="search-entry" style="margin-bottom:var(--space-1)"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2.25a4.75 4.75 0 1 1 0 9.5 4.75 4.75 0 0 1 0-9.5zM10.5 10.5l3.5 3.5"/></svg><input type="search" id="find" placeholder="Search notes" aria-label="Search notes"></label>
   <nav class="np-list" id="list" aria-label="Notes"></nav>
 </div>
 <div class="np-edit">
@@ -41,13 +41,13 @@
     <span class="caption dim-label" id="stats">0 words</span>
     <span class="caption dim-label np-saved" id="saved"></span>
   </div>
-  <div class="button-row" style="margin-top:10px">
+  <div class="button-row" style="margin-top:var(--space-3)">
     <button class="btn" id="copy">Copy</button>
     <button class="btn" id="dl-txt">Download .txt</button>
     <button class="btn" id="dl-md">Download .md</button>
     <button class="btn flat destructive" id="del">Delete Note</button>
   </div>
-  <p class="caption dim-label" style="margin-top:12px">Notes stay in this browser on this device. Clearing your browser data removes them, so download anything you want to keep.</p>
+  <p class="caption dim-label" style="margin-top:var(--space-1)">Notes stay in this browser on this device. Clearing your browser data removes them, so download anything you want to keep.</p>
 </div>
 </div>
 </div></main>

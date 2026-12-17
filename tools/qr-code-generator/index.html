@@ -9,9 +9,9 @@
 <meta name="description" content="Make QR codes for links, text, Wi-Fi and contacts, one at a time or in bulk.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 <style>@media (min-width: 1000px) { .split > .pane-out { grid-row: span 2; } }</style>
 </head>
 <body data-tool="qr-code-generator">
@@ -67,7 +67,7 @@
 <div id="bulk" hidden>
 <section class="group"><div class="group-header"><h2 class="heading">Values</h2><p>One QR code for each line.</p></div>
 <textarea class="view mono" id="bulk-values" aria-label="Values, one QR code per line" rows="8" spellcheck="false" placeholder="https://example.com/1&#10;https://example.com/2"></textarea>
-<div class="button-row" style="margin-top:12px"><button class="btn" id="open-list">Open File…</button></div></section>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn" id="open-list">Open File…</button></div></section>
 </div>
 </div>
 <div class="pane-out">
@@ -80,7 +80,7 @@
 <div id="bulk-out" hidden>
 <p class="caption" id="bulk-info"></p>
 <progress id="prog" max="100" value="0" hidden style="width:100%"></progress>
-<div class="button-row center" style="margin-top:12px"><select class="entry" id="bulk-type" aria-label="File type" style="width:auto"><option value="png">PNG pictures</option><option value="svg">SVG pictures</option></select><button class="btn pill suggested" id="zip">Download ZIP</button></div>
+<div class="button-row center" style="margin-top:var(--space-3)"><select class="entry" id="bulk-type" aria-label="File type" style="width:auto"><option value="png">PNG pictures</option><option value="svg">SVG pictures</option></select><button class="btn pill suggested" id="zip">Download ZIP</button></div>
 </div>
 </div>
 <div class="pane-in pane-more">

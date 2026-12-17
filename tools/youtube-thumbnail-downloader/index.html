@@ -9,27 +9,27 @@
 <meta name="description" content="Get the thumbnail pictures of one or more YouTube videos, in every size.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217g">
-<script src="../../assets/js/registry.js?v=20261217g"></script>
-<script src="../../assets/js/core.js?v=20261217g"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217h">
+<script src="../../assets/js/registry.js?v=20261217h"></script>
+<script src="../../assets/js/core.js?v=20261217h"></script>
 </head>
 <body data-tool="youtube-thumbnail-downloader">
 <style>
-.yt-video { margin-top: 18px; }
+.yt-video { margin-top: 16px; }
 .yt-video h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
-.yt-big { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.yt-big { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 720px) { .yt-big { grid-template-columns: 1fr; } }
 .yt-big img { width: 100%; border-radius: 12px; display: block; aspect-ratio: 16/9; object-fit: cover; background: var(--fill-neutral); }
-.yt-frames { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.yt-frames { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
 .yt-frames img { width: 100%; border-radius: 8px; aspect-ratio: 4/3; object-fit: cover; cursor: pointer; background: var(--fill-neutral); }
 </style>
 <main class="page"><div class="clamp wide">
 <section class="group"><div class="group-header"><h2 class="heading">Video links</h2><p>Paste one link, or several on separate lines. Shorts and live links work too.</p></div>
 <textarea class="view" id="url" rows="3" aria-label="Video links" placeholder="https://www.youtube.com/watch?v=…"></textarea>
-<div class="button-row" style="margin-top:8px"><button class="btn" id="paste">Paste</button><button class="btn" id="zip" hidden>Download All Largest as ZIP</button></div></section>
+<div class="button-row" style="margin-top:var(--space-3)"><button class="btn" id="paste">Paste</button><button class="btn" id="zip" hidden>Download All Largest as ZIP</button></div></section>
 <p class="caption dim-label" id="msg">Paste a link to a YouTube video or Short.</p>
 <div id="list"></div>
-<p class="caption dim-label" style="margin-top:18px">The pictures load from YouTube's own picture server. Thumbnails belong to the person who made the video, so ask before you reuse one.</p>
+<p class="caption dim-label" style="margin-top:var(--space-1)">The pictures load from YouTube's own picture server. Thumbnails belong to the person who made the video, so ask before you reuse one.</p>
 </div></main>
 <script>
 (function () {
@@ -47,7 +47,7 @@
   }
   var best = {};
   function card(v, i) {
-    var el = T.h('<section class="yt-video"><h3></h3><div class="yt-big"><div><img alt=""><div class="caption dim-label big-size" style="margin-top:4px"></div></div><div><div class="boxed-list sizes"></div><div class="caption dim-label" style="margin-top:10px">Frames from the video</div><div class="yt-frames"></div></div></div></section>');
+    var el = T.h('<section class="yt-video"><h3></h3><div class="yt-big"><div><img alt=""><div class="caption dim-label big-size" style="margin-top:4px"></div></div><div><div class="boxed-list sizes"></div><div class="caption dim-label" style="margin-top:var(--space-1)">Frames from the video</div><div class="yt-frames"></div></div></div></section>');
     el.querySelector("h3").textContent = "Video " + (i + 1) + " · " + v;
     var big = el.querySelector(".yt-big img"), list = el.querySelector(".sizes"), found = [];
     function pick(src, w, h, label) { big.src = src; big.alt = label + " thumbnail of video " + v; el.querySelector(".big-size").textContent = label + " · " + w + " × " + h + " pixels"; }
