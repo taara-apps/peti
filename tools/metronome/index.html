@@ -9,22 +9,19 @@
 <meta name="description" content="Keep time with a steady click, with tap tempo, accents and beats in a bar.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217d">
-<script src="../../assets/js/registry.js?v=20261217d"></script>
-<script src="../../assets/js/core.js?v=20261217d"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217e">
+<script src="../../assets/js/registry.js?v=20261217e"></script>
+<script src="../../assets/js/core.js?v=20261217e"></script>
 </head>
 <body data-tool="metronome">
 <style>
-.mt-face { display: grid; justify-items: center; gap: 14px; padding: 26px 16px; border-radius: 20px; background: var(--card-bg); border: 1px solid var(--card-border); }
-.mt-bpm { font: 800 64px/1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-align: center; }
+.mt-face { display: grid; justify-items: center; gap: 14px; padding: 26px 16px; border-radius: 24px; background: var(--card-bg); border: 1px solid var(--card-border); }
+.mt-bpm { font: 700 64px/1 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-align: center; }
 .mt-bpm small { display: block; font-size: 13px; font-weight: 600; color: var(--label-secondary); letter-spacing: 0; margin-top: 4px; }
 .mt-dots { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .mt-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--entry-bg); border: 2px solid var(--card-border); transition: background .08s, transform .08s; }
-.mt-dot.accent { border-color: #f6d32d; }
-.mt-dot.on { background: #241f31; transform: scale(1.15); }
-.mt-dot.accent.on { background: #f6d32d; }
-[data-theme="dark"] .mt-dot.on { background: #ffffff; }
-[data-theme="dark"] .mt-dot.accent.on { background: #f6d32d; }
+.mt-dot.accent { border-color: var(--label); border-width: 3px; }
+.mt-dot.on { background: var(--accent-bg); border-color: var(--accent-bg); }
 .mt-steps { display: flex; gap: 10px; align-items: center; }
 .mt-steps input[type=range] { width: min(320px, 60vw); }
 .mt-name { font-size: 14px; color: var(--label-secondary); min-height: 1.2em; }

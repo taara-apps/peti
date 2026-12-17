@@ -9,16 +9,16 @@
 <meta name="description" content="Check that your microphone works, see the sound level and play back a short clip.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217d">
-<script src="../../assets/js/registry.js?v=20261217d"></script>
-<script src="../../assets/js/core.js?v=20261217d"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217e">
+<script src="../../assets/js/registry.js?v=20261217e"></script>
+<script src="../../assets/js/core.js?v=20261217e"></script>
 </head>
 <body data-tool="mic-test">
 <style>
-.mt-meter { position: relative; height: 22px; border-radius: 11px; background: var(--entry-bg); overflow: hidden; }
-.mt-meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: #2ec27e; border-radius: 11px; transition: width .06s linear, background .2s; }
-.mt-meter b { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--label); left: 0; transition: left .3s; }
-.mt-wave { width: 100%; height: 140px; display: block; border-radius: 12px; background: #241f31; }
+.mt-meter { position: relative; height: 22px; border-radius: 999px; background: var(--entry-bg); overflow: hidden; }
+.mt-meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: #2ec27e; border-radius: 999px; transition: width .06s linear, background .2s; }
+.mt-meter b { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--label); left: 0; transition: left var(--duration-normal) var(--ease-standard); }
+.mt-wave { width: 100%; height: 140px; display: block; border-radius: 12px; background: var(--night); }
 .mt-state { font-size: 20px; font-weight: 700; text-align: center; padding: 6px; }
 </style>
 <main class="page"><div class="clamp">
@@ -69,7 +69,7 @@
     $("#now").textContent = db > -99 ? db.toFixed(0) + " dB" : "Silent";
     $("#max").textContent = isFinite(maxDb) ? maxDb.toFixed(0) + " dB" : "–";
     $("#state").textContent = pk > 0.98 ? "Too loud: the sound is clipping" : db > -45 ? "Your microphone is working" : db > -70 ? "Very quiet. Try speaking closer." : "Listening… say something";
-    var W = cvs.width, H = cvs.height; g.clearRect(0, 0, W, H); g.strokeStyle = "#f6d32d"; g.lineWidth = 3; g.beginPath();
+    var W = cvs.width, H = cvs.height; g.clearRect(0, 0, W, H); g.strokeStyle = "#ffffff"; g.lineWidth = 2; g.beginPath();
     for (var x = 0; x < W; x++) { var v = buf[Math.floor(x / W * buf.length)]; var y = H / 2 + v * H * 0.9; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
     raf = requestAnimationFrame(loop);
   }

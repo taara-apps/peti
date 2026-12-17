@@ -9,9 +9,9 @@
 <meta name="description" content="Work in focus sessions with short and long breaks, and see what you did today.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217d">
-<script src="../../assets/js/registry.js?v=20261217d"></script>
-<script src="../../assets/js/core.js?v=20261217d"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217e">
+<script src="../../assets/js/registry.js?v=20261217e"></script>
+<script src="../../assets/js/core.js?v=20261217e"></script>
 </head>
 <body data-tool="pomodoro-timer">
 <style>
@@ -19,13 +19,13 @@
 .pomo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pomo .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .pomo .ring-bg { stroke: var(--card-border); }
-.pomo .ring { transition: stroke .4s; }
+.pomo .ring { transition: stroke var(--duration-normal) var(--ease-standard); }
 .pomo-time { font-size: clamp(2.4rem, 10vw, 3.6rem); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .pomo-phase { font-weight: 700; color: var(--label-secondary); min-height: 1.4em; }
 .pomo-dots { display: flex; gap: 8px; justify-content: center; margin: 10px 0 0; min-height: 14px; }
-.pomo-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--card-border); transition: background .3s, transform .3s var(--ease-spring); }
-.pomo-dots i.done { background: #e01b24; transform: scale(1.1); }
-.pomo-dots i.now { box-shadow: 0 0 0 2px #e01b24 inset; }
+.pomo-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--fill-neutral); box-shadow: inset 0 0 0 1px var(--field-edge); transition: background-color var(--duration-normal) var(--ease-standard); }
+.pomo-dots i.done { background: var(--accent-bg); box-shadow: none; }
+.pomo-dots i.now { box-shadow: 0 0 0 2px var(--accent-bg) inset; }
 .pomo-task { max-width: 420px; margin: 14px auto 0; }
 .pomo-log .row-title b { font-variant-numeric: tabular-nums; }
 </style>
@@ -35,7 +35,7 @@
 <div class="pomo" aria-live="polite">
   <svg viewBox="0 0 200 200" aria-hidden="true">
     <circle class="ring-bg" cx="100" cy="100" r="88" fill="none" stroke-width="10"/>
-    <circle class="ring" id="ring" cx="100" cy="100" r="88" fill="none" stroke="#e01b24" stroke-width="10" stroke-linecap="round" stroke-dasharray="552.9" stroke-dashoffset="0" transform="rotate(-90 100 100)"/>
+    <circle class="ring" id="ring" cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-dasharray="552.9" stroke-dashoffset="0" transform="rotate(-90 100 100)"/>
   </svg>
   <div class="center"><div class="pomo-time" id="time">25:00</div><div class="pomo-phase" id="phase">Focus</div></div>
 </div>
@@ -67,7 +67,7 @@
 <script>
 (function () {
   var $ = T.$, C = 552.9;
-  var PH = { focus: { name: "Focus", color: "#e01b24", key: "m-focus" }, short: { name: "Short break", color: "#2ec27e", key: "m-short" }, long: { name: "Long break", color: "#3584e4", key: "m-long" } };
+  var PH = { focus: { name: "Focus", color: "var(--accent-bg)", key: "m-focus" }, short: { name: "Short break", color: "var(--success)", key: "m-short" }, long: { name: "Long break", color: "var(--success)", key: "m-long" } };
   var st = { phase: "focus", left: 0, total: 0, running: false, end: 0, count: 0 };
   ["m-focus", "m-short", "m-long", "every"].forEach(function (k) { var v = T.store(k); if (v) $("#" + k).value = v; });
   ["auto", "sound"].forEach(function (k) { var v = T.store(k); if (v != null) $("#" + k).checked = v === "1"; });
@@ -82,7 +82,7 @@
     var p = PH[st.phase], left = st.running ? Math.max(0, st.end - Date.now()) : st.left;
     $("#time").textContent = fmt(left);
     $("#phase").textContent = p.name + (st.running ? "" : left < st.total ? " · paused" : "");
-    $("#ring").setAttribute("stroke", p.color);
+    $("#ring").style.stroke = p.color;
     $("#ring").setAttribute("stroke-dashoffset", (C * (1 - left / st.total)).toFixed(1));
     $("#go").textContent = st.running ? "Pause" : left < st.total ? "Resume" : "Start";
     var n = every(), done = st.count % n;

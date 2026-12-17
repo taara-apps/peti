@@ -9,9 +9,9 @@
 <meta name="description" content="Hear any text read out loud, with the voices on your device.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217d">
-<script src="../../assets/js/registry.js?v=20261217d"></script>
-<script src="../../assets/js/core.js?v=20261217d"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217e">
+<script src="../../assets/js/registry.js?v=20261217e"></script>
+<script src="../../assets/js/core.js?v=20261217e"></script>
 </head>
 <body data-tool="text-to-speech">
 <main class="page"><div class="clamp wide">
@@ -20,7 +20,7 @@
 <div class="button-row center" style="margin:12px 0">
   <button class="btn pill suggested" id="play">Play</button><button class="btn pill" id="pause" disabled>Pause</button><button class="btn pill flat" id="stop" disabled>Stop</button>
 </div>
-<div id="bar" style="height:6px;border-radius:3px;background:var(--card-border);overflow:hidden"><div id="fill" style="height:100%;width:0;background:var(--accent-bg);transition:width .2s"></div></div>
+<div id="bar" style="height:6px;border-radius: 999px;background:var(--card-border);overflow:hidden"><div id="fill" style="height:100%;width:0;background:var(--accent-bg);transition:width var(--duration-normal) var(--ease-standard)"></div></div>
 <div id="reading" style="margin-top:14px;padding:var(--space-3);border:1px solid var(--card-border);border-radius:var(--radius-card);background:var(--card-bg);line-height:1.7;font-size:1.05rem" hidden></div>
 <section class="group" style="margin-top:14px"><div class="boxed-list">
   <label class="row"><span class="row-text"><span class="row-title">Language</span></span><span class="row-suffix"><select id="lang"></select></span></label>
@@ -30,7 +30,7 @@
 </div></section>
 <p class="caption dim-label" id="note">Voices come from your browser and system, so each device has its own list. Saving the sound as a file is not possible in a browser.</p>
 </div></main>
-<style>#reading mark { background: color-mix(in srgb, var(--accent-bg) 30%, transparent); border-radius: 3px; color: inherit; }</style>
+<style>#reading mark { background: color-mix(in srgb, var(--accent-bg) 30%, transparent); border-radius: 4px; color: inherit; }</style>
 <script>
 (function () {
   var $ = T.$, ss = window.speechSynthesis, voices = [], u = null;

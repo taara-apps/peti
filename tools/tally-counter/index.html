@@ -9,23 +9,23 @@
 <meta name="description" content="Count anything with big buttons, several counters and goals.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217d">
-<script src="../../assets/js/registry.js?v=20261217d"></script>
-<script src="../../assets/js/core.js?v=20261217d"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217e">
+<script src="../../assets/js/registry.js?v=20261217e"></script>
+<script src="../../assets/js/core.js?v=20261217e"></script>
 </head>
 <body data-tool="tally-counter">
 <style>
 .tc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; }
-.tc { position: relative; border-radius: 16px; background: var(--card-bg); border: 1px solid var(--card-border); padding: 14px; display: flex; flex-direction: column; gap: 10px; animation: rise .35s var(--ease-out) both; overflow: hidden; }
+.tc { position: relative; border-radius: 16px; background: var(--card-bg); border: 1px solid var(--card-border); padding: 14px; display: flex; flex-direction: column; gap: 10px; animation: rise var(--duration-normal) var(--ease-standard) both; overflow: hidden; }
 .tc input.name { border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--label); padding: 2px 0; min-width: 0; }
 .tc .n { font-size: 52px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.tc .n.bump { animation: pop .25s var(--ease-spring); }
-.tc .plus { height: 64px; border-radius: 14px; border: 0; background: var(--c); color: #fff; font-size: 30px; font-weight: 800; cursor: pointer; transition: transform .15s var(--ease-spring), filter .2s; }
+.tc .n.bump { animation: pop var(--duration-normal) var(--ease-standard) var(--ease-spring); }
+.tc .plus { height: 64px; border-radius: 999px; border: 0; background: var(--c); color: #fff; font-size: 30px; font-weight: 800; cursor: pointer; transition: transform var(--duration-normal) var(--ease-standard), filter var(--duration-normal) var(--ease-standard); }
 .tc .plus:active { transform: scale(.96); }
 .tc .plus:hover { filter: brightness(1.06); }
 .tc .row2 { display: flex; gap: 6px; justify-content: space-between; align-items: center; position: relative; }
-.tc .bar { height: 6px; border-radius: 3px; background: var(--entry-bg); overflow: hidden; }
-.tc .bar i { display: block; height: 100%; background: var(--c); width: 0; transition: width .3s var(--ease-out); }
+.tc .bar { height: 6px; border-radius: 999px; background: var(--entry-bg); overflow: hidden; }
+.tc .bar i { display: block; height: 100%; background: var(--c); width: 0; transition: width var(--duration-normal) var(--ease-standard) var(--ease-out); }
 .tc .row2 label { display: inline-flex; align-items: center; gap: 6px; }
 .tc .goal { width: 74px; height: 30px; border: 0; border-radius: 8px; background: var(--entry-bg); color: var(--label); font: inherit; font-size: 14px; padding: 0 8px; text-align: center; }
 </style>

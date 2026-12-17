@@ -9,16 +9,16 @@
 <meta name="description" content="Record your screen, a window or a tab, with sound, and save the video.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217d">
-<script src="../../assets/js/registry.js?v=20261217d"></script>
-<script src="../../assets/js/core.js?v=20261217d"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261217e">
+<script src="../../assets/js/registry.js?v=20261217e"></script>
+<script src="../../assets/js/core.js?v=20261217e"></script>
 </head>
 <body data-tool="screen-recorder">
 <style>
 .sr-stage { position: relative; border-radius: 16px; background: #241f31; aspect-ratio: 16 / 9; display: grid; place-items: center; overflow: hidden; }
 .sr-stage video { width: 100%; height: 100%; object-fit: contain; display: block; }
 .sr-empty { color: #deddda; text-align: center; padding: 20px; position: absolute; max-width: 420px; }
-.sr-live { position: absolute; left: 12px; top: 12px; display: none; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: rgba(36,31,49,.8); color: #fff; font: 700 13px/1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.sr-live { position: absolute; left: 12px; top: 12px; display: none; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: rgba(36,31,49,.8); color: #fff; font: 600 13px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
 .sr-live i { width: 10px; height: 10px; border-radius: 50%; background: #e01b24; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: .2; } }
 .sr-live.on { display: inline-flex; }
@@ -30,7 +30,7 @@
 <div class="sr-stage"><video id="v" playsinline muted hidden></video><div class="sr-empty" id="empty">Press Start Recording, then pick a screen, a window or a browser tab to record.</div><div class="sr-live" id="live"><i></i><span id="clock">0:00</span></div></div>
 <div class="button-row center" style="margin-top:14px"><button class="btn pill suggested" id="go">Start Recording</button><button class="btn pill" id="pause" disabled>Pause</button></div>
 <section class="group" id="res-g" hidden><div class="group-header"><h2 class="heading">Your recording</h2><p id="res-info"></p></div>
-<video id="out" controls playsinline style="width:100%;border-radius:14px;background:#241f31"></video>
+<video id="out" controls playsinline style="width:100%;border-radius: 16px;background:#241f31"></video>
 <div class="button-row" style="margin-top:10px"><button class="btn suggested pill" id="dl">Download</button></div></section>
 </div>
 <div class="pane-out">

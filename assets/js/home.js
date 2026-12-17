@@ -41,20 +41,22 @@
   var featured = (window.FEATURED || []).filter(function (f) { return T.toolById(f.id); });
   function drawFeature() {
     if (!featured.length) { feature.hidden = true; return; }
-    var c = T.categoryById(T.toolById(featured[slide].id).category);
-    feature.style.setProperty("--c1", c.color); feature.style.setProperty("--c2", c.color2);
     feature.style.setProperty("--dir", dir);
+    /* The redraw replaces the buttons, so put focus back on the one with the same name. */
+    var had = feature.contains(document.activeElement) && document.activeElement.getAttribute("aria-label");
     fitHeight();
     feature.classList.remove("feature-swap"); void feature.offsetWidth; feature.classList.add("feature-swap");
     feature.innerHTML = slideHTML(slide);
+    if (had) { var back = feature.querySelector('[aria-label="' + had.replace(/["\\]/g, "\\$&") + '"]'); if (back) back.focus(); }
     feature.classList.toggle("feature-moving", !stopped && featured.length > 1);
+    focused = feature.contains(document.activeElement) && keyFocus(document.activeElement);
+    held = hovered || focused;
     restart();
   }
 
   function slideHTML(n) {
     var f = featured[n], t = T.toolById(f.id), href = T.toolHref(t);
-    return '<div class="feature-band"></div>' +
-      '<div class="feature-art">' + T.toolIcon(t, 128) + "</div>" +
+    return '<div class="feature-art">' + T.toolIcon(t, 128) + "</div>" +
       '<div class="feature-text">' +
         '<p class="feature-line">Featured · ' + T.esc(f.line) + "</p>" +
         '<h2 class="feature-title"><a href="' + href + '">' + T.esc(t.name) + "</a></h2>" +
@@ -89,9 +91,7 @@
     clearTimeout(fitTimer);
     fitTimer = setTimeout(function () {
       if (feature.hidden || (!force && feature.clientWidth === fitWidth)) return;
-      var had = feature.contains(document.activeElement) && document.activeElement.getAttribute("aria-label");
       fitWidth = -1; drawFeature();
-      if (had) { var back = feature.querySelector('[aria-label="' + had + '"]'); if (back) back.focus(); }
     }, 150);
   }
   if (window.ResizeObserver) new ResizeObserver(function () { refit(false); }).observe(feature);
@@ -101,7 +101,7 @@
   /* Move to the next featured tool every few seconds. The pause button stops it for good on this
      device; pointing at the panel, focusing inside it or leaving the tab only holds it. With reduced
      motion on, it starts stopped, and the play button can still turn it on. */
-  var EVERY = 6000, timer = 0, held = false;
+  var EVERY = 6000, timer = 0, held = false, hovered = false, focused = false;
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var saved = null; try { saved = localStorage.getItem("peti-feature-auto"); } catch (e) {}
   var stopped = saved ? saved === "off" : !!reduce;
@@ -114,11 +114,14 @@
       go(1);
     }, EVERY);
   }
-  function hold(on) { held = on; feature.classList.toggle("feature-held", on); restart(); }
-  feature.addEventListener("mouseenter", function () { hold(true); });
-  feature.addEventListener("mouseleave", function () { if (!feature.contains(document.activeElement)) hold(false); });
-  feature.addEventListener("focusin", function () { hold(true); });
-  feature.addEventListener("focusout", function (e) { if (!feature.contains(e.relatedTarget) && !feature.matches(":hover")) hold(false); });
+  /* Only a mouse over the panel or keyboard focus in it holds the slides. A tap on a phone sends
+     mouse and focus events too, and those must not hold the slides for good. */
+  function keyFocus(el) { try { return el.matches(":focus-visible"); } catch (e) { return true; } }
+  function sync() { var on = hovered || focused; feature.classList.toggle("feature-held", on); if (on !== held) { held = on; restart(); } }
+  feature.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { hovered = true; sync(); } });
+  feature.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") { hovered = false; sync(); } });
+  feature.addEventListener("focusin", function (e) { focused = keyFocus(e.target); sync(); });
+  feature.addEventListener("focusout", function (e) { if (!feature.contains(e.relatedTarget)) { focused = false; sync(); } });
   document.addEventListener("visibilitychange", restart);
   feature.addEventListener("click", function (e) {
     var p = e.target.closest("[data-play]");
@@ -158,8 +161,7 @@
   }
   var tileN = 0;
   function tile(t) {
-    var c = T.categoryById(t.category);
-    return '<a class="tile" href="' + T.toolHref(t) + '" style="--c1:' + c.color + ";--c2:" + c.color2 + ";--i:" + Math.min(tileN++, 24) + '">' +
+    return '<a class="tile" href="' + T.toolHref(t) + '" style="--i:' + Math.min(tileN++, 24) + '">' +
       '<span class="tile-art">' + T.toolIcon(t, 56) + "</span>" +
       '<span class="tile-name">' + T.esc(t.name) + "</span>" +
       '<span class="tile-sub">' + T.esc(t.summary) + "</span></a>";
