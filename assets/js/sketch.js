@@ -212,7 +212,10 @@
     if (!s.text || s._editing) return;
     var L = labelLines(s), lh = L.size * LH, top = L.b.y + L.b.h / 2 - (L.lines.length * lh) / 2;
     ctx.font = font(L.size); ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillStyle = s.type === "note" ? "#1e1e24" : color(s.stroke === "none" ? "ink" : s.stroke, theme);
+    var ink = s.stroke === "none" ? "ink" : s.stroke;
+    /* Light fills keep dark words, so a label stays readable in the dark style too. */
+    var litFill = s.fill && s.fill !== "none" && s.fill !== "paper";
+    ctx.fillStyle = s.type === "note" || (litFill && ink === "ink") ? INK.light : color(ink, theme);
     L.lines.forEach(function (l, i) { ctx.fillText(l, L.b.x + L.b.w / 2, top + lh * (i + 0.5)); });
   }
   function draw(ctx, s, o) {
