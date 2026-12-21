@@ -49,6 +49,12 @@ A tool that is a preset of another page can use `path`, for example `path: "imag
 Style rules: Header Capitalisation for titles and buttons, sentence case for everything else.
 Use the parts in `assets/css/style.css`: `.group`, `.boxed-list`, `.row`, `.toggle-group`, `.btn.pill.suggested`, `.status-page`, toasts with `T.toast()`.
 
+Layout follows Taara UI:
+
+- On wide screens every tool page shows the group sidebar, with the tool's group marked. Add `data-no-sidebar` to the `<body>` of a tool that needs the whole width, such as Whiteboard.
+- On phones the page's last big suggested button (`.btn.pill.suggested` in a `.button-row`) moves into a bar at the bottom of the screen.
+- A tool that has to go online calls `T.onlineGate({ server, what, onChange })` and fetches only while `gate.on()` is true. It opens switched off and says which server it asks.
+
 ## Website widgets
 
 `tools/widget-maker` makes an iframe code for any tool. Every tool page works as a widget when its address ends with `?embed=1`.

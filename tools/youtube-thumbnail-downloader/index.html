@@ -9,9 +9,9 @@
 <meta name="description" content="Get the thumbnail pictures of one or more YouTube videos, in every size.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217i">
-<script src="../../assets/js/registry.js?v=20261217i"></script>
-<script src="../../assets/js/core.js?v=20261217i"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261221a">
+<script src="../../assets/js/registry.js?v=20261221a"></script>
+<script src="../../assets/js/core.js?v=20261221a"></script>
 </head>
 <body data-tool="youtube-thumbnail-downloader">
 <style>
@@ -29,7 +29,7 @@
 <div class="button-row" style="margin-top:var(--space-3)"><button class="btn" id="paste">Paste</button><button class="btn" id="zip" hidden>Download All Largest as ZIP</button></div></section>
 <p class="caption dim-label" id="msg">Paste a link to a YouTube video or Short.</p>
 <div id="list"></div>
-<p class="caption dim-label" style="margin-top:var(--space-1)">The pictures load from YouTube's own picture server. Thumbnails belong to the person who made the video, so ask before you reuse one.</p>
+<p class="caption dim-label" style="margin-top:var(--space-1)">Thumbnails belong to the person who made the video, so ask before you reuse one.</p>
 </div></main>
 <script>
 (function () {
@@ -77,16 +77,19 @@
     return el;
   }
   var lastKey = "";
+  var gate = T.onlineGate({ server: "i.ytimg.com, YouTube's picture server,", what: "the thumbnails of the links you paste", onChange: function () { lastKey = "x"; run(); } });
   function run() {
     var r = ids($("#url").value), key = r.ids.join(",");
     if (key === lastKey && r.ids.length) return; lastKey = key;
     $("#list").innerHTML = ""; best = {};
     if (!r.ids.length) { $("#msg").textContent = $("#url").value.trim() ? "That does not look like a YouTube video link." : "Paste a link to a YouTube video or Short."; $("#zip").hidden = true; return; }
     $("#msg").textContent = r.ids.length + " video" + (r.ids.length === 1 ? "" : "s") + (r.bad ? " · " + r.bad + " line" + (r.bad === 1 ? " was" : "s were") + " not a YouTube link" : "");
+    if (!gate.on()) { $("#msg").textContent += ". Turn on going online above to load the pictures."; $("#zip").hidden = true; return; }
     r.ids.slice(0, 50).forEach(function (v, i) { $("#list").appendChild(card(v, i)); });
     $("#zip").hidden = r.ids.length < 2;
   }
   $("#zip").addEventListener("click", function () {
+    if (!gate.on()) return;
     var vs = ids($("#url").value).ids.slice(0, 50);
     Promise.all(vs.map(function (v) { return fetch(url(v, best[v] || "hqdefault")).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return { name: "thumbnail-" + v + ".jpg", blob: b }; }, function () { return null; }); }))
       .then(function (files) { files = files.filter(Boolean); if (!files.length) { T.toast("The pictures could not be downloaded here. Use each Download button."); return; } T.zipAndDownload(files, "youtube-thumbnails.zip"); });
