@@ -9,9 +9,9 @@
 <title>Peti: Small tools, right in your browser</title>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=20261221a">
-<script src="assets/js/registry.js?v=20261221a"></script>
-<script src="assets/js/core.js?v=20261221a"></script>
+<link rel="stylesheet" href="assets/css/style.css?v=20261221b">
+<script src="assets/js/registry.js?v=20261221b"></script>
+<script src="assets/js/core.js?v=20261221b"></script>
 </head>
 <body data-home>
 <main class="home-shell">
@@ -38,15 +38,20 @@
       </div>
       <div class="toggle-wrap home-filters narrow-only"><div class="toggle-group" id="filters" aria-label="Show"></div></div>
     </div>
-    <section class="feature" id="feature" aria-label="Featured tool" hidden></section>
+    <div class="feature-row">
+      <section class="feature" id="feature" aria-label="Featured tool" hidden></section>
+      <section class="recent" id="recent" aria-labelledby="recent-title" hidden></section>
+    </div>
     <div id="list"></div>
     <div class="status-page" id="empty" hidden>
       <svg class="status-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2.25a4.75 4.75 0 1 1 0 9.5 4.75 4.75 0 0 1 0-9.5zM10.5 10.5l3.5 3.5"/></svg>
-      <h2 class="title-1">No Results Found</h2>
-      <p>Try a different search.</p>
+      <h2 class="title-2" id="empty-title">No tool matches</h2>
+      <p id="empty-text">Try one or two words, such as “pdf” or “photo”.</p>
+      <div class="empty-suggest" id="empty-suggest"></div>
+      <div class="button-row center"><button class="btn pill" id="browse-all" type="button">Browse All Tools</button></div>
     </div>
   </div>
 </main>
-<script src="assets/js/home.js?v=20261221a"></script>
+<script src="assets/js/home.js?v=20261221b"></script>
 </body>
 </html>

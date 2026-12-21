@@ -2,7 +2,8 @@
 (function () {
   "use strict";
   var list = T.$("#list"), search = T.$("#search"), filters = T.$("#filters"), empty = T.$("#empty");
-  var nav = T.$("#nav"), feature = T.$("#feature");
+  var nav = T.$("#nav"), feature = T.$("#feature"), recentBox = T.$("#recent");
+  var SHELF_MAX = 6;
   var current = T.params().get("category") || "all";
   if (current !== "all" && !T.categoryById(current)) current = "all";
 
@@ -159,17 +160,49 @@
     var hay = (t.name + " " + t.summary + " " + (t.keywords || "") + " " + T.categoryById(t.category).name).toLowerCase();
     return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
   }
-  var tileN = 0;
+  var tileN = 0, query = "";
+  /* Marks the searched words in a tool's name, so it is clear why it matched. */
+  function marked(text) {
+    var out = T.esc(text);
+    if (!query) return out;
+    query.split(/\s+/).filter(Boolean).forEach(function (w) {
+      var re = new RegExp("(" + T.esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig");
+      out = out.replace(/(<[^>]*>)|([^<]+)/g, function (m, tag, txt) { return tag || txt.replace(re, "<mark>$1</mark>"); });
+    });
+    return out;
+  }
   function tile(t) {
     return '<a class="tile" href="' + T.toolHref(t) + '" style="--i:' + Math.min(tileN++, 24) + '">' +
       '<span class="tile-art">' + T.toolIcon(t, 56) + "</span>" +
-      '<span class="tile-name">' + T.esc(t.name) + "</span>" +
+      '<span class="tile-name">' + marked(t.name) + "</span>" +
       '<span class="tile-sub">' + T.esc(t.summary) + "</span></a>";
   }
-  function shelf(title, sub, tools, id) {
+  function shelf(title, sub, tools, id, limit) {
+    var more = limit && tools.length > limit ? '<button class="btn flat shelf-more" type="button" data-see="' + id + '">See All ' + tools.length + "</button>" : "";
     return '<section class="shelf"' + (id ? ' id="shelf-' + id + '"' : "") + '><div class="shelf-head"><h2 class="shelf-title">' + T.esc(title) + "</h2>" +
-      (sub ? '<p class="shelf-sub">' + T.esc(sub) + "</p>" : "") + "</div>" +
-      '<div class="tiles">' + tools.map(tile).join("") + "</div></section>";
+      (sub ? '<p class="shelf-sub">' + T.esc(sub) + "</p>" : "") + more + "</div>" +
+      '<div class="tiles">' + (more ? tools.slice(0, limit) : tools).map(tile).join("") + "</div></section>";
+  }
+  /* Jump Back In: a short list beside the featured tool on wide screens, a row of icons on phones. */
+  function drawRecent(r) {
+    recentBox.hidden = !r.length;
+    if (!r.length) { recentBox.innerHTML = ""; return; }
+    recentBox.innerHTML = '<div class="recent-head"><h2 class="heading" id="recent-title">Jump Back In</h2><p class="caption dim-label">Tools you opened on this device</p></div>' +
+      '<div class="recent-list">' + r.slice(0, 4).map(function (t) {
+        var c = T.categoryById(t.category);
+        return '<a class="recent-row" href="' + T.toolHref(t) + '">' + T.toolIcon(t, 40) + '<span class="recent-text"><span class="recent-name">' + T.esc(t.name) + '</span><span class="recent-sub">' + T.esc(c ? c.name : "") + "</span></span>" + T.icon("go-next", "recent-chev") + "</a>";
+      }).join("") + "</div>";
+  }
+  /* When nothing matches: say what was searched, and offer the tools that match some of its words. */
+  function drawEmpty(q) {
+    T.$("#empty-title").textContent = "No tool matches “" + search.value.trim() + "”";
+    var words = q.split(/\s+/).filter(function (w) { return w.length > 2; });
+    var scored = TOOLS.map(function (t) {
+      var hay = (t.name + " " + t.summary + " " + (t.keywords || "")).toLowerCase();
+      return { t: t, n: words.filter(function (w) { return hay.indexOf(w) >= 0 || hay.indexOf(w.slice(0, -1)) >= 0; }).length };
+    }).filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 3);
+    T.$("#empty-text").textContent = scored.length ? "Try one or two words. These tools come close:" : "Try one or two words, such as “pdf” or “photo”.";
+    T.$("#empty-suggest").innerHTML = scored.length ? '<div class="tiles">' + scored.map(function (x) { return tile(x.t); }).join("") + "</div>" : "";
   }
   function recent() {
     var ids = [];
@@ -179,23 +212,28 @@
 
   function render() {
     var q = search.value.trim().toLowerCase();
-    var html = "", count = 0; tileN = 0;
+    var html = "", count = 0; tileN = 0; query = q;
     feature.hidden = !!q || current !== "all" || !featured.length;
     if (!feature.hidden) drawFeature();
-    if (!q && current === "all") {
-      var r = recent();
-      if (r.length) html += shelf("Jump Back In", "Tools you opened on this device", r);
-    }
+    drawRecent(!q && current === "all" ? recent() : []);
+    var limit = !q && current === "all" ? SHELF_MAX : 0;
     CATEGORIES.forEach(function (c) {
       if (current !== "all" && current !== c.id) return;
       var tools = TOOLS.filter(function (t) { return t.category === c.id && matches(t, q); });
       if (!tools.length) return;
       count += tools.length;
-      html += shelf(c.name, c.blurb, tools, c.id);
+      html += shelf(c.name, c.blurb, tools, c.id, limit);
     });
     list.innerHTML = html;
     empty.hidden = count > 0;
+    if (!count) drawEmpty(q);
+    T.setSubtitle(count ? count + " tool" + (count === 1 ? "" : "s") : "No tools");
   }
+  list.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-see]");
+    if (b) choose(b.getAttribute("data-see"));
+  });
+  T.$("#browse-all").addEventListener("click", function () { search.value = ""; choose("all"); });
 
   search.addEventListener("input", render);
   document.addEventListener("keydown", function (e) {
