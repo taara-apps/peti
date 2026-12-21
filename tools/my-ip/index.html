@@ -9,9 +9,9 @@
 <meta name="description" content="See your public IP address.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217i">
-<script src="../../assets/js/registry.js?v=20261217i"></script>
-<script src="../../assets/js/core.js?v=20261217i"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261221a">
+<script src="../../assets/js/registry.js?v=20261221a"></script>
+<script src="../../assets/js/core.js?v=20261221a"></script>
 </head>
 <body data-tool="my-ip">
 <main class="page"><div class="clamp">
@@ -20,7 +20,7 @@
   <div class="row"><span class="row-text"><span class="row-title">IPv6 address</span></span><span class="value" id="v6">–</span><button class="btn flat icon-only small" data-copy="v6" title="Copy" aria-label="Copy"></button></div>
 </div></section>
 <div class="button-row center" style="margin-top:var(--space-3)"><button class="btn pill suggested" data-copy="v4">Copy IPv4</button><button class="btn pill" id="again">Check Again</button></div>
-<p class="caption dim-label">To find your address, this page asks the free ipify service (api.ipify.org). That service sees your address, as every website you visit does. Nothing else is sent.</p>
+<p class="caption dim-label">The free ipify service sees your address, as every website you visit does.</p>
 </div></main>
 <script>
 (function () {
@@ -36,7 +36,14 @@
     get("https://api.ipify.org?format=json", "#v4", "Could not check. Are you online?");
     get("https://api6.ipify.org?format=json", "#v6", "None found");
   }
-  $("#again").addEventListener("click", run); run();
+  function off() {
+    ["#v4", "#v6"].forEach(function (el) { $(el).textContent = el === "#v4" ? "Not looked up" : "–"; });
+    document.querySelectorAll("[data-copy]").forEach(function (b) { b.disabled = true; });
+    $("#again").disabled = true;
+  }
+  var gate = T.onlineGate({ server: "api.ipify.org", what: "your public address", onChange: function (on) { $("#again").disabled = !on; if (on) run(); else off(); } });
+  $("#again").addEventListener("click", function () { if (gate.on()) run(); });
+  if (gate.on()) run(); else off();
 })();
 </script>
 </body>

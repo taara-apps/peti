@@ -28,6 +28,8 @@
     "menu": "M2.5 4h11M2.5 8h11M2.5 12h11",
     "sidebar-show": "M3 2.5h10A1.5 1.5 0 0 1 14.5 4v8a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 12V4A1.5 1.5 0 0 1 3 2.5zM6 2.5v11",
     "search": "M7 2.25a4.75 4.75 0 1 1 0 9.5 4.75 4.75 0 0 1 0-9.5zM10.5 10.5l3.5 3.5",
+    "home": "M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5h-3v-4h-4v4H3a.5.5 0 0 1-.5-.5z",
+    "globe": "M8 1.75a6.25 6.25 0 1 1 0 12.5 6.25 6.25 0 0 1 0-12.5zM1.75 8h12.5M8 1.75c1.7 1.7 2.5 3.9 2.5 6.25S9.7 12.55 8 14.25C6.3 12.55 5.5 10.35 5.5 8S6.3 3.45 8 1.75z",
     "copy": "M6 5.5h6.5a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1zM11 5.5V3.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1V10a1 1 0 0 0 1 1H5",
     "download": "M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11",
     "trash": "M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.1a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4M6.75 7v4M9.25 7v4",
@@ -629,14 +631,19 @@
     end.appendChild(anchor);
     body.insertBefore(header, body.firstChild);
     var main = document.querySelector("main");
-    /* Pages marked data-sidebar, such as Website Widgets, keep the home page's sidebar on wide screens. */
-    if (main && body.hasAttribute("data-sidebar")) {
+    /* Every tool page keeps the home page's sidebar on wide screens, with the tool's group marked,
+       so the other tools in that group are one click away. A page marked data-no-sidebar, such as
+       Whiteboard, keeps the whole width; its sidebar can still be shown with the sidebar button. */
+    var withSide = main && (body.hasAttribute("data-sidebar") || (tool && !body.hasAttribute("data-no-sidebar")));
+    if (withSide && body.hasAttribute("data-no-sidebar")) document.documentElement.classList.add("sidebar-off");
+    if (withSide) {
       var cats = [{ id: "all", name: "All Tools", icon: "menu" }].concat(window.CATEGORIES || []);
       var side = h('<aside class="sidebar" aria-label="Categories">' +
         '<a class="sidebar-brand" href="' + ROOT + 'index.html"><img src="' + ROOT + 'assets/icon.svg" width="28" height="28" alt=""><span>' + esc(window.SITE.name) + "</span></a>" +
         '<div class="sidebar-label">Tools</div><nav>' + cats.map(function (c) {
           var n = (window.TOOLS || []).filter(function (t) { return c.id === "all" || t.category === c.id; }).length;
-          return '<a class="nav-row" href="' + ROOT + "index.html" + (c.id === "all" ? "" : "?category=" + c.id) + '">' + icon(c.icon) + "<span>" + esc(c.name) + '</span><span class="count">' + n + "</span></a>";
+          var here = tool && c.id === tool.category && toolId !== "widget-maker" ? ' aria-current="true"' : "";
+          return '<a class="nav-row" href="' + ROOT + "index.html" + (c.id === "all" ? "" : "?category=" + c.id) + '"' + here + ">" + icon(c.icon) + "<span>" + esc(c.name) + '</span><span class="count">' + n + "</span></a>";
         }).join("") + "</nav>" +
         '<div class="sidebar-label">More</div>' +
         '<a class="nav-row" href="' + ROOT + 'tools/widget-maker/index.html"' + (toolId === "widget-maker" ? ' aria-current="page"' : "") + '><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z"/></svg><span>Website Widgets</span></a>' +
@@ -722,10 +729,87 @@
     var offBtn = anchor.querySelector("[data-offline]");
     if (OFFLINE_OK) { offBtn.hidden = false; offBtn.addEventListener("click", function () { setMenu(false); menuBtn.focus(); offlineDialog(); }); }
 
+    /* Phones: the page's main action (its last big suggested button) stays pinned at the bottom, in thumb reach. */
+    if (!isHome && main) {
+      var rowsWithMain = $$(".button-row", main).filter(function (r) { return r.querySelector(".btn.pill.suggested") && !r.closest(".status-page, dialog, .popover, .dialog"); });
+      var shownRows = rowsWithMain.filter(function (r) { return r.getClientRects().length > 0; });
+      var lastRow = (shownRows.length ? shownRows : rowsWithMain).slice(-1)[0];
+      var mainBtn = lastRow && lastRow.querySelector(".btn.pill.suggested");
+      if (mainBtn) {
+        /* The same button moves, so its click handler and state go with it. It goes back on wide screens. */
+        var bar = h('<div class="action-bar" hidden></div>'), mark = document.createComment(" main action ");
+        var narrow = matchMedia("(max-width: 699px)");
+        body.appendChild(bar);
+        var syncBar = function () {
+          var show = narrow.matches && !mainBtn.hidden && !!mark.parentNode && mark.parentNode.getClientRects().length > 0;
+          bar.hidden = !show; body.classList.toggle("has-action-bar", show);
+        };
+        var placeBtn = function () {
+          if (narrow.matches) { if (mainBtn.parentNode !== bar) { mainBtn.parentNode.insertBefore(mark, mainBtn); bar.appendChild(mainBtn); } }
+          else if (mark.parentNode) { mark.parentNode.insertBefore(mainBtn, mark); mark.parentNode.removeChild(mark); }
+          syncBar();
+        };
+        placeBtn();
+        narrow.addEventListener("change", placeBtn);
+        var barQueued = false;
+        if (window.MutationObserver) new MutationObserver(function () {
+          if (barQueued) return; barQueued = true;
+          requestAnimationFrame(function () { barQueued = false; syncBar(); });
+        }).observe(main, { subtree: true, attributes: true, attributeFilter: ["hidden", "class", "style"] });
+        if (mainBtn.parentNode === bar) new MutationObserver(syncBar).observe(mainBtn, { attributes: true, attributeFilter: ["hidden"] });
+      }
+    }
+    /* Phones: the home page gets a bottom bar of its three destinations, as Taara apps do on narrow screens. */
+    if (isHome) {
+      var tabs = h('<nav class="tab-bar" aria-label="' + esc(window.SITE.name) + '">' +
+        '<a href="' + ROOT + 'index.html" aria-current="page">' + icon("home") + '<span>Home</span></a>' +
+        '<button type="button" data-groups>' + icon("menu") + '<span>Groups</span></button>' +
+        '<button type="button" data-find>' + icon("search") + '<span>Search</span></button></nav>');
+      tabs.querySelector("[data-find]").addEventListener("click", function () {
+        var f = $("#search"); if (f) { window.scrollTo(0, 0); f.focus(); }
+      });
+      tabs.querySelector("[data-groups]").addEventListener("click", function () {
+        var cats = [{ id: "all", name: "All Tools", icon: "menu" }].concat(window.CATEGORIES || []);
+        var d = dialog("Groups", '<nav class="sheet-nav">' + cats.map(function (c) {
+          var n = (window.TOOLS || []).filter(function (t) { return c.id === "all" || t.category === c.id; }).length;
+          return '<a class="nav-row" href="' + ROOT + "index.html" + (c.id === "all" ? "" : "?category=" + c.id) + '">' + icon(c.icon) + "<span>" + esc(c.name) + '</span><span class="count">' + n + "</span></a>";
+        }).join("") + "</nav>", [{ label: "Close" }]);
+        d.el.classList.add("as-sheet");
+      });
+      body.appendChild(tabs);
+      body.classList.add("has-tab-bar");
+    }
+
     var footer = h('<footer class="site-footer no-print"></footer>');
     footer.innerHTML = esc(window.SITE.tagline) + ' · A <a href="' + ROOT + 'taara.html">' + esc(window.SITE.developer || "Taara") + '</a> app · <a href="https://github.com/taara-apps" target="_blank" rel="noopener">GitHub</a> · <a href="' + ROOT + 'credits.html">Credits</a>';
     body.appendChild(footer);
     body.appendChild(h('<div class="toast-overlay" role="status" aria-live="polite"></div>'));
+  }
+
+  /* Taara apps stay offline. A tool that has to go online opens switched off, says which server it asks
+     and what it sends, and connects only after the visitor turns it on. The choice is kept on this device.
+     onlineGate({ server, what, onChange(on) }) puts the notice at the top of the page and returns { on() }. */
+  function onlineGate(opts) {
+    var key = "toolbox:online:" + (document.body.getAttribute("data-tool") || "site");
+    var on = false; try { on = localStorage.getItem(key) === "on"; } catch (e) { /* storage off */ }
+    var el = h('<div class="online-gate" role="group" aria-label="Going online">' +
+      '<span class="online-gate-icon">' + icon("globe") + "</span>" +
+      '<span class="row-text"><span class="row-title"></span><span class="row-subtitle"></span></span>' +
+      '<span class="switch"><input type="checkbox" aria-label="Let this tool go online"><span></span></span></div>');
+    var box = el.querySelector("input");
+    function paint() {
+      el.querySelector(".row-title").textContent = on ? "Online for this tool" : "Off until you turn it on";
+      el.querySelector(".row-subtitle").textContent = "This tool asks " + opts.server + " for " + opts.what + ". Nothing else is sent.";
+      box.checked = on; el.classList.toggle("is-on", on);
+    }
+    box.addEventListener("change", function () {
+      on = box.checked; try { localStorage.setItem(key, on ? "on" : "off"); } catch (e) { /* ignore */ }
+      paint(); if (opts.onChange) opts.onChange(on);
+    });
+    paint();
+    var host = document.querySelector("main .clamp") || document.querySelector("main");
+    if (host) host.insertBefore(el, host.firstChild);
+    return { on: function () { return on; }, el: el };
   }
 
   window.T = {
@@ -738,7 +822,7 @@
     uniqueNamer: uniqueNamer, zipAndDownload: zipAndDownload, dropzone: dropzone,
     num: num, fmt: fmt, money: money, donut: donut, bars: bars, currencyOptions: currencyOptions, HOME_CUR: HOME_CUR, PAPER: PAPER, LOCALE: LOCALE, REGION: REGION, fmtBytes: fmtBytes,
     parseCSV: parseCSV, toCSV: toCSV, debounce: debounce, onInput: onInput, params: params,
-    EMBED: EMBED, store: store, toggleGroup: toggleGroup, setTitle: setTitle, dialog: dialog
+    EMBED: EMBED, store: store, toggleGroup: toggleGroup, setTitle: setTitle, dialog: dialog, onlineGate: onlineGate
   };
 
   /* ---------- Offline use ---------- */
