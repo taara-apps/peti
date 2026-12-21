@@ -28,6 +28,12 @@
     "menu": "M2.5 4h11M2.5 8h11M2.5 12h11",
     "sidebar-show": "M3 2.5h10A1.5 1.5 0 0 1 14.5 4v8a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 12V4A1.5 1.5 0 0 1 3 2.5zM6 2.5v11",
     "search": "M7 2.25a4.75 4.75 0 1 1 0 9.5 4.75 4.75 0 0 1 0-9.5zM10.5 10.5l3.5 3.5",
+    "sun": "M8 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9",
+    "moon": "M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a6 6 0 1 0 7.1 7.1z",
+    "monitor": "M2.5 2.75h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM5.5 14.25h5M8 11.75v2.5",
+    "grid": "M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z",
+    "heart": "M8 13.5s-5.5-3.2-5.5-7A2.9 2.9 0 0 1 8 5.1a2.9 2.9 0 0 1 5.5 1.4c0 3.8-5.5 7-5.5 7z",
+    "lock": "M4 7.25h8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1zM5.5 7.25V5a2.5 2.5 0 0 1 5 0v2.25",
     "home": "M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5h-3v-4h-4v4H3a.5.5 0 0 1-.5-.5z",
     "globe": "M8 1.75a6.25 6.25 0 1 1 0 12.5 6.25 6.25 0 0 1 0-12.5zM1.75 8h12.5M8 1.75c1.7 1.7 2.5 3.9 2.5 6.25S9.7 12.55 8 14.25C6.3 12.55 5.5 10.35 5.5 8S6.3 3.45 8 1.75z",
     "copy": "M6 5.5h6.5a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1zM11 5.5V3.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1V10a1 1 0 0 0 1 1H5",
@@ -589,11 +595,14 @@
     var header = h(
       '<header class="headerbar">' +
         '<div class="start"></div>' +
-        '<h1 class="title"><span class="title-text"></span></h1>' +
+        '<div class="title-wrap"><h1 class="title"><span class="title-text"></span></h1><span class="title-sub" hidden></span></div>' +
         '<div class="end"></div>' +
       "</header>"
     );
     header.querySelector(".title-text").textContent = title;
+    var sub = header.querySelector(".title-sub");
+    if (tool) { var cat = categoryById(tool.category); if (cat) { sub.textContent = cat.name; sub.hidden = false; } }
+    if (isHome) header.querySelector(".title").insertAdjacentHTML("afterbegin", '<img class="title-brand" src="' + ROOT + 'assets/icon.svg" width="24" height="24" alt="">');
     if (tool) {
       var named = (window.TOOLS || []).filter(function (x) { return x.name === title; })[0] || tool;
       header.querySelector(".title").insertAdjacentHTML("afterbegin", toolIcon(named, 22, "title-icon").replace(' loading="lazy"', ""));
@@ -615,15 +624,17 @@
         '<button class="btn flat icon-only" id="primary-menu-button" title="Main Menu (F10)" aria-label="Main Menu" aria-controls="primary-menu" aria-expanded="false">' + icon("menu") + "</button>" +
         '<div class="popover" id="primary-menu" hidden>' +
           '<div class="style-switcher" role="group" aria-label="Style">' +
-            '<button class="sw-system" data-theme="system" title="Follow System Style" aria-label="Follow System Style"></button>' +
-            '<button class="sw-light" data-theme="light" title="Light Style" aria-label="Light Style"></button>' +
-            '<button class="sw-dark" data-theme="dark" title="Dark Style" aria-label="Dark Style"></button>' +
-          "</div><hr>" +
-          '<a class="menu-item" data-home-link>All Tools</a>' +
-          '<a class="menu-item" href="' + ROOT + 'tools/widget-maker/index.html">Website Widgets</a>' +
-          '<a class="menu-item" href="' + ROOT + 'taara.html">More from Taara</a>' +
-          '<button class="menu-item" data-offline hidden>Use Offline…</button>' +
-          '<button class="menu-item" data-about>About ' + esc(window.SITE.name) + "</button>" +
+            '<button class="sw-light" data-theme="light" title="Light Style">' + icon("sun") + "<span>Light</span></button>" +
+            '<button class="sw-system" data-theme="system" title="Follow the System Style">' + icon("monitor") + "<span>System</span></button>" +
+            '<button class="sw-dark" data-theme="dark" title="Dark Style">' + icon("moon") + "<span>Dark</span></button>" +
+          "</div>" +
+          '<a class="menu-item" data-home-link>' + icon("home") + "<span>All Tools</span></a>" +
+          '<a class="menu-item" href="' + ROOT + 'tools/widget-maker/index.html">' + icon("grid") + "<span>Website Widgets</span></a>" +
+          '<button class="menu-item" data-offline hidden>' + icon("download") + "<span>Use Offline…</span></button>" +
+          '<button class="menu-item" data-about>' + icon("info") + "<span>About " + esc(window.SITE.name) + "</span></button>" +
+          '<a class="menu-item" href="' + ROOT + 'credits.html">' + icon("heart") + "<span>Credits</span></a><hr>" +
+          '<a class="menu-item" href="' + ROOT + 'taara.html">' + icon("external") + "<span>Other Taara Apps</span></a>" +
+          '<a class="menu-item" href="https://github.com/taara-apps/peti" target="_blank" rel="noopener">' + icon("code") + "<span>Source Code</span></a>" +
         "</div>" +
       "</div>"
     );
@@ -780,6 +791,27 @@
       body.classList.add("has-tab-bar");
     }
 
+    if (pendingSub !== null) setSubtitle(pendingSub);
+    /* A tool's empty start page (its "Add files" panel) also offers the other tools in its group. */
+    if (tool && main) {
+      $$(".status-page", main).forEach(function (sp) {
+        if (!sp.querySelector(".btn.suggested")) return;
+        sp.classList.add("drop-card");
+        var cat = categoryById(tool.category);
+        var others = (window.TOOLS || []).filter(function (x) { return x.category === tool.category && x.id !== tool.id && x.name !== tool.name; }).slice(0, 5);
+        if (!cat || !others.length) return;
+        var rel = h('<section class="related" aria-label="Other ' + esc(cat.name) + ' tools"><h2 class="heading">Other ' + esc(cat.name) + " tools</h2>" +
+          '<div class="related-list">' + others.map(function (x) {
+            return '<a class="related-chip" href="' + toolHref(x) + '">' + toolIcon(x, 28) + "<span>" + esc(x.name) + "</span></a>";
+          }).join("") + "</div></section>");
+        sp.parentNode.insertBefore(rel, sp.nextSibling);
+        /* It shows and hides with the start page. */
+        var syncRel = function () { rel.hidden = sp.hidden || sp.getClientRects().length === 0; };
+        syncRel();
+        if (window.MutationObserver) new MutationObserver(syncRel).observe(sp, { attributes: true, attributeFilter: ["hidden", "style", "class"] });
+      });
+    }
+
     var footer = h('<footer class="site-footer no-print"></footer>');
     footer.innerHTML = esc(window.SITE.tagline) + ' · A <a href="' + ROOT + 'taara.html">' + esc(window.SITE.developer || "Taara") + '</a> app · <a href="https://github.com/taara-apps" target="_blank" rel="noopener">GitHub</a> · <a href="' + ROOT + 'credits.html">Credits</a>';
     body.appendChild(footer);
@@ -812,6 +844,14 @@
     return { on: function () { return on; }, el: el };
   }
 
+  /* The small line under the header title: a tool's group, or a count on the home page. */
+  function setSubtitle(text) {
+    var el = $(".headerbar .title-sub");
+    if (el) { el.textContent = text || ""; el.hidden = !text; }
+    else pendingSub = text;
+  }
+  var pendingSub = null;
+
   window.T = {
     ROOT: ROOT, icon: icon, $: $, $$: $$, h: h, esc: esc,
     toolById: toolById, categoryById: categoryById, toolHref: toolHref, toolIcon: toolIcon, toolIconSrc: toolIconSrc,
@@ -822,7 +862,7 @@
     uniqueNamer: uniqueNamer, zipAndDownload: zipAndDownload, dropzone: dropzone,
     num: num, fmt: fmt, money: money, donut: donut, bars: bars, currencyOptions: currencyOptions, HOME_CUR: HOME_CUR, PAPER: PAPER, LOCALE: LOCALE, REGION: REGION, fmtBytes: fmtBytes,
     parseCSV: parseCSV, toCSV: toCSV, debounce: debounce, onInput: onInput, params: params,
-    EMBED: EMBED, store: store, toggleGroup: toggleGroup, setTitle: setTitle, dialog: dialog, onlineGate: onlineGate
+    EMBED: EMBED, store: store, toggleGroup: toggleGroup, setTitle: setTitle, dialog: dialog, onlineGate: onlineGate, setSubtitle: setSubtitle
   };
 
   /* ---------- Offline use ---------- */

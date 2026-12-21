@@ -1203,3 +1203,83 @@ body.has-action-bar .toast-overlay { bottom: calc(88px + env(safe-area-inset-bot
   .home-filters .toggle-group { display: flex; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: 100%; max-width: none; padding: 2px var(--space-3); scroll-padding-inline: var(--space-3); }
   .home-filters .toggle-group > button { min-height: 36px; }
 }
+
+/* ---------- Taara design, second pass ---------- */
+/* Header: the title with a small line under it (a tool's group, or the number of tools). */
+.headerbar .title-wrap { display: flex; flex-direction: column; align-items: center; min-width: 0; line-height: 1.15; }
+.headerbar .title-sub { font-size: 12px; line-height: 15px; font-weight: 400; color: var(--label-secondary); white-space: nowrap; }
+.headerbar .title-brand { display: none; width: 22px; height: 22px; vertical-align: -5px; margin-right: 8px; }
+
+/* Main menu: the style as a labelled three-way switch, and an icon on every item. */
+.popover { min-width: 284px; }
+.style-switcher { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; margin: 2px 2px 6px;
+  background: var(--fill-neutral); border-radius: var(--radius-pill); }
+.style-switcher button, .style-switcher .sw-system, .style-switcher .sw-light, .style-switcher .sw-dark {
+  width: auto; height: 32px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--label); font: inherit; font-size: 13px; font-weight: 600; }
+.style-switcher button:hover { background: var(--hover); }
+.style-switcher button[aria-pressed="true"] { background: var(--accent-bg); color: var(--on-accent); box-shadow: none; border: 0; }
+.style-switcher svg, .popover .menu-item > svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.popover .menu-item > svg { color: var(--label-secondary); }
+
+/* Home: Jump Back In beside the featured tool on wide screens. */
+.feature-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-bottom: var(--space-4); }
+.feature-row > .feature { margin-bottom: 0; }
+.feature-row:not(:has(> :not([hidden]))) { display: none; }
+.recent { padding: var(--space-2); border-radius: var(--radius-surface); background: var(--card-bg); border: 1px solid var(--card-border); box-shadow: var(--shadow-1); min-width: 0; }
+.recent-head { padding: 6px 8px 8px; }
+.recent-head .caption { margin: 2px 0 0; }
+.recent-row { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: var(--radius-box); color: var(--label); text-decoration: none; min-height: 44px; }
+.recent-row:hover { background: var(--hover); }
+.recent-row .tool-icon { width: 40px; height: 40px; flex: none; }
+.recent-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.recent-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-sub { font-size: 12px; color: var(--label-secondary); }
+.recent-chev { width: 14px; height: 14px; color: var(--label-secondary); fill: none; stroke: currentColor; stroke-width: 1.4; }
+@media (min-width: 1100px) {
+  .feature-row:has(> .recent:not([hidden])):has(> .feature:not([hidden])) { grid-template-columns: minmax(0, 1fr) 320px; }
+}
+.shelf-head .shelf-more { margin-left: auto; align-self: center; min-height: 32px; }
+.tile-name mark { background: color-mix(in srgb, var(--warning, #f6d32d) 45%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+
+/* Nothing found */
+#empty .empty-suggest { max-width: 860px; margin: 0 auto var(--space-3); text-align: left; }
+#empty .button-row.center { justify-content: center; }
+
+/* A tool's start page: a dashed drop card with a round icon, and a note that nothing is sent anywhere. */
+.status-page.drop-card { border: 2px dashed var(--separator); border-radius: var(--radius-surface); background: var(--card-bg);
+  max-width: 720px; margin-left: auto; margin-right: auto; padding: var(--space-6) var(--space-3) var(--space-4); }
+.status-page.drop-card .status-icon { width: 72px; height: 72px; padding: 18px; box-sizing: border-box; border-radius: 50%;
+  background: var(--fill-neutral); color: var(--label); opacity: 1; }
+.status-page.drop-card::after { content: "Nothing is uploaded. Your files stay on this device."; display: block;
+  margin-top: var(--space-3); font-size: 12px; color: var(--label-secondary); }
+.related { max-width: 720px; margin: var(--space-4) auto 0; }
+.related .heading { margin: 0 4px var(--space-2); font-size: 14px; color: var(--label-secondary); }
+.related-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.related-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border-radius: var(--radius-pill);
+  background: var(--fill-neutral); color: var(--label); text-decoration: none; font-size: 14px; font-weight: 600; }
+.related-chip:hover { background: var(--fill-neutral-hover); }
+.related-chip .tool-icon { width: 28px; height: 28px; }
+
+/* Phones: no big lockup; the small Peti icon sits in the header. Jump Back In is a row of icons. */
+@media (max-width: 599px) {
+  .home-hero { display: none; }
+  .headerbar .title-brand { display: inline-block; }
+  .recent { padding: 0; background: none; border: 0; box-shadow: none; }
+  .recent-head { padding: 0 4px 8px; }
+  .recent-head .caption { display: none; }
+  .recent-list { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 4px 4px; scroll-snap-type: x mandatory; }
+  .recent-list::-webkit-scrollbar { display: none; }
+  .recent-row { flex-direction: column; gap: 6px; width: 76px; flex: none; padding: 4px 0; text-align: center; scroll-snap-align: start; }
+  .recent-row .tool-icon { width: 56px; height: 56px; }
+  .recent-name { font-size: 12px; font-weight: 500; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 15px; }
+  .recent-sub, .recent-chev { display: none; }
+  .feature { grid-template-columns: 64px minmax(0, 1fr); padding: var(--space-2) var(--space-3); }
+  .feature .feature-art img, .feature .feature-art .tool-icon { width: 64px; height: 64px; }
+  .feature .feature-facts { display: none; }
+  .feature .feature-title { font-size: 20px; line-height: 25px; }
+  .feature .feature-sub { font-size: 13px; line-height: 18px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .feature .feature-actions .btn { min-height: 40px; }
+  .feature .feature-line { font-size: 11px; }
+  .status-page.drop-card { padding: var(--space-4) var(--space-2) var(--space-3); }
+}
