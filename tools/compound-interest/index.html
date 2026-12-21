@@ -9,9 +9,9 @@
 <meta name="description" content="See how savings grow with interest and monthly additions, year by year.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261217i">
-<script src="../../assets/js/registry.js?v=20261217i"></script>
-<script src="../../assets/js/core.js?v=20261217i"></script>
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261221a">
+<script src="../../assets/js/registry.js?v=20261221a"></script>
+<script src="../../assets/js/core.js?v=20261221a"></script>
 </head>
 <body data-tool="compound-interest">
 <main class="page"><div class="clamp xl split">
@@ -54,7 +54,7 @@
     $("#fv").textContent = T.money(bal, cur);
     $("#real").textContent = inf ? "About " + T.money(bal / Math.pow(1 + inf, Y), cur) + " in today's money" : "";
     T.bars($("#bars"), rows.map(function (x) { return { label: "Y" + x[0], values: [x[1], Math.max(0, x[2])] }; }), ["Put in", "Interest"], function (v) { return T.money(v, cur); });
-    T.donut($("#donut"), [{ label: "Starting amount", value: P, text: T.money(P, cur), color: "#1a5fb4" }, { label: "Monthly additions", value: put - P, text: T.money(put - P, cur), color: "var(--chart-1)" }, { label: "Interest", value: Math.max(0, bal - put), text: T.money(bal - put, cur), color: "var(--chart-2)" }]);
+    T.donut($("#donut"), [{ label: "Starting amount", value: P, text: T.money(P, cur), color: "var(--chart-2)" }, { label: "Monthly additions", value: put - P, text: T.money(put - P, cur), color: "var(--chart-1)" }, { label: "Interest", value: Math.max(0, bal - put), text: T.money(bal - put, cur), color: "var(--chart-3)" }]);
     $("#tbl").innerHTML = rows.map(function (x) { return "<tr><td>" + x[0] + '</td><td class="num">' + T.money(x[1], cur) + '</td><td class="num">' + T.money(x[2], cur) + '</td><td class="num">' + T.money(x[3], cur) + "</td></tr>"; }).join("");
   }
   $("#csv").addEventListener("click", function () {

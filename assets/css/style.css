@@ -48,7 +48,7 @@
   /* semantic roles */
   --bg-window: #f1f3f5;
   --bg-view: #ffffff;
-  --bg-sidebar: #f1f3f5;
+  --bg-sidebar: #e9ecef;
   --fill-neutral: #e5e8eb;
   --fill-neutral-hover: #d6d9dd;
   --fill-raised: #ffffff;
@@ -66,7 +66,7 @@
   --success-text: #1b8553;
   --warning: #9c6e03;
   --error: #c01c28;
-  --field-edge: #7c838c;
+  --field-edge: #8a939c;
   --star: #f5c211;
   --star-tint: #fdf3cc;
   --sky: #241f31;
@@ -92,9 +92,9 @@
   --switch-knob: var(--bg-view);
   --switch-knob-on: var(--on-accent);
   --toggle-track: var(--fill-neutral);
-  --toggle-selected: var(--bg-view);
-  --toggle-fg: var(--label-secondary);
-  --toggle-selected-fg: var(--label);
+  --toggle-selected: var(--accent-bg);
+  --toggle-fg: var(--label);
+  --toggle-selected-fg: var(--on-accent);
   --popover-bg: var(--bg-view);
   --menu-item-hover: var(--hover);
   --toast-bg: #241f31;
@@ -103,18 +103,20 @@
   --progress-track: var(--fill-neutral);
   --progress-fill: var(--accent-bg);
   --link: var(--accent-text);
-  --chart-1: #3584e4;
-  --chart-2: #f5c211;
-  --chart-3: #2ec27e;
-  --chart-4: #c061cb;
+  /* Charts are ink and greys, told apart by lightness: colour is kept for meaning. */
+  --chart-1: #241f31;
+  --chart-2: #8a939c;
+  --chart-3: #5b6672;
+  --chart-4: #c3c9cf;
+  --track: #d6dade;
   --ember: #c64600;
   --night: #241f31;
   --sidebar-row-selected-bg: var(--accent-bg);
 
-  /* elevation: Deep float */
-  --shadow-1: 0 6px 18px -4px rgba(0, 0, 0, 0.35);
-  --shadow-2: 0 12px 36px -8px rgba(0, 0, 0, 0.35);
-  --shadow-3: 0 18px 54px -12px rgba(0, 0, 0, 0.35);
+  /* elevation: soft, long shadows, only on things that float (Taara shadow-1 to 3) */
+  --shadow-1: 0 1px 3px rgba(24, 36, 49, .06), 0 6px 18px rgba(24, 36, 49, .07);
+  --shadow-2: 0 4px 12px rgba(24, 36, 49, .08), 0 16px 40px rgba(24, 36, 49, .10);
+  --shadow-3: 0 8px 20px rgba(24, 36, 49, .10), 0 28px 64px rgba(24, 36, 49, .16);
   --shadow-raised: 0 1px 3px rgba(0, 0, 0, 0.18);
   --shadow-popover: var(--shadow-2);
   --shadow-dialog: var(--shadow-3);
@@ -168,15 +170,15 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg-window: #000000;
+    --bg-window: #1c1c1e;
     --bg-view: #1c1c1e;
-    --bg-sidebar: #000000;
-    --fill-neutral: #2e2e2e;
-    --fill-neutral-hover: #3a3a3a;
+    --bg-sidebar: #242426;
+    --fill-neutral: #2c2c2e;
+    --fill-neutral-hover: #3a3a3c;
     --fill-raised: #1c1c1e;
     --label: #ffffff;
-    --label-secondary: #a3a3a3;
-    --separator: #333333;
+    --label-secondary: #98989f;
+    --separator: #38383a;
     --hover: rgba(222, 221, 218, 0.10);
     --tint: rgba(222, 221, 218, 0.28);
     --accent-bg: #deddda;
@@ -184,31 +186,32 @@
     --on-accent: #241f31;
     --accent-text: #deddda;
     --destructive-bg: #c01c28;
-    --success: #8ff0a4;
-    --success-text: #8ff0a4;
-    --warning: #f8e45c;
-    --error: #ff7b63;
-    --field-edge: #77767f;
-    --card-border: rgba(255, 255, 255, 0.12);
+    --success: #30d158;
+    --success-text: #30d158;
+    --warning: #ffd60a;
+    --error: #ff453a;
+    --field-edge: #636366;
+    --card-border: transparent;
     --star-tint: #2b2610;
-    --chart-1: #62a0ea; --chart-3: #57e389; --chart-4: #dc8add; --ember: #ffa348;
-    --shadow-1: 0 6px 18px -4px rgba(0, 0, 0, 0.63);
-    --shadow-2: 0 12px 36px -8px rgba(0, 0, 0, 0.63);
-    --shadow-3: 0 18px 54px -12px rgba(0, 0, 0, 0.63);
-    --raised-edge: rgba(255, 255, 255, 0.12);
+    --chart-1: #deddda; --chart-2: #636366; --chart-3: #98989f; --chart-4: #48484a; --ember: #ffa348;
+    --track: #3a3a3c;
+    --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.18), 0 6px 18px rgba(0, 0, 0, 0.21), 0 0 0 1px rgba(255, 255, 255, 0.09);
+    --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.24), 0 16px 40px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.09);
+    --shadow-3: 0 8px 20px rgba(0, 0, 0, 0.30), 0 28px 64px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.09);
+    --raised-edge: rgba(255, 255, 255, 0.09);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg-window: #000000;
+  --bg-window: #1c1c1e;
   --bg-view: #1c1c1e;
-  --bg-sidebar: #000000;
-  --fill-neutral: #2e2e2e;
-  --fill-neutral-hover: #3a3a3a;
+  --bg-sidebar: #242426;
+  --fill-neutral: #2c2c2e;
+  --fill-neutral-hover: #3a3a3c;
   --fill-raised: #1c1c1e;
   --label: #ffffff;
-  --label-secondary: #a3a3a3;
-  --separator: #333333;
+  --label-secondary: #98989f;
+  --separator: #38383a;
   --hover: rgba(222, 221, 218, 0.10);
   --tint: rgba(222, 221, 218, 0.28);
   --accent-bg: #deddda;
@@ -216,18 +219,19 @@
   --on-accent: #241f31;
   --accent-text: #deddda;
   --destructive-bg: #c01c28;
-  --success: #8ff0a4;
-  --success-text: #8ff0a4;
-  --warning: #f8e45c;
-  --error: #ff7b63;
-  --field-edge: #77767f;
-  --card-border: rgba(255, 255, 255, 0.12);
+  --success: #30d158;
+  --success-text: #30d158;
+  --warning: #ffd60a;
+  --error: #ff453a;
+  --field-edge: #636366;
+  --card-border: transparent;
   --star-tint: #2b2610;
-  --chart-1: #62a0ea; --chart-3: #57e389; --chart-4: #dc8add; --ember: #ffa348;
-  --shadow-1: 0 6px 18px -4px rgba(0, 0, 0, 0.63);
-  --shadow-2: 0 12px 36px -8px rgba(0, 0, 0, 0.63);
-  --shadow-3: 0 18px 54px -12px rgba(0, 0, 0, 0.63);
-  --raised-edge: rgba(255, 255, 255, 0.12);
+  --chart-1: #deddda; --chart-2: #636366; --chart-3: #98989f; --chart-4: #48484a; --ember: #ffa348;
+  --track: #3a3a3c;
+  --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.18), 0 6px 18px rgba(0, 0, 0, 0.21), 0 0 0 1px rgba(255, 255, 255, 0.09);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.24), 0 16px 40px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.09);
+  --shadow-3: 0 8px 20px rgba(0, 0, 0, 0.30), 0 28px 64px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.09);
+  --raised-edge: rgba(255, 255, 255, 0.09);
 }
 
 /* ---------- Base ---------- */
@@ -378,11 +382,11 @@ code, kbd, pre, .mono, textarea.mono, .mono-area, input.mono { font-variant-liga
   white-space: nowrap;
   transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast), transform var(--duration-fast) var(--ease-spring);
 }
-.toggle-group > button:hover { color: var(--toggle-selected-fg); }
+.toggle-group > button:hover { background: var(--hover); }
+.toggle-group > button[aria-pressed="true"]:hover { background: var(--toggle-selected); }
 .toggle-group > button[aria-pressed="true"] {
   background: var(--toggle-selected);
   color: var(--toggle-selected-fg);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 .toggle-wrap { display: flex; justify-content: center; margin-bottom: var(--space-3); }
 
@@ -1141,4 +1145,61 @@ div.taara-app em { color: var(--row-subtitle); font-weight: 500; }
   .sk-btn, .sk-row .sk-btn { width: 44px; min-height: 44px; }
   .btn.small, .chip, .home-filters .toggle-group > button { position: relative; }
   .btn.small::after, .chip::after, .home-filters .toggle-group > button::after { content: ""; position: absolute; inset: -6px -2px; }
+}
+
+/* ---------- Taara UI refresh: phone layouts and online tools ---------- */
+/* Phones: the page's main button sits in a bar at the bottom of the screen, in thumb reach.
+   core.js moves only that button there; the other buttons of its row stay where they are. */
+.action-bar { position: fixed; z-index: 16; left: 0; right: 0; bottom: 0; display: flex; gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-window); border-top: 1px solid var(--separator); }
+.action-bar > .btn { flex: 1; min-height: 48px; font-size: 16px; }
+body.has-action-bar { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+body.has-action-bar .toast-overlay { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+.embed .action-bar { display: none; }
+/* Phones: the home page's three destinations sit in a bottom bar. */
+.tab-bar { display: none; }
+@media (max-width: 899px) {
+  body.has-tab-bar { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .tab-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; gap: 4px;
+    padding: 4px var(--space-1) calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-window); border-top: 1px solid var(--separator);
+  }
+  .tab-bar > a, .tab-bar > button {
+    flex: 1; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    border: 0; background: none; padding: 0; font: inherit; font-size: 12px; line-height: 16px; color: var(--label-secondary); text-decoration: none; cursor: pointer;
+  }
+  .tab-bar .icon { width: 56px; height: 30px; padding: 5px 18px; border-radius: var(--radius-pill); box-sizing: border-box; }
+  .tab-bar > [aria-current] { color: var(--label); font-weight: 600; }
+  .tab-bar > [aria-current] .icon { background: var(--accent-bg); color: var(--on-accent); }
+  .tab-bar > :hover .icon { background: var(--hover); }
+  .tab-bar > [aria-current]:hover .icon { background: var(--accent-bg); }
+  .toast-overlay { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+}
+/* On phones a dialog marked as-sheet opens from the bottom, and can be closed with its button or by tapping outside. */
+.sheet-nav { text-align: left; }
+.sheet-nav .nav-row { min-height: 48px; font-size: 16px; }
+@media (max-width: 699px) {
+  dialog.dialog-scrim.as-sheet[open] { align-items: flex-end; padding: 0; }
+  dialog.as-sheet .dialog { max-width: none; border-radius: var(--radius-surface) var(--radius-surface) 0 0; padding: var(--space-3) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; }
+  dialog.as-sheet .dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  dialog.as-sheet .button-row { flex: none; margin-top: var(--space-3) !important; }
+  dialog.as-sheet .dialog::before { content: ""; display: block; width: 36px; height: 5px; margin: -4px auto var(--space-2); border-radius: var(--radius-pill); background: var(--track); }
+}
+/* A tool that goes online says so first, and stays off until turned on. */
+.online-gate { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3);
+  border-radius: var(--radius-box); background: var(--fill-neutral); }
+.online-gate .row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.online-gate .row-title { font-weight: 600; }
+.online-gate .row-subtitle { font-size: 12px; line-height: 16px; color: var(--label-secondary); }
+.online-gate-icon { display: flex; }
+.online-gate-icon .icon { width: 20px; height: 20px; }
+/* Selected sidebar rows on tool pages mark the tool's group. */
+.home-shell > .sidebar .nav-row[aria-current="true"] { background: var(--accent-bg); color: var(--on-accent); }
+/* Phones: the group chips are one row that scrolls sideways, so the tools stay near the top. */
+@media (max-width: 599px) {
+  .home-filters { margin-left: calc(-1 * var(--space-3)); margin-right: calc(-1 * var(--space-3)); }
+  .home-filters .toggle-group { display: flex; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: 100%; max-width: none; padding: 2px var(--space-3); scroll-padding-inline: var(--space-3); }
+  .home-filters .toggle-group > button { min-height: 36px; }
 }
