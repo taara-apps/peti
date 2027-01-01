@@ -45,7 +45,7 @@
 </div></section>
 
 <div class="button-row center"><button class="btn pill flat" id="other">Open Another…</button><button class="btn pill suggested" id="go" disabled>Save Redacted PDF</button></div>
-<p class="caption dim-label">Pages with boxes are saved as pictures, so the text under the boxes is removed and cannot be copied back. You can no longer select or search the text on those pages. Other pages stay as they are. Check the saved file before you share it.</p>
+<p class="caption dim-label">Pages with boxes are saved as pictures, so the text under the boxes is removed and cannot be copied back. You can no longer select or search the text on those pages. Bookmarks are removed, because they can repeat the hidden words. Other pages stay as they are. Check the saved file before you share it.</p>
 </div>
 </div></main>
 <script src="../../assets/js/pdfstage.js?v=20261221b"></script>
@@ -73,37 +73,68 @@
   /* Text search: turns each match into a box over the upright page. */
   function patterns() {
     var list = [];
-    $("#find").value.split(",").forEach(function (w) { w = w.trim(); if (w) list.push(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*"), "gi")); });
+    // A word may be cut by a hyphen at the end of a line, and a space may be a line break.
+    $("#find").value.split(",").forEach(function (w) {
+      w = w.trim(); if (!w) return;
+      var parts = w.split(/\s+/).map(function (p) { return Array.from(p).map(function (c) { return c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("(?:[-\\u00AD\\u2010]?\\n)?"); });
+      list.push(new RegExp(parts.join("\\s*"), "gi"));
+    });
     if ($("#f-mail").checked) list.push(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g);
     if ($("#f-phone").checked) list.push(/(\+?\d[\d ().-]{7,}\d)/g);
     if ($("#f-num").checked) list.push(/\d(?:[ -]?\d){7,}/g);
     return list;
   }
   var mctx = document.createElement("canvas").getContext("2d");
+  /* A PDF often stores one name as several pieces. This joins the pieces of a page into one text and remembers where each letter came from. */
+  function joinText(items) {
+    var text = "", from = [], last = null;
+    function put(str, k) { for (var n = 0; n < str.length; n++) { text += str[n]; from.push(k == null ? null : [k, n]); } }
+    items.forEach(function (it, k) {
+      if (!it.str) return;
+      var t = it.transform, len = Math.hypot(t[0], t[1]) || 1, ux = t[0] / len, uy = t[1] / len, fh = Math.hypot(t[2], t[3]) || len;
+      if (last && !/\s$/.test(text)) {
+        var dx = t[4] - last.x, dy = t[5] - last.y, along = dx * last.ux + dy * last.uy, off = Math.abs(dy * last.ux - dx * last.uy), size = Math.max(fh, last.fh);
+        var same = ux * last.ux + uy * last.uy > 0.99 && off < size * 0.5 && along > -size * 0.5;
+        if (!same) put("\n"); else if (along > size * 1.5) put("\t"); else if (along > size * 0.15 && !/^\s/.test(it.str)) put(" ");
+      }
+      put(it.str, k);
+      last = { x: t[4] + ux * it.width, y: t[5] + uy * it.width, ux: ux, uy: uy, fh: fh };
+    });
+    return { text: text, from: from };
+  }
   function boxesOnPage(pg, list) {
     return pg.getTextContent().then(function (tc) {
-      var vp = pg.getViewport({ scale: 1 }), out = [];
-      tc.items.forEach(function (it) {
-        if (!it.str || !it.width) return;
-        var t = it.transform, fh = Math.hypot(t[2], t[3]) || Math.hypot(t[0], t[1]), st = tc.styles[it.fontName] || {};
+      var vp = pg.getViewport({ scale: 1 }), out = [], all = joinText(tc.items), matches = 0;
+      // The box over letters a to b of one piece.
+      function box(k, n0, n1) {
+        var it = tc.items[k]; if (!it.width) return;
+        var t = it.transform, len = Math.hypot(t[0], t[1]) || 1, ux = t[0] / len, uy = t[1] / len, fh = Math.hypot(t[2], t[3]) || len, st = tc.styles[it.fontName] || {};
         mctx.font = "100px " + (st.fontFamily || "sans-serif");
-        var full = mctx.measureText(it.str).width || it.str.length, at = function (n) { return mctx.measureText(it.str.slice(0, n)).width / full; }, padX = 0.2 * fh / it.width;
-        list.forEach(function (re) {
-          re.lastIndex = 0; var m;
-          while ((m = re.exec(it.str))) {
-            if (!m[0]) { re.lastIndex++; continue; }
-            var a = at(m.index) - padX, b = at(m.index + m[0].length) + padX, ux = t[0] / (Math.hypot(t[0], t[1]) || 1), uy = t[1] / (Math.hypot(t[0], t[1]) || 1);
-            // Corners of the match along the text's own direction, then the page's view.
-            var pts = [[a, -0.25], [b, -0.25], [b, 1.0], [a, 1.0]].map(function (q) {
-              var px = t[4] + ux * it.width * q[0] - uy * fh * q[1], py = t[5] + uy * it.width * q[0] + ux * fh * q[1];
-              return vp.convertToViewportPoint(px, py);
-            });
-            var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; }), pad = 1;
-            var x0 = Math.min.apply(0, xs) - pad, x1 = Math.max.apply(0, xs) + pad, y0 = Math.min.apply(0, ys) - pad, y1 = Math.max.apply(0, ys) + pad;
-            out.push({ x: Math.max(0, x0 / vp.width), y: Math.max(0, y0 / vp.height), w: Math.min(1, (x1 - x0) / vp.width), h: Math.min(1, (y1 - y0) / vp.height), text: m[0] });
-          }
+        var full = mctx.measureText(it.str).width || it.str.length, at = function (n) { return mctx.measureText(it.str.slice(0, n)).width / full; }, padX = 0.2 * fh / it.width, a = at(n0) - padX, b = at(n1) + padX;
+        // Corners of the match along the text's own direction, then the page's view.
+        var pts = [[a, -0.25], [b, -0.25], [b, 1.0], [a, 1.0]].map(function (q) {
+          var px = t[4] + ux * it.width * q[0] - uy * fh * q[1], py = t[5] + uy * it.width * q[0] + ux * fh * q[1];
+          return vp.convertToViewportPoint(px, py);
         });
+        var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; }), pad = 1;
+        var x0 = Math.min.apply(0, xs) - pad, x1 = Math.max.apply(0, xs) + pad, y0 = Math.min.apply(0, ys) - pad, y1 = Math.max.apply(0, ys) + pad;
+        out.push({ x: Math.max(0, x0 / vp.width), y: Math.max(0, y0 / vp.height), w: Math.min(1, (x1 - x0) / vp.width), h: Math.min(1, (y1 - y0) / vp.height) });
+      }
+      list.forEach(function (re) {
+        re.lastIndex = 0; var m;
+        while ((m = re.exec(all.text))) {
+          if (!m[0]) { re.lastIndex++; continue; }
+          matches++;
+          var cur = null;
+          for (var i = m.index; i < m.index + m[0].length; i++) {
+            var f = all.from[i]; if (!f) continue;
+            if (cur && cur.k === f[0]) cur.n1 = f[1] + 1;
+            else { if (cur) box(cur.k, cur.n0, cur.n1); cur = { k: f[0], n0: f[1], n1: f[1] + 1 }; }
+          }
+          if (cur) box(cur.k, cur.n0, cur.n1);
+        }
       });
+      out.matches = matches;
       return out;
     });
   }
@@ -119,7 +150,7 @@
           var dup = stage.items.some(function (x) { return x.page === i && Math.abs(x.x - b.x) < 0.002 && Math.abs(x.y - b.y) < 0.002 && Math.abs(x.w - b.w) < 0.002; });
           if (!dup) { stage.items.push({ id: String(++stage._seq), page: i, fill: BOX, label: "Black box over found text", x: b.x, y: b.y, w: b.w, h: b.h }); added++; }
         });
-        total += added; if (added) pages++;
+        if (added) { total += bs.matches; pages++; }
       });
     })(i);
     chain.then(function () {
@@ -144,6 +175,30 @@
   var dz = T.dropzone(document.querySelector("main"), { accept: ".pdf,application/pdf", onFiles: open });
   $("#pick").addEventListener("click", dz.open); $("#other").addEventListener("click", dz.open);
 
+  /* Taking a page out of a PDF leaves its text lying in the file. This removes the page's own parts, the places that can repeat its words, and everything nothing points to any more. */
+  function forget(L, doc, page) {
+    var cx = doc.context, N = L.PDFName.of, node = page.node, notes = node.lookup(N("Annots"));
+    if (notes instanceof L.PDFArray) for (var i = 0; i < notes.size(); i++) {
+      // A form field keeps what was typed in it away from the page.
+      for (var d = notes.lookup(i), deep = 0; d instanceof L.PDFDict && deep < 20; d = d.lookup(N("Parent")), deep++) ["V", "DV", "RV", "TU", "Contents", "RC", "AP"].forEach(function (k) { d.delete(N(k)); });
+    }
+    node.entries().forEach(function (e) { node.delete(e[0]); });
+    cx.delete(page.ref);
+  }
+  function sweep(L, doc, moved) {
+    var cx = doc.context, N = L.PDFName.of, root = doc.catalog, form = root.lookup(N("AcroForm"));
+    ["StructTreeRoot", "MarkInfo", "Outlines", "PieceInfo"].forEach(function (k) { root.delete(N(k)); });
+    if (form instanceof L.PDFDict) form.delete(N("XFA"));
+    var seen = new Set(), todo = [cx.trailerInfo.Root, cx.trailerInfo.Info];
+    while (todo.length) {
+      var o = todo.pop();
+      if (o instanceof L.PDFRef) { if (seen.has(o.toString())) continue; seen.add(o.toString()); o = cx.lookup(o); }
+      // Links to a page that became a picture go to the picture.
+      if (o instanceof L.PDFArray) for (var i = 0; i < o.size(); i++) { var to = moved[String(o.get(i))]; if (to) o.set(i, to); todo.push(o.get(i)); }
+      else { var dict = o instanceof L.PDFDict ? o : o && o.dict; if (dict && dict.entries) dict.entries().forEach(function (e) { var to = moved[String(e[1])]; if (to) dict.set(e[0], to); todo.push(to || e[1]); }); }
+    }
+    cx.enumerateIndirectObjects().forEach(function (e) { if (!seen.has(e[0].toString())) cx.delete(e[0]); });
+  }
   /* Draws one page upright at about 200 dots per inch, paints its boxes, and returns JPEG bytes. */
   function flatten(i, items) {
     return stage.pdf.getPage(i + 1).then(function (pg) {
@@ -162,16 +217,19 @@
     var byPage = {}; stage.items.forEach(function (b) { (byPage[b.page] = byPage[b.page] || []).push(b); });
     var nums = Object.keys(byPage).map(Number).sort(function (a, b) { return a - b; });
     PdfStage.ready().then(function (lib) {
-      var L = lib.L;
+      var L = lib.L, moved = {};
       return L.PDFDocument.load(stage.buf.slice(0), { ignoreEncryption: true }).then(function (doc) {
         return nums.reduce(function (p, i) {
           return p.then(function () { return flatten(i, byPage[i]); }).then(function (r) {
             return doc.embedJpg(r.buf).then(function (img) {
-              doc.removePage(i); var np = doc.insertPage(i, [r.w, r.h]); np.drawImage(img, { x: 0, y: 0, width: r.w, height: r.h });
+              var old = doc.getPage(i); doc.removePage(i); forget(L, doc, old); var np = doc.insertPage(i, [r.w, r.h]); moved[old.ref.toString()] = np.ref; np.drawImage(img, { x: 0, y: 0, width: r.w, height: r.h });
             });
           });
         }, Promise.resolve()).then(function () {
-          if ($("#meta").checked) { doc.setTitle(""); doc.setAuthor(""); doc.setSubject(""); doc.setKeywords([]); doc.setCreator("Peti"); doc.setProducer("Peti"); }
+          if ($("#meta").checked) { doc.setTitle(""); doc.setAuthor(""); doc.setSubject(""); doc.setKeywords([]); doc.setCreator("Peti"); doc.setProducer("Peti"); doc.catalog.delete(L.PDFName.of("Metadata")); }
+          return doc.flush();
+        }).then(function () {
+          sweep(L, doc, moved);
           return doc.save();
         });
       });

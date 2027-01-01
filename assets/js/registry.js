@@ -232,7 +232,7 @@ window.TOOLS = [
   { id: "meme-generator", name: "Meme Generator", category: "images", summary: "Add top and bottom text to your own picture.", keywords: "caption funny" },
   { id: "screenshot-mockup", name: "Screenshot Mockup", category: "images", summary: "Put a screenshot in a browser or phone frame on a colour background, and mark it up with arrows, boxes and text.", keywords: "frame browser mac device phone annotate arrow markup highlight" },
   { id: "remove-background", name: "Remove Photo Background", category: "images", summary: "Cut the person or thing out of a photo, and put it on a clear, white or coloured background.", keywords: "cutout cut out transparent png background eraser product photo portrait" },
-  { id: "remove-metadata", name: "Remove Photo Metadata", category: "images", summary: "Remove location, camera and other hidden details from photos and PDFs.", keywords: "exif gps privacy strip" },
+  { id: "remove-metadata", name: "Remove Photo Metadata", category: "images", summary: "Remove location, camera and other hidden details from photos.", keywords: "exif gps privacy strip" },
   { id: "image-to-text", name: "Image to Text", category: "images", summary: "Read the text in a picture (OCR) and copy it.", keywords: "ocr scan extract" },
   { id: "text-to-image", name: "Text to Image", category: "images", summary: "Turn long text into a clear, compact picture.", keywords: "render picture share long text" },
   { id: "favicon-generator", name: "Favicon Generator", category: "images", summary: "Make a website icon from letters, an emoji or a picture, with favicon.ico, phone icons and the code to add.", keywords: "favicon ico icon apple touch manifest website" },
