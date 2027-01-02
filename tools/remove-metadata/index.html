@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
 <title>Remove Photo Metadata · Peti</title>
-<meta name="description" content="Remove location, camera and other hidden details from photos and PDFs.">
+<meta name="description" content="Remove location, camera and other hidden details from photos.">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../assets/css/style.css?v=20261221b">
@@ -51,20 +51,29 @@
     return info;
   }
   function cleanJpeg(d) {
-    var out = [d.subarray(0, 2)], p = 2, info = { removed: [] };
-    while (p + 4 <= d.length) {
+    var out = [d.subarray(0, 2)], p = 2, info = { removed: [] }, ended = false;
+    while (p + 2 <= d.length) {
       if (d[p] !== 0xFF) return null;
       var m = d[p + 1];
       if (m === 0xFF) { p++; continue; }
       if (m === 0xD8 || (m >= 0xD0 && m <= 0xD7) || m === 0x01) { out.push(d.subarray(p, p + 2)); p += 2; continue; }
-      if (m === 0xDA || m === 0xD9) { out.push(d.subarray(p)); break; }
+      // The photo ends here. Some phones put a video or a second picture after it, with its own hidden details.
+      if (m === 0xD9) { out.push(d.subarray(p, p + 2)); if (p + 2 < d.length && d.subarray(p + 2).some(function (b) { return b !== 0; })) info.removed.push("a video, picture or data stored after the photo"); ended = true; break; }
+      if (m === 0xDA) {
+        var q = p + 2 + u16(d, p + 2);
+        while (q < d.length && !(d[q] === 0xFF && q + 1 < d.length && d[q + 1] !== 0 && d[q + 1] !== 0xFF && !(d[q + 1] >= 0xD0 && d[q + 1] <= 0xD7))) q++;
+        out.push(d.subarray(p, q)); p = q; continue;
+      }
       var len = u16(d, p + 2), seg = d.subarray(p, p + 2 + len);
       var isExif = m === 0xE1 && d[p + 4] === 0x45 && d[p + 5] === 0x78 && d[p + 6] === 0x69 && d[p + 7] === 0x66;
       if (isExif) Object.assign(info, readExif(d, p + 4, len - 2));
-      if (m === 0xE1 || (m >= 0xE3 && m <= 0xED) || m === 0xEF || m === 0xFE) info.removed.push(isExif ? "camera details" : m === 0xE1 ? "XMP" : m === 0xED ? "IPTC" : m === 0xFE ? "comment" : "app data");
+      // Colour profiles stay. The other use of this part lists pictures stored after the photo.
+      var extra = m === 0xE2 && !(d[p + 4] === 0x49 && d[p + 5] === 0x43 && d[p + 6] === 0x43);
+      if (extra || m === 0xE1 || (m >= 0xE3 && m <= 0xED) || m === 0xEF || m === 0xFE) info.removed.push(isExif ? "camera details" : m === 0xE1 ? "XMP" : m === 0xED ? "IPTC" : m === 0xFE ? "comment" : "app data");
       else out.push(seg);
       p += 2 + len;
     }
+    if (!ended) out.push(new Uint8Array([0xFF, 0xD9]));
     return { parts: out, info: info };
   }
   function cleanPng(d) {
